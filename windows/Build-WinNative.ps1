@@ -106,7 +106,14 @@ if($build)
     }
 
     cd build
-    $arguments="-G","MinGW Makefiles","-DCMAKE_BUILD_TYPE=$build_type", "-DWANT_DEBUG:BOOL=ON","-DWIN64:BOOL=ON", $CMAKE_OPTIONS, ".."
+    # Plugin formats on by default (mirroring the AppVeyor Windows job,
+    # which enables CLAP/LV2 for the same reason): their conformance
+    # ctests register in -test, and the NSIS installer ships the clap/,
+    # lv2/ and vst3/ bundles like the CI release builds. clap-wrapper
+    # fetches the VST3 SDK itself at configure time (CPM; needs git) -
+    # the SDK pre-fetch in .appveyor.yml is a workaround for CI's sh.exe
+    # rename, not needed here.
+    $arguments="-G","MinGW Makefiles","-DCMAKE_BUILD_TYPE=$build_type", "-DWANT_DEBUG:BOOL=ON","-DWIN64:BOOL=ON","-DWANT_CLAP=ON","-DWANT_LV2=ON","-DWANT_VST3=ON", $CMAKE_OPTIONS, ".."
     & cmake $arguments
 
     Write-Host 'Starting build'
@@ -160,6 +167,26 @@ if($test)
     $env:path += ";$currentPath\..\build\src\core"
 
     ..\build\src\tests\tests.exe
+    if ( -not $? ) {
+        throw "unit tests failed with exit code $LASTEXITCODE"
+    }
+
+    # Plugin conformance ctests - the same selection the AppVeyor
+    # Windows job and the Justfile plugin recipes run. All three formats
+    # are enabled by -build, but what actually registers still depends on
+    # the platform and the tools at hand: PluginUiSmoke always registers,
+    # lv2-smoke with WANT_LV2, clap-validate/lv2lint only when their
+    # validator binaries are on PATH, and the VST3 ctests (vst3-smoke
+    # etc.) are gated if(UNIX) upstream - they never register on MinGW.
+    # A filter entry matching nothing is simply skipped, so this is safe
+    # in every configuration.
+    cd ../build
+    ctest --output-on-failure -R "clap-validate|lv2-smoke|lv2lint|vst3-smoke|PluginUiSmoke"
+    if ( -not $? ) {
+        cd ../windows
+        throw "ctest failed with exit code $LASTEXITCODE"
+    }
+    cd ../windows
 }
 
 if($deploy)
@@ -173,9 +200,9 @@ if($deploy)
 if(!$deploy -and !$build -and !$installdeps -and !$test )
 {
     Write-Host 'Usage: '
-    Write-Host 'Build-WinNative -build: Build hydrogen (Qt6)'
-    Write-Host 'Build-WinNative -build -qt5 : Build hydrogen (Qt5)'
-    Write-Host 'Build-WinNative -test : Run unit tests after successful build'
+    Write-Host 'Build-WinNative -build: Build hydrogen incl. CLAP/LV2/VST3 plugins (Qt6)'
+    Write-Host 'Build-WinNative -build -qt5 : Build hydrogen incl. CLAP/LV2/VST3 plugins (Qt5)'
+    Write-Host 'Build-WinNative -test : Run unit tests and the Windows-safe plugin ctests after successful build'
     Write-Host 'Build-WinNative -installdeps: Install build dependencies via pacman (including Qt6 libraries)'
     Write-Host 'Build-WinNative -installdeps -qt5: Install build dependencies via pacman (including Qt5 libraries)'
     Write-Host 'Build-WinNative -deploy: Create installer'
