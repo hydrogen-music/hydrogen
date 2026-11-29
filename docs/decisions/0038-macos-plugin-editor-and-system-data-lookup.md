@@ -169,4 +169,6 @@ microphone access) are keyed by it, though, and are requested once more.
 * [ADR 0013](0013-provide-hydrogen-as-an-audio-plugin.md),
   [ADR 0016](0016-out-of-process-plugin-ui.md),
   [ADR 0022](0022-layered-plugin-configuration.md),
-  [ADR 0023](0023-concurrency-safe-config-persistence.md)
+  [ADR 0023](0023-concurrency-safe-config-persistence.md),
+  [ADR 0039](0039-windows-plugin-editor-and-system-data-lookup.md) (the
+  Windows counterpart)

@@ -15,7 +15,17 @@ include_directories(
 
 file(GLOB_RECURSE TESTS_SRCS *.cpp)
 link_directories()
-add_executable(tests ${TESTS_SRCS})
+
+# The Windows version resource: the tests binary itself serves as the
+# version-matching editor fixture in PluginLifecycleTest (its
+# ProductVersion is the plugin's version; ADR 0039).
+if(WIN32)
+    configure_file( ${CMAKE_SOURCE_DIR}/windows/version.rc.in
+        ${CMAKE_BINARY_DIR}/windows/version.rc @ONLY )
+    add_executable(tests ${TESTS_SRCS} ${CMAKE_BINARY_DIR}/windows/version.rc)
+else()
+    add_executable(tests ${TESTS_SRCS})
+endif()
 
 set_property(TARGET tests PROPERTY CXX_STANDARD 17)
 

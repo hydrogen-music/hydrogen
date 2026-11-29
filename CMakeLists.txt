@@ -38,6 +38,14 @@ if(VERSION_SUFFIX)
     set(VERSION "${VERSION}-${VERSION_SUFFIX}")
 endif()
 
+# The Windows version resource (windows/version.rc.in): the same version the
+# plugin compares editor candidates against (bundleVersion(), ADR 0039).
+set(H2_RC_FILEVERSION "${VERSION_MAJOR},${VERSION_MINOR},${VERSION_PATCH},0")
+set(H2_RC_PRODUCT_VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
+if(VERSION_SUFFIX)
+    string(APPEND H2_RC_PRODUCT_VERSION "-${VERSION_SUFFIX}")
+endif()
+
 # Consider any tagged commit as a release build
 execute_process(COMMAND git describe --exact-match --tags OUTPUT_VARIABLE GIT_ON_TAG)
 if(GIT_ON_TAG)

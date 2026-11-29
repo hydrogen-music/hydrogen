@@ -44,10 +44,15 @@ place (ADR 0038).
   `$HYDROGEN_EDITOR_PATH` → walking up from the plugin's install location
   (`hydrogen`, `bin/hydrogen`; on macOS also `hydrogen.app`/`bin/hydrogen.app`)
   → on macOS the installed `Hydrogen.app` (`/Applications`, `~/Applications`,
-  LaunchServices; a matching version is preferred) → `hydrogen` on `PATH`.
+  LaunchServices) / on Windows the installed executables
+  (`Program Files\Hydrogen`, its 32-bit flavor, the per-user `Programs`
+  convention) → `hydrogen` on `PATH`. An installed app matching the
+  plugin's version is preferred (macOS: `CFBundleShortVersionString`;
+  Windows: the executable's `ProductVersion` version resource).
 - **System data folder:** `$HYDROGEN_SYS_DATA_PATH` → on macOS
-  `Contents/Resources/data` of the editor's app bundle → the `Filesystem`
-  platform default.
+  `Contents/Resources/data` of the editor's app bundle, on Windows the
+  `data` folder next to the resolved editor (the NSIS install as well as
+  the staged plugin layout) → the `Filesystem` platform default.
 
 The shipped data is only a starting point and fallback; most content lives in
 the user data folder (`.hydrogen` or the XDG folders, `~/Library/Application

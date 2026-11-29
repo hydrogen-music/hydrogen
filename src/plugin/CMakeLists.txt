@@ -45,6 +45,14 @@ if(APPLE)
         "-framework CoreServices" )
 endif()
 
+# The same resolution anchored on the installed application on Windows
+# (ADR 0039): the executables are read through their version resource,
+# which lives in version.dll.
+if(WIN32)
+    target_sources( hydrogen-plugin PRIVATE WinInstalledApps.cpp )
+    target_link_libraries( hydrogen-plugin PUBLIC version )
+endif()
+
 # First-boot smoke test (ADR 0038): the plugin core in a fresh process with an
 # empty HOME must run - with and without resolvable shipped data - and create
 # the same user-level folders and config the editor does on its first start.

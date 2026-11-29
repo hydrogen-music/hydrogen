@@ -572,9 +572,9 @@ void PluginLifecycleTest::testEditorBinaryDiscovery() {
 			.toStdString() );
 
 	// No override and nothing bundled → PATH fallback (a bare name). On
-	// macOS the installed app bundles are consulted first; pass none so
-	// a Hydrogen.app on the developer's machine cannot interfere.
-#ifdef __APPLE__
+	// macOS and Windows the installed app is consulted first; pass none so
+	// a Hydrogen on the developer's machine cannot interfere.
+#if defined( __APPLE__ ) || defined( _WIN32 )
 	const QString sFallback = HydrogenPlugin::resolveEditorBinary(
 		"", "/no/such/plugin/dir", QStringList() );
 #else
@@ -628,8 +628,10 @@ void PluginLifecycleTest::testResolveSystemDataPath() {
 		HydrogenPlugin::resolveSystemDataPath().toStdString() );
 	qunsetenv( "HYDROGEN_SYS_DATA_PATH" );
 
-#ifndef __APPLE__
-	// Only macOS derives the folder from the editor (its app bundle).
+#if ! defined( __APPLE__ ) && ! defined( _WIN32 )
+	// Only macOS and Windows derive the folder from the editor (its app
+	// bundle / the installed application folder). Their dedicated tests
+	// cover the derivation.
 	CPPUNIT_ASSERT_EQUAL(
 		std::string( "" ),
 		HydrogenPlugin::resolveSystemDataPath( "/opt/h/bin/hydrogen" )
@@ -842,6 +844,119 @@ void PluginLifecycleTest::testResolveSystemDataPathMacBundle() {
 		CPPUNIT_ASSERT_EQUAL(
 			std::string( "" ),
 			HydrogenPlugin::resolveSystemDataPath( sCandidate ).toStdString() );
+	}
+
+	// The explicit override still wins.
+	qputenv( "HYDROGEN_SYS_DATA_PATH", "/opt/h/data" );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "/opt/h/data" ),
+		HydrogenPlugin::resolveSystemDataPath( sEditor ).toStdString() );
+	qunsetenv( "HYDROGEN_SYS_DATA_PATH" );
+
+	___INFOLOG( "passed" );
+}
+#endif
+
+#ifdef _WIN32
+void PluginLifecycleTest::testEditorBinaryDiscoveryWinInstalledEditors() {
+	___INFOLOG( "" );
+
+	qunsetenv( "HYDROGEN_EDITOR_PATH" );
+
+	QTemporaryDir tmp;
+	CPPUNIT_ASSERT( tmp.isValid() );
+	const QString sRoot = tmp.path();
+	const QString sNoSuchDir = sRoot + "/no/such/plugin/dir";
+
+	// A candidate without a version resource, the matching build (a copy
+	// of the tests binary itself: CMake writes the same version into its
+	// version resource) and a path that does not exist.
+	const QString sUnversioned = sRoot + "/unversioned/hydrogen.exe";
+	CPPUNIT_ASSERT(
+		QDir().mkpath( QFileInfo( sUnversioned ).absolutePath() ) );
+	{
+		QFile f( sUnversioned );
+		CPPUNIT_ASSERT( f.open( QIODevice::WriteOnly ) );
+	}
+	const QString sCurrent = sRoot + "/current/hydrogen.exe";
+	CPPUNIT_ASSERT( QDir().mkpath( QFileInfo( sCurrent ).absolutePath() ) );
+	CPPUNIT_ASSERT( QFile::copy( QCoreApplication::applicationFilePath(),
+								 sCurrent ) );
+	const QString sMissing = sRoot + "/missing/hydrogen.exe";
+
+	// The matching version wins over list order; unusable entries are
+	// skipped.
+	CPPUNIT_ASSERT_EQUAL(
+		QFileInfo( sCurrent ).absoluteFilePath().toStdString(),
+		HydrogenPlugin::resolveEditorBinary(
+			"", sNoSuchDir, { sMissing, sUnversioned, sCurrent } )
+			.toStdString() );
+
+	// Without a matching version the first usable candidate is taken; the
+	// version handshake reports the mismatch once the editor attaches.
+	CPPUNIT_ASSERT_EQUAL(
+		QFileInfo( sUnversioned ).absoluteFilePath().toStdString(),
+		HydrogenPlugin::resolveEditorBinary(
+			"", sNoSuchDir, { sMissing, sUnversioned } )
+			.toStdString() );
+
+	// Nothing usable → PATH fallback.
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "hydrogen.exe" ),
+		HydrogenPlugin::resolveEditorBinary(
+			"", sNoSuchDir, { sMissing } )
+			.toStdString() );
+
+	// The earlier precedence steps still win over installed editors.
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "/opt/h/hydrogen" ),
+		HydrogenPlugin::resolveEditorBinary(
+			"/opt/h/hydrogen", sNoSuchDir, { sCurrent } )
+			.toStdString() );
+
+	qputenv( "HYDROGEN_EDITOR_PATH", "/opt/env/hydrogen" );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "/opt/env/hydrogen" ),
+		HydrogenPlugin::resolveEditorBinary( "", sNoSuchDir, { sCurrent } )
+			.toStdString() );
+	qunsetenv( "HYDROGEN_EDITOR_PATH" );
+
+	___INFOLOG( "passed" );
+}
+
+void PluginLifecycleTest::testResolveSystemDataPathWinApp() {
+	___INFOLOG( "" );
+
+	qunsetenv( "HYDROGEN_SYS_DATA_PATH" );
+
+	QTemporaryDir tmp;
+	CPPUNIT_ASSERT( tmp.isValid() );
+	const QString sRoot = tmp.path();
+
+	// The installed application folder: <folder>/hydrogen.exe next to
+	// <folder>/data.
+	const QString sFolder = sRoot + "/app";
+	CPPUNIT_ASSERT( QDir().mkpath( sFolder ) );
+	{
+		QFile f( sFolder + "/hydrogen.exe" );
+		CPPUNIT_ASSERT( f.open( QIODevice::WriteOnly ) );
+	}
+	const QString sEditor = QFileInfo( sFolder + "/hydrogen.exe" )
+		.absoluteFilePath();
+	CPPUNIT_ASSERT( QDir().mkpath( sFolder + "/data" ) );
+	CPPUNIT_ASSERT_EQUAL(
+		QFileInfo( sFolder + "/data" ).absoluteFilePath().toStdString(),
+		HydrogenPlugin::resolveSystemDataPath( sEditor ).toStdString() );
+
+	// An editor without shipped data next to it, the bare PATH fallback
+	// and no editor at all: unresolved (empty).
+	const QStringList unresolvable = {
+		sRoot + "/no-data/hydrogen.exe", "hydrogen.exe", "" };
+	for ( const auto& sCandidate : unresolvable ) {
+		CPPUNIT_ASSERT_EQUAL(
+			std::string( "" ),
+			HydrogenPlugin::resolveSystemDataPath( sCandidate )
+				.toStdString() );
 	}
 
 	// The explicit override still wins.
