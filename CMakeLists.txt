@@ -700,8 +700,17 @@ if(MINGW)
     endif()
     #Program Files for Hydrogen
     set(WINDOWS_DIR "windows")
-    #Install files from the extralibs dir
-    install(DIRECTORY ${CMAKE_BINARY_DIR}/${WINDOWS_DIR}/extralibs/ DESTINATION ./)
+    #Install files from the extralibs dir. The dir is populated after the
+    #build by the packaging steps of the regular Windows builds
+    #(windeployqt / copy_thirdparty_dlls.py in .appveyor.yml and windows/
+    #Build-WinNative.ps1), never by cmake itself - so the rule must not
+    #fail when the dir is missing, and a configure-time if(EXISTS) would
+    #be wrong too: it runs before those steps and would silently drop
+    #extralibs from the NSIS installer. OPTIONAL is evaluated at install
+    #time instead: the packaging flows see the filled dir and install it
+    #as before, and a build that never fills it - like the static-Qt
+    #plugin one, which links its whole runtime in - skips the rule.
+    install(DIRECTORY ${CMAKE_BINARY_DIR}/${WINDOWS_DIR}/extralibs/ DESTINATION ./ OPTIONAL)
 
 	if(WANT_FAT_BUILD)
 		install(DIRECTORY windows/jack_installer DESTINATION ./)

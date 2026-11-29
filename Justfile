@@ -403,3 +403,184 @@ macos-preflight:
             exit 1
         fi
     done
+
+# ── Static-Qt Windows plugins (CLAP, LV2, VST3) ───────────────────────────
+#
+# Windows counterpart of the macOS section above. Each recipe must be run from
+# an "MSYS2 UCRT64" shell (C:\msys64\ucrt64.exe). All dependencies - including
+# Qt - are built as static libraries from pinned sources by
+# windows/build_static_deps.sh; the plugins are then packaged as one zip per
+# format because users only need the one their host loads.
+#
+#     windows-plugin-deps -> windows-plugin-build -> windows-plugin-test
+#         -> windows-plugin-install -> windows-plugin-package
+#
+# JACK, PortAudio and PortMidi stay disabled: the plugin runs on the host's
+# audio/MIDI callbacks, and a static core linked against a shared driver DLL
+# would pull that DLL into the plugin's import table. OSC is disabled for the
+# same reason: MSYS2 ships liblo only as a DLL, and WANT_OSC defaults to ON
+# outside APPLE (CMakeLists.txt:108-112), so it must be turned off explicitly.
+
+# Downloaded tarballs, extracted sources and build folders of the Windows
+# dependency build. Can be deleted once `windows-plugin-deps` is done.
+WIN_SOURCE_DIR := env_var_or_default("WIN_SOURCE_DIR", home_dir() + "/software/src-win-static")
+
+# Static Qt and libraries built by `windows-plugin-deps`, linked by the plugin
+# build. See MACOS_DEPS_DIR for the macOS equivalent.
+WIN_DEPS_DIR := env_var_or_default("WIN_DEPS_DIR", home_dir() + "/software/h2-win-static")
+
+# Build directory. Deliberately separate from BUILD_DIR: that one caches a
+# configuration against the shared system Qt, and mixing in the static-Qt
+# configuration would invalidate its cache (and vice versa).
+WIN_BUILD_DIR := env_var_or_default("WIN_BUILD_DIR", "build-plugins-win")
+
+# Install prefix. On WIN32 H2_BIN_PATH/H2_LIB_PATH are "." (CMakeLists.txt:
+# 274-278), so hydrogen.exe and the clap/lv2/vst3 folders all land at the
+# prefix root, next to data/. The prefix is baked into the build directory at
+# configure time, so changing it requires re-running `windows-plugin-build`.
+WIN_PREFIX := env_var_or_default("WIN_PREFIX", "dist-plugins-win")
+
+# Hardening flags plus -static, which makes the MinGW linker prefer the static
+# libgcc/libstdc++/winpthread over their DLLs. ucrtbase.dll has no static form
+# in MinGW and stays dynamic - it is an OS component on Windows 10+, the
+# supported floor for the static-Qt plugins.
+WIN_CXXFLAGS := CXXFLAGS + " -static"
+
+WIN_CMAKE_OPTIONS := "-DWANT_SHARED=0 -DWANT_DEBUG=0 -DWANT_QT6=1 -DWIN64=1 -DWANT_CLAP=1 -DWANT_LV2=1 -DWANT_VST3=1 -DWANT_LIBARCHIVE=1 -DWANT_RUBBERBAND=1 -DWANT_JACK=0 -DWANT_PORTAUDIO=0 -DWANT_PORTMIDI=0 -DWANT_OSC=0"
+
+# Remove the Windows plugin build directory.
+windows-plugin-clean:
+    rm -rf "{{WIN_BUILD_DIR}}"
+
+# Build static Qt and the dependencies into WIN_DEPS_DIR. Finished
+# dependencies are skipped, so only the first run takes long (~1-2h, mostly
+# Qt). Needs mingw-w64-ucrt-x86_64-toolchain, -cmake, -make and -pkgconf.
+windows-plugin-deps:
+    bash windows/build_static_deps.sh "{{WIN_SOURCE_DIR}}" "{{WIN_DEPS_DIR}}" "{{JOBS}}"
+
+# Configure and compile the plugins against WIN_DEPS_DIR.
+#
+# WANT_SHARED=0 - see the rationale above CMAKE_OPTIONS (line ~130): a shared
+# core would embed its own copy of the static Qt next to the one in every
+# final binary, and the two Qt instances would silently break signal/slot and
+# event-loop interaction across the library boundary.
+#
+# The editor companion binary built into this prefix serves --plugin-editor
+# mode only. Standalone audio and the regular installer build remain with
+# build.sh/Build-WinNative.ps1.
+#
+# The VST3 SDK is fetched by clap-wrapper at configure time via CPM unless
+# VST3_SDK_ROOT is set. AppVeyor pre-fetches it only because it has to rename
+# sh.exe for its MinGW Makefiles run; a normal UCRT64 shell needs no such
+# workaround.
+windows-plugin-build: windows-plugin-preflight
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Native Windows form for every prefix handed to native cmake: a value
+    # arriving in MSYS2 form (/c/...) is read by native cmake as a
+    # drive-relative C:\c\... path, and the configure then silently falls
+    # back to the shared system Qt and libraries (the first plugin build was
+    # configured with CMAKE_PREFIX_PATH=/c/Users/... and ended up linking
+    # C:/msys64/ucrt64/lib/libQt6Core.dll.a).
+    H2_DEPS="$(cygpath -m "{{WIN_DEPS_DIR}}")"
+    # The UCRT64 prefix holds only shared libraries (Qt6, liblo, JACK,
+    # zlib); CMake's find_* must not see them. Mirrors MACOS_IGNORED_PREFIXES
+    # (the macOS recipe passes the same two variables). The OS import
+    # libraries (-lbcrypt, -lregex, -lkernel32) are unaffected: the linker
+    # resolves those through its own default search, not find_library().
+    H2_IGNORE="$(cygpath -m /ucrt64)"
+    # Only the libraries of WIN_DEPS_DIR may be visible to pkg-config. The
+    # UCRT64 shell exports PKG_CONFIG_PATH for the shared /ucrt64 prefix, and
+    # find_helper() feeds pkg-config's libdir into find_library() - without
+    # this, the MSYS2 shared libraries would win over our static ones.
+    export PKG_CONFIG_LIBDIR="$(cygpath -m "{{WIN_DEPS_DIR}}/lib/pkgconfig")"
+    unset PKG_CONFIG_PATH CPATH LIBRARY_PATH
+    cmake -S . -B "{{WIN_BUILD_DIR}}" \
+        -G "MinGW Makefiles" \
+        -DCMAKE_PREFIX_PATH="${H2_DEPS}/qt;${H2_DEPS}" \
+        -DCMAKE_IGNORE_PREFIX_PATH="${H2_IGNORE}" \
+        -DCMAKE_SYSTEM_IGNORE_PREFIX_PATH="${H2_IGNORE}" \
+        -DCMAKE_INSTALL_PREFIX="{{WIN_PREFIX}}" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_CXX_FLAGS="{{WIN_CXXFLAGS}}" \
+        {{WIN_CMAKE_OPTIONS}}
+    cmake --build "{{WIN_BUILD_DIR}}" --parallel "{{JOBS}}"
+
+# Run the unit tests and the Windows plugin conformance tests.
+#
+# The CTest filter is the one the AppVeyor job uses (.appveyor.yml:758-760).
+# The symbol-hygiene and vst3-validate tests are UNIX-only: their bash/map-file
+# tooling does not exist on Windows.
+windows-plugin-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ ! -x "{{WIN_BUILD_DIR}}/src/tests/tests.exe" ]; then
+        echo "ERROR: no test binary in {{WIN_BUILD_DIR}} - run 'just windows-plugin-build' first" >&2
+        exit 1
+    fi
+    "{{WIN_BUILD_DIR}}/src/tests/tests.exe" -VIpc -o "{{WIN_BUILD_DIR}}/test.log"
+    (cd "{{WIN_BUILD_DIR}}" && ctest --output-on-failure -R "clap-validate|lv2-smoke|lv2lint|vst3-smoke|PluginUiSmoke")
+
+# Install the build results into WIN_PREFIX, then deploy the three plugin
+# bundles into the per-user plugin directories of this machine
+# (%LOCALAPPDATA%\Programs\Common\{CLAP,VST3} and %APPDATA%\LV2), so hosts
+# scanning the standard locations pick up the fresh build without admin
+# rights. The machine-wide C:\Program Files\Common Files dirs stay the
+# release zips' business (windows/package_plugins.sh READMEs).
+#
+# The prefix itself is flat: hydrogen.exe, clap/, lv2/, vst3/ and data/ sit
+# next to each other. Editor discovery walks up from clap|lv2|vst3 and finds
+# hydrogen.exe - the same layout the NSIS installer uses. The system deploy
+# copies only the three bundles: the common dirs hold no hydrogen.exe, so
+# the editor there comes from a Hydrogen installation (or PATH), while the
+# audio engine runs headless inside the host.
+windows-plugin-install:
+    cmake --install "{{WIN_BUILD_DIR}}"
+    bash windows/install_system_plugins.sh "{{WIN_PREFIX}}"
+
+# Pack the three bundles into per-format zips in WIN_PREFIX/packages. The
+# version is derived from VERSION_MAJOR/MINOR/PATCH in CMakeLists.txt,
+# mirroring the QT_NAMESPACE derivation in windows/build_static_deps.sh - the
+# release process bumps both together.
+windows-plugin-package:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    VERSION="$(sed -n 's/^set(VERSION_MAJOR "\(.*\)").*/\1./p' CMakeLists.txt)$(sed -n 's/^set(VERSION_MINOR "\(.*\)").*/\1./p' CMakeLists.txt)$(sed -n 's/^set(VERSION_PATCH "\(.*\)").*/\1/p' CMakeLists.txt)"
+    bash windows/package_plugins.sh "{{WIN_PREFIX}}" "{{WIN_PREFIX}}/packages" "$VERSION"
+
+# windows-plugin-clean + windows-plugin-build + windows-plugin-test +
+# windows-plugin-install + windows-plugin-package in one go.
+windows-plugin: windows-plugin-clean windows-plugin-build windows-plugin-test windows-plugin-install windows-plugin-package
+
+# Fail early on missing prerequisites: the toolchain, the static Qt and
+# libraries built by `windows-plugin-deps`, and the plugin submodules. Every
+# check names the knob to turn before giving up.
+[private]
+windows-plugin-preflight:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v cmake > /dev/null || { echo "ERROR: cmake not found" >&2; exit 1; }
+    command -v g++ > /dev/null || { echo "ERROR: g++ not found - start an 'MSYS2 UCRT64' shell first" >&2; exit 1; }
+    if [ ! -f "{{WIN_DEPS_DIR}}/qt/lib/cmake/Qt6/Qt6Config.cmake" ]; then
+        echo "ERROR: no Qt installation found at {{WIN_DEPS_DIR}}/qt" >&2
+        echo "       Run 'just windows-plugin-deps' (or set WIN_DEPS_DIR)." >&2
+        exit 1
+    fi
+    # Static Qt on MinGW installs .a archives (no libQt6Core.lib/.dll.a).
+    if [ ! -f "{{WIN_DEPS_DIR}}/qt/lib/libQt6Core.a" ]; then
+        echo "ERROR: the Qt at {{WIN_DEPS_DIR}}/qt is not a static build (no lib/libQt6Core.a)" >&2
+        echo "       Run 'just windows-plugin-deps' (or set WIN_DEPS_DIR)." >&2
+        exit 1
+    fi
+    for lib in lib/libsndfile.a lib/libarchive.a lib/librubberband.a; do
+        if [ ! -f "{{WIN_DEPS_DIR}}/$lib" ]; then
+            echo "ERROR: {{WIN_DEPS_DIR}}/$lib missing - run 'just windows-plugin-deps' first" >&2
+            exit 1
+        fi
+    done
+    for canary in extern/clap/include extern/lv2/include extern/clap-wrapper/CMakeLists.txt; do
+        if [ ! -e "$canary" ]; then
+            echo "ERROR: submodule $canary is missing - run 'git submodule update --init'" >&2
+            exit 1
+        fi
+    done

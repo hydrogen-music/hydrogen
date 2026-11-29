@@ -15,6 +15,29 @@ You have the following options available:
   the `build/` folder)
 - `qt5`: configure the build process to use Qt5 instead of Qt6 (default)
 
+## Building the plugins with a static Qt
+
+`build_static_deps.sh` and `package_plugins.sh` belong to the static
+Windows plugin pipeline, the counterpart of the macOS one. Together with
+the `windows-plugin-*` recipes of the `Justfile` they build the CLAP, LV2
+and VST3 plugins against a custom **static** Qt (namespace `H2_2_0_0`) so
+the plugin DLLs are self-contained and can not clash with the Qt of a
+plugin host. They are not used by the regular application build above.
+
+- `build_static_deps.sh`: downloads, verifies (sha256) and builds every
+  third-party dependency - including Qt itself - as a static library from
+  pinned sources for x86_64/ucrt64. Windows counterpart of
+  `macos/build_universal_deps.sh`; must be run from an "MSYS2 UCRT64"
+  shell. Finished libraries are skipped via stamp files.
+- `package_plugins.sh`: packages the installed plugin bundles as three
+  separate zip files - one per format, so users only download the one
+  their host needs. The zip is written by `powershell.exe
+  Compress-Archive`.
+
+The complete flow - prerequisites, build steps, output locations - is
+documented in `DEVELOPERS.md`, section "Static Windows Plugins"; `just
+windows-plugin` runs it from start to finish.
+
 ## Cross-compiling on a Unix System
 
 ### The easy way:

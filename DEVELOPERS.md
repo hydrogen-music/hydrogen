@@ -206,6 +206,127 @@ Adjust the version, URL, and SHA-256 sum in the `SOURCES` list of
 [macos/build_universal_deps.sh](macos/build_universal_deps.sh) and run `just
 macos-deps` again. Each dependency is rebuilt once its version changes.
 
+## Static Windows Plugins
+
+Our AppVeyor pipeline builds the Windows plugins against the shared Qt of the
+MSYS2 repositories. This is fine for development and testing but not for a
+release: the host process (a DAW, or another plugin loaded into the same
+process) may use a different Qt version and crash due to a symbol clash.
+Release plugins are therefore built locally against a static Qt with the
+dedicated namespace, using the `windows-plugin-*` recipes of the
+[Justfile](Justfile). Only the plugin bundles are distributed this way; they
+are offered as three individual downloads (CLAP, LV2, and VST3) so users can
+pick the format their host supports. They are built for 64-bit Windows only
+and require Windows 10 or newer.
+
+### How it works
+
+Exactly like the macOS bundles above, all dependencies - Qt included - are
+built from pinned sources by
+[windows/build_static_deps.sh](windows/build_static_deps.sh), executed
+inside an MSYS2 UCRT64 shell:
+
+- Qt 6.8 LTS (qtbase, qtsvg, qttools) as a static build with the
+  `H2_MAJOR_MINOR_PATCH` namespace. The additional `-static-runtime` option
+  of the Windows Qt build links the MinGW runtime statically, so the plugin
+  binaries do not depend on any compiler DLLs. The Microsoft UCRT remains
+  the only dynamic dependency; it ships with Windows 10 and later.
+- zlib, libogg, libvorbis, FLAC, opus, mpg123, LAME (MP3 support),
+  libsndfile, libarchive, Rubber Band, and CppUnit (unit tests only) as
+  static libraries, using the same versions and SHA-256 sums as the macOS
+  build.
+
+Already-built dependencies are skipped (stamp files in
+`<deps-dir>/.stamps`), so subsequent runs only rebuild what changed.
+
+JACK, PortAudio, and PortMidi are disabled in these builds. The plugin
+renders audio through the callbacks of its host; standalone drivers would
+only add more DLLs to the plugin binaries.
+
+The editor is not affected by any of this: it is the dynamically linked
+`hydrogen.exe` of the regular installer, launched as a separate process
+when the user opens the plugin UI (see
+[docs/decisions/0016-out-of-process-plugin-ui.md](docs/decisions/0016-out-of-process-plugin-ui.md)).
+The `hydrogen.exe` staged by `windows-plugin-install` is an internal
+byproduct for local testing - the plugin finds its editor right next to
+itself - and is not part of the downloaded archives.
+
+### Prerequisites
+
+- [MSYS2](https://www.msys2.org) with an up-to-date UCRT64 environment:
+  `pacman -S mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake
+  mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-pkgconf`
+- `just` (a Windows binary is available on
+  [GitHub](https://github.com/casey/just#installation))
+- The plugin submodules (`git submodule update --init`)
+
+### Workflow
+
+All commands are run inside an MSYS2 UCRT64 shell (the recipes use its
+`bash`, `cmake`, and `g++`).
+
+```bash
+just windows-plugin-deps      # Build Qt and all libraries (several hours the first time)
+just windows-plugin-build     # Build the plugins against the static Qt
+just windows-plugin-test      # Unit tests + plugin CTest suite
+just windows-plugin-install   # Stage into dist-plugins-win/
+just windows-plugin-package   # Create the three download archives
+just windows-plugin           # All of the above in one go
+just windows-plugin-clean     # Remove the build directory
+```
+
+`just windows-plugin-clean` removes the build directory (but keeps the
+dependencies).
+
+All settings are defined at the top of the [Justfile](Justfile) and can be
+overridden using environment variables of the same name:
+
+| Variable          | Default                      | Purpose                                             |
+|-------------------|------------------------------|-----------------------------------------------------|
+| `WIN_SOURCE_DIR`  | `~/software/src-win-static`  | Downloaded tarballs, sources and their builds       |
+| `WIN_DEPS_DIR`    | `~/software/h2-win-static`   | Static Qt and libraries                             |
+| `WIN_BUILD_DIR`   | `build-plugins-win`           | CMake build directory                               |
+| `WIN_PREFIX`      | `dist-plugins-win`            | Staged `hydrogen.exe` and `clap/`, `lv2/`, `vst3/`  |
+
+On Windows the install prefix is flat: `hydrogen.exe` and the plugin folders
+sit next to each other in `<prefix>` (`H2_BIN_PATH`/`H2_LIB_PATH` in
+[CMakeLists.txt](CMakeLists.txt)), the same layout the NSIS installer uses.
+
+### Archives
+
+`windows-plugin-package` writes one archive per format into
+`<prefix>/packages/`, so users can download only the format they need:
+
+- `Hydrogen-<version>-win64-clap.zip` (extract to `%CommonProgramFiles%\CLAP`)
+- `Hydrogen-<version>-win64-lv2.zip` (extract to `%APPDATA%\LV2`)
+- `Hydrogen-<version>-win64-vst3.zip` (extract to `%CommonProgramFiles%\VST3`)
+
+Each archive contains the plugin bundle(s) of its format and a `README.txt`
+with these paths and a licensing note: the bundle embeds a statically
+linked Qt 6.8 (LGPLv3); the Qt sources and the build scripts used to produce
+it are part of this repository. The `<version>` is derived from
+`VERSION_MAJOR`/`VERSION_MINOR`/`VERSION_PATCH` in
+[CMakeLists.txt](CMakeLists.txt) - the same numbers the release process
+adjusts for the namespace of the static Qt.
+
+### Verification
+
+`windows-plugin-test` runs the full unit test suite with the plugins
+linked against the namespaced static Qt - compiling the sources against
+that Qt is itself the namespace check (a Qt class forward declaration
+outside `QT_BEGIN_NAMESPACE` only breaks in this build) - followed by the
+same conformance tests the AppVeyor Windows job runs (`clap-validate`,
+`lv2-smoke`, `lv2lint`, `vst3-smoke`, and `PluginUiSmoke`). The
+symbol-hygiene and `vst3-validate` tests are UNIX-only: their map-file
+tooling does not exist on Windows.
+
+### Updating a dependency
+
+Adjust the version, URL, and SHA-256 sum in the `SOURCES` list of
+[windows/build_static_deps.sh](windows/build_static_deps.sh) and run `just
+windows-plugin-deps` again. Each dependency is rebuilt once its version
+changes.
+
 ## Making A Release
 
 Transitioning the code to remove some of the development hooks in
@@ -226,10 +347,12 @@ order to make a release has several, easy-to-forget steps.  They are:
      e. In default config file [data/hydrogen.default.conf](data/hydrogen.default.conf)
 
      f. Adjust the version in `QT_NAMESPACE` used for static Qt builds and
-        rebuild (`macos/build_universal.deps.sh`).
+        rebuild (`macos/build_universal_deps.sh` and
+        `windows/build_static_deps.sh`).
 
   2. Check whether pinned versions of static libraries are still up to date
-     (`macos/build_universal.deps.sh`).
+     (`macos/build_universal_deps.sh` and
+     `windows/build_static_deps.sh`).
 
   3. Run `src/gui/src/about_dialog_contributor_list_update.sh
      GIT_TAG_OF_LAST_RELEASE HEAD` to update the list of recent
@@ -253,7 +376,9 @@ order to make a release has several, easy-to-forget steps.  They are:
      our current pipeline and have to build locally. The universal macOS
      disk image containing both the application and the plugins is created
      locally using `just macos` and `just macos-dmg` (see [Universal macOS
-     Bundles](#universal-macos-bundles)).
+     Bundles](#universal-macos-bundles)). The individual Windows plugin
+     archives are created locally using `just windows-plugin` (see [Static
+     Windows Plugins](#static-windows-plugins)).
 
   7. Call your friends.  Have a party.  Be sure to tests the artifacts
      on as many systems as possible.  Be sure to install and uninstall

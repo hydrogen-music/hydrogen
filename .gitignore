@@ -12,8 +12,10 @@ moc_*.cpp_parameters
 /build
 /build-appimage
 /build-plugins
+/build-plugins-win
 /build-universal
 /dist
+/dist-plugins-win
 /dist-universal
 /cmake_opts
 /hydrogen
