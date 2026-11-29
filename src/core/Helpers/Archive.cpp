@@ -115,14 +115,37 @@ static bool extractArchive( struct archive* pArchive, const QString& sTargetDir,
 			return false;
 		}
 
-		// Do NOT use `archive_entry_pathname_utf8()`! On some systems -
-		// e.g. Windows - it lazily converts the stored multibyte name
-		// using the current locale and yields mangled entry names. The
-		// plain multibyte version contains the raw bytes as stored within
-		// the archive (which are UTF-8 for all archives created by
-		// Hydrogen itself). In case they are not valid UTF-8, the
-		// check below will handle them.
-		QString sNewPath = QString::fromUtf8( archive_entry_pathname( entry ) );
+		// Prefer the plain multibyte version of the entry name. It
+		// contains the raw bytes as stored within the archive (which are
+		// UTF-8 for all archives created by Hydrogen itself). The `_utf8`
+		// variant, in contrast, lazily converts the stored multibyte name
+		// using the current locale and yields mangled - double-encoded -
+		// entry names for such raw archives. In case they are not valid
+		// UTF-8, the check below will handle them.
+		QString sNewPath;
+		const char* pNewPath = archive_entry_pathname( entry );
+		if ( pNewPath != nullptr ) {
+			sNewPath = QString::fromUtf8( pNewPath );
+		}
+
+		// The multibyte version has a blind spot though. Whenever a name
+		// can not be encoded in the plain ustar header fields, modern tar
+		// writers - including our own `Drumkit::exportTo()` for names
+		// containing non-ASCII characters - store it in a pax `path`
+		// record instead. `libarchive` keeps such names in their UTF-8
+		// representation and only fills the multibyte one through a
+		// locale conversion. If that conversion is impossible - e.g. in
+		// the "C" locale we activate on Windows above or on any system
+		// whose `libarchive` was built without iconv support - the
+		// multibyte version stays empty and we have to fall back to the
+		// UTF-8 one in order to still get the proper name.
+		if ( sNewPath.isEmpty() ) {
+			const char* pNewPathUtf8 = archive_entry_pathname_utf8( entry );
+			if ( pNewPathUtf8 != nullptr ) {
+				sNewPath = QString::fromUtf8( pNewPathUtf8 );
+			}
+		}
+
 		if ( sNewPath.isEmpty() ) {
 			___ERRORLOG( "Couldn't read pathname of archive entry" );
 			tearDown();
