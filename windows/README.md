@@ -64,6 +64,7 @@ just mxe-build    # Configure, compile, and stage into dist-mxe-qt6/
 just mxe-test     # Unit tests and CTest suite using Wine
 just mxe-check    # Verify the binaries only import Windows system DLLs
 just mxe-package  # NSIS installer in build-mxe-qt6/
+just mxe-deploy   # Copy the build onto a Windows machine via SSH
 ```
 
 `just mxe` runs all steps in one go, `just mxe-shell` opens a shell inside the
@@ -71,6 +72,28 @@ image, and `just mxe-clean` removes the build directory and staging prefix.
 Set `MXE_QT=5` to build against Qt 5 instead of Qt 6 (both are part of the
 image). After the version in `CMakeLists.txt` changed, `just mxe-build` asks
 for a new `just mxe-image`, which only rebuilds the Qt layers.
+
+`just mxe-deploy` puts the staged build in place on a Windows machine in
+the local network, e.g. a slow test laptop, given as
+`MXE_DEPLOY_HOST=[user@]host`. The editor and its data go into
+`%LOCALAPPDATA%\Programs\Hydrogen`, where the plugins look for an installed
+editor, and the plugins into the per-user CLAP, VST3 and LV2 folders (the same
+ones `just windows-plugin-install` uses). Close Hydrogen and any DAW using
+the plugins first: Windows does not allow replacing loaded binaries. The
+machine needs the OpenSSH server shipped with Windows (keeping `cmd.exe` as
+its shell) and key based login:
+
+```powershell
+# PowerShell as administrator
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd; Set-Service sshd -StartupType Automatic
+```
+
+Add your public key to `%USERPROFILE%\.ssh\authorized_keys`, or to
+`%ProgramData%\ssh\administrators_authorized_keys` for accounts of the
+Administrators group. A Hydrogen of the same version installed in
+`C:\Program Files` may be picked as editor instead; set the user environment
+variable `HYDROGEN_EDITOR_PATH` to the deployed `hydrogen.exe` in that case.
 
 Running the unit tests on Apple Silicon has limitations:
 

@@ -619,6 +619,10 @@ MXE_IMAGE_JOBS := env_var_or_default("MXE_IMAGE_JOBS", "12")
 MXE_BUILD_DIR := env_var_or_default("MXE_BUILD_DIR", "build-mxe-qt" + MXE_QT)
 MXE_PREFIX := env_var_or_default("MXE_PREFIX", "dist-mxe-qt" + MXE_QT)
 
+# SSH destination ([user@]host or ~/.ssh/config alias) of the Windows machine
+# `mxe-deploy` copies the staged build to.
+MXE_DEPLOY_HOST := env_var_or_default("MXE_DEPLOY_HOST", "")
+
 # The image is cached layer by layer, so only the first build takes long
 # (several hours). Wine requires an x86_64 image, which runs via Rosetta on
 # Apple Silicon (e.g. `colima start --vm-type vz --vz-rosetta`).
@@ -652,6 +656,13 @@ mxe-check:
 # Create the NSIS installer in MXE_BUILD_DIR.
 mxe-package:
     windows/mxe/run.sh "{{MXE_IMAGE}}" windows/mxe/build.sh package "{{MXE_QT}}" "{{MXE_BUILD_DIR}}" "{{MXE_PREFIX}}"
+
+# Copy the staged build to the Windows machine MXE_DEPLOY_HOST via SSH: the
+# editor into %LOCALAPPDATA%\Programs\Hydrogen (where the plugins look for
+# it), the plugins into the per-user CLAP, VST3 and LV2 folders. Needs the
+# OpenSSH server of Windows with key based login. See windows/mxe/deploy.sh.
+mxe-deploy:
+    windows/mxe/deploy.sh "{{MXE_DEPLOY_HOST}}" "{{MXE_PREFIX}}"
 
 # mxe-image + mxe-build + mxe-test + mxe-check + mxe-package in one go.
 mxe: mxe-image mxe-build mxe-test mxe-check mxe-package
