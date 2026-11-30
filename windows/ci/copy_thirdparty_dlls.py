@@ -118,6 +118,14 @@ class LibraryResolver:
         """
         logging.debug("Processing %s", file_name)
 
+        # API sets are virtual: the loader maps them to the implementing
+        # system DLL (e.g. api-ms-win-crt-* to ucrtbase.dll, imported by every
+        # binary of the MSYS2 UCRT64 environment). They need not exist as
+        # files in system32.
+        if self.is_api_set(file_name):
+            logging.debug("  API set: %s", file_name)
+            return Library(file_name, file_name, LibraryKind.SYSTEM, [])
+
         system_lib = self.find_lib(file_name, self.kind_paths)
         if system_lib:
             logging.debug("  Found system library: %s", system_lib)
@@ -131,6 +139,11 @@ class LibraryResolver:
             return Library(file_name, path, kind, deps)
 
         raise LibraryNotFoundError("Cannot find DLL {0}".format(file_name))
+
+    @staticmethod
+    def is_api_set(file_name: str) -> bool:
+        """ Whether given library name refers to a Windows API set """
+        return file_name.lower().startswith(("api-ms-win-", "ext-ms-win-"))
 
     @staticmethod
     def scan_dependencies(file_name: str) -> List[str]:
