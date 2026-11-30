@@ -33,6 +33,7 @@ class TimeTest : public CppUnit::TestFixture {
 		CPPUNIT_TEST( testSleepUntil );
 		CPPUNIT_TEST( testClockIsMonotonic );
 		CPPUNIT_TEST( testTimePointToQString );
+		CPPUNIT_TEST( testTimePointToQStringIsStable );
 		CPPUNIT_TEST( testMinimizeTimerSlack );
 		CPPUNIT_TEST_SUITE_END();
 
@@ -57,6 +58,10 @@ class TimeTest : public CppUnit::TestFixture {
 		void testClockIsMonotonic();
 		/** Time points are displayed as wall-clock time (UTC). */
 		void testTimePointToQString();
+		/** The same time point is always displayed the same. Serializations
+		 * containing time points (e.g. Preferences::toQString()) are compared
+		 * to detect side effects. */
+		void testTimePointToQStringIsStable();
 		/** Only the calling thread gets the minimal timer slack. */
 		void testMinimizeTimerSlack();
 

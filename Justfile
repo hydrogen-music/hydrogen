@@ -539,9 +539,9 @@ windows-plugin-install:
     bash windows/install_system_plugins.sh "{{WIN_PREFIX}}"
 
 # Pack the three bundles into per-format zips in WIN_PREFIX/packages. The
-# version is derived from VERSION_MAJOR/MINOR/PATCH in CMakeLists.txt,
-# mirroring the QT_NAMESPACE derivation in windows/build_static_deps.sh - the
-# release process bumps both together.
+# version is derived from VERSION_MAJOR/MINOR/PATCH in CMakeLists.txt, the
+# same numbers the namespace of the static Qt is derived from
+# (tools/qt_namespace).
 windows-plugin-package:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -578,6 +578,100 @@ windows-plugin-preflight:
             exit 1
         fi
     done
+    for canary in extern/clap/include extern/lv2/include extern/clap-wrapper/CMakeLists.txt; do
+        if [ ! -e "$canary" ]; then
+            echo "ERROR: submodule $canary is missing - run 'git submodule update --init'" >&2
+            exit 1
+        fi
+    done
+
+# ── Portable Windows builds (x86_64, cross-compiled using MXE) ────────────
+#
+# Builds Windows artifacts - the application, the plugins and the NSIS
+# installer - on Linux or macOS, without a Windows machine. On Windows, the
+# regular application build stays with windows/Build-WinNative.ps1 and the
+# release plugins are built by the windows-plugin-* recipes above.
+#
+# Everything runs inside a Docker image containing the MinGW-w64 toolchain
+# and all dependencies - including a static Qt 5 and Qt 6 using
+# QT_NAMESPACE - built from source by MXE (see windows/mxe/Dockerfile and
+# docs/decisions/0040-static-mxe-windows-cross-build.md). Hydrogen and its
+# plugins are linked statically and only depend on DLLs shipped with Windows.
+# The unit tests run using Wine.
+#
+#     mxe-image -> mxe-build -> mxe-test -> mxe-check -> mxe-package
+#
+# JACK is disabled: on Windows it can only be linked dynamically and the app
+# would refuse to start on systems without it.
+
+# Qt major version to build against (5 or 6). Both are part of the image.
+MXE_QT := env_var_or_default("MXE_QT", "6")
+
+# Docker image built by `mxe-image`.
+MXE_IMAGE := env_var_or_default("MXE_IMAGE", "hydrogen-mxe:latest")
+
+# Parallel compile jobs while building the image. Part of Docker's cache
+# key, so it is deliberately not derived from the machine (JOBS): changing it
+# rebuilds the whole image, toolchain included.
+MXE_IMAGE_JOBS := env_var_or_default("MXE_IMAGE_JOBS", "12")
+
+# Build directory and staging prefix, one per Qt version.
+MXE_BUILD_DIR := env_var_or_default("MXE_BUILD_DIR", "build-mxe-qt" + MXE_QT)
+MXE_PREFIX := env_var_or_default("MXE_PREFIX", "dist-mxe-qt" + MXE_QT)
+
+# The image is cached layer by layer, so only the first build takes long
+# (several hours). Wine requires an x86_64 image, which runs via Rosetta on
+# Apple Silicon (e.g. `colima start --vm-type vz --vz-rosetta`).
+# Build the Docker image containing MXE, the dependencies and Wine.
+mxe-image:
+    "${MXE_DOCKER:-docker}" build --platform linux/amd64 \
+        --build-arg JOBS="{{MXE_IMAGE_JOBS}}" \
+        --build-arg H2_QT_NAMESPACE="$(tools/qt_namespace)" \
+        -t "{{MXE_IMAGE}}" -f windows/mxe/Dockerfile windows/mxe
+
+# Open a shell inside the MXE image (repository mounted at /hydrogen).
+mxe-shell:
+    windows/mxe/run.sh "{{MXE_IMAGE}}" bash
+
+# Remove the MXE build directory and staging prefix (keeps the image).
+mxe-clean:
+    rm -rf "{{MXE_BUILD_DIR}}" "{{MXE_PREFIX}}"
+
+# Configure, compile and stage the Windows build in MXE_PREFIX.
+mxe-build: mxe-preflight
+    JOBS="{{JOBS}}" windows/mxe/run.sh "{{MXE_IMAGE}}" windows/mxe/build.sh build "{{MXE_QT}}" "{{MXE_BUILD_DIR}}" "{{MXE_PREFIX}}"
+
+# Run the unit tests and the CTest suite using Wine.
+mxe-test:
+    windows/mxe/run.sh "{{MXE_IMAGE}}" windows/mxe/build.sh test "{{MXE_QT}}" "{{MXE_BUILD_DIR}}" "{{MXE_PREFIX}}"
+
+# Verify the staged binaries only depend on DLLs shipped with Windows.
+mxe-check:
+    windows/mxe/run.sh "{{MXE_IMAGE}}" windows/mxe/build.sh check "{{MXE_QT}}" "{{MXE_BUILD_DIR}}" "{{MXE_PREFIX}}"
+
+# Create the NSIS installer in MXE_BUILD_DIR.
+mxe-package:
+    windows/mxe/run.sh "{{MXE_IMAGE}}" windows/mxe/build.sh package "{{MXE_QT}}" "{{MXE_BUILD_DIR}}" "{{MXE_PREFIX}}"
+
+# mxe-image + mxe-build + mxe-test + mxe-check + mxe-package in one go.
+mxe: mxe-image mxe-build mxe-test mxe-check mxe-package
+
+# Fail early on missing prerequisites: Docker, the image and the plugin
+# submodules.
+[private]
+mxe-preflight:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    DOCKER="${MXE_DOCKER:-docker}"
+    command -v "$DOCKER" > /dev/null || { echo "ERROR: $DOCKER not found (set MXE_DOCKER)" >&2; exit 1; }
+    if ! "$DOCKER" image inspect "{{MXE_IMAGE}}" > /dev/null 2>&1; then
+        echo "ERROR: image {{MXE_IMAGE}} not found - run 'just mxe-image' first" >&2
+        exit 1
+    fi
+    case "{{MXE_QT}}" in
+        5|6) ;;
+        *) echo "ERROR: MXE_QT must be 5 or 6, not '{{MXE_QT}}'" >&2; exit 1 ;;
+    esac
     for canary in extern/clap/include extern/lv2/include extern/clap-wrapper/CMakeLists.txt; do
         if [ ! -e "$canary" ]; then
             echo "ERROR: submodule $canary is missing - run 'git submodule update --init'" >&2

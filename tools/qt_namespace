@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Print the namespace of the static Qt builds: H2_<MAJOR>_<MINOR>_<PATCH>,
+# derived from the version set in the top-level CMakeLists.txt.
+#
+# Usage:
+#   qt_namespace [<CMakeLists.txt>]
+#
+# Copyright(c) 2008-2026 The hydrogen development team [hydrogen-devel@lists.sourceforge.net]
+#
+# http://www.hydrogen-music.org
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY, without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see https://www.gnu.org/licenses
+
+set -euo pipefail
+
+if [ "$#" -gt 1 ]; then
+    echo "usage: qt_namespace [<CMakeLists.txt>]" >&2
+    exit 2
+fi
+CMAKE_LISTS="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/CMakeLists.txt}"
+if [ ! -f "$CMAKE_LISTS" ]; then
+    echo "error: $CMAKE_LISTS not found" >&2
+    exit 1
+fi
+
+version_part() {
+    local sPart="$1" sValue
+    sValue=$(sed -n "s/^[[:space:]]*set([[:space:]]*VERSION_$sPart[[:space:]]*\"\{0,1\}\([0-9][0-9]*\)\"\{0,1\}[[:space:]]*).*/\1/p" \
+                 "$CMAKE_LISTS" | head -n1)
+    if [ -z "$sValue" ]; then
+        echo "error: no numeric VERSION_$sPart found in $CMAKE_LISTS" >&2
+        exit 1
+    fi
+    echo "$sValue"
+}
+
+nMajor=$(version_part MAJOR)
+nMinor=$(version_part MINOR)
+nPatch=$(version_part PATCH)
+echo "H2_${nMajor}_${nMinor}_${nPatch}"

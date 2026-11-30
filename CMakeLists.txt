@@ -251,7 +251,10 @@ find_package(Qt${QT_VERSION_MAJOR}Test REQUIRED)
 find_package(Qt${QT_VERSION_MAJOR}Svg REQUIRED)
 find_package(Qt${QT_VERSION_MAJOR}Xml REQUIRED)
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
-find_package(Qt${QT_VERSION_MAJOR}LinguistTools REQUIRED)
+# As a component of the Qt package: when cross-compiling Qt 6, the Linguist
+# tools are part of the host Qt (QT_HOST_PATH), which only Qt6Config.cmake
+# knows how to locate.
+find_package(Qt${QT_VERSION_MAJOR} COMPONENTS LinguistTools REQUIRED)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
@@ -717,7 +720,8 @@ if(MINGW)
     #extralibs from the NSIS installer. OPTIONAL is evaluated at install
     #time instead: the packaging flows see the filled dir and install it
     #as before, and a build that never fills it - like the static-Qt
-    #plugin one, which links its whole runtime in - skips the rule.
+    #plugin one or the MXE cross build (windows/mxe), which link their
+    #whole runtime in - skips the rule.
     install(DIRECTORY ${CMAKE_BINARY_DIR}/${WINDOWS_DIR}/extralibs/ DESTINATION ./ OPTIONAL)
 
 	if(WANT_FAT_BUILD)

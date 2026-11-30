@@ -108,8 +108,9 @@ Since we already maxed out our cache usage within AppVeyor, we can not build a
 static version of Qt in there without wasting too much resources.
 
 **Attention**: Only the plugins are built with static Qt. The `hydrogen` binary must
-not be built statically! The universal macOS bundles described below are the
-only exception.
+not be built statically! The universal macOS bundles described below and the
+Windows cross builds (see [windows/README.md](windows/README.md#cross-compiling-on-linux-or-macos))
+are the only exceptions.
 
 ## Universal macOS Bundles
 
@@ -218,6 +219,11 @@ dedicated namespace, using the `windows-plugin-*` recipes of the
 are offered as three individual downloads (CLAP, LV2, and VST3) so users can
 pick the format their host supports. They are built for 64-bit Windows only
 and require Windows 10 or newer.
+
+Without a Windows machine, statically linked plugins (and the whole
+application) can be cross-compiled on Linux or macOS using MXE instead (see
+[windows/README.md](windows/README.md#cross-compiling-on-linux-or-macos)).
+That build uses the Qt of MXE rather than the pinned Qt 6.8 LTS below.
 
 ### How it works
 
@@ -346,13 +352,15 @@ order to make a release has several, easy-to-forget steps.  They are:
  
      e. In default config file [data/hydrogen.default.conf](data/hydrogen.default.conf)
 
-     f. Adjust the version in `QT_NAMESPACE` used for static Qt builds and
-        rebuild (`macos/build_universal_deps.sh` and
-        `windows/build_static_deps.sh`).
+     f. Rebuild the static Qt builds (`just macos-deps`, `just
+        windows-plugin-deps`, `just mxe-image`). Their `QT_NAMESPACE` is
+        derived from the version (`tools/qt_namespace`), so only Qt itself
+        is rebuilt.
 
   2. Check whether pinned versions of static libraries are still up to date
-     (`macos/build_universal_deps.sh` and
-     `windows/build_static_deps.sh`).
+     (`macos/build_universal_deps.sh`, `windows/build_static_deps.sh`,
+     `MXE_COMMIT` in `windows/mxe/Dockerfile` and
+     `windows/mxe/plugins/*/overrides.mk`).
 
   3. Run `src/gui/src/about_dialog_contributor_list_update.sh
      GIT_TAG_OF_LAST_RELEASE HEAD` to update the list of recent

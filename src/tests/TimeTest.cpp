@@ -225,6 +225,31 @@ void TimeTest::testTimePointToQString(){
 	___INFOLOG( "passed" );
 }
 
+void TimeTest::testTimePointToQStringIsStable(){
+	___INFOLOG( "" );
+
+	const auto timePoint = Clock::now();
+	const QString sReference = H2Core::timePointToQString( timePoint );
+
+	// The conversion relates #Clock to the wall clock. Both may tick at
+	// slightly different rates (observed under Wine, where the result
+	// changed after 50 ms to 1.1 s), so the check spans a couple of seconds.
+	const auto end = Clock::now() + std::chrono::milliseconds( 2000 );
+	int nConversions = 0;
+	while ( Clock::now() < end ) {
+		const QString sCurrent = H2Core::timePointToQString( timePoint );
+		if ( sCurrent != sReference ) {
+			___ERRORLOG( QString( "[%1] after %2 conversions, expected [%3]" )
+						 .arg( sCurrent ).arg( nConversions ).arg( sReference ) );
+		}
+		CPPUNIT_ASSERT( sCurrent == sReference );
+		++nConversions;
+		std::this_thread::sleep_for( std::chrono::microseconds( 100 ) );
+	}
+
+	___INFOLOG( "passed" );
+}
+
 void TimeTest::testMinimizeTimerSlack(){
 	___INFOLOG( "" );
 

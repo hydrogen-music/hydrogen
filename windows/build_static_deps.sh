@@ -55,9 +55,9 @@ SOURCE_DIR=$(cd "$1" && pwd)
 DEPS_DIR=$(cd "$2" && pwd)
 JOBS="${3:-$(nproc 2>/dev/null || echo 4)}"
 
-# Same namespace as the macOS pipeline. Derived from VERSION_MAJOR/MINOR/PATCH
-# 2/0/0 in CMakeLists.txt - the release process bumps both together.
-QT_NAMESPACE="H2_2_0_0"
+# Same namespace as the macOS pipeline: H2_<MAJOR>_<MINOR>_<PATCH> of the
+# Hydrogen version in CMakeLists.txt.
+QT_NAMESPACE=$("$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools/qt_namespace")
 
 TARBALL_DIR="$SOURCE_DIR/tarballs"
 SRC_DIR="$SOURCE_DIR/src"
@@ -109,13 +109,24 @@ log() {
     echo "=== $* ==="
 }
 
+# Name of the stamp file of dependency $1. The Qt modules additionally depend
+# on the namespace, so a new Hydrogen version rebuilds Qt.
+stamp_file() {
+    local sName="$1"
+    local sStamp="$STAMP_DIR/$sName-$(source_field "$sName" 2)-ucrt64"
+    case "$sName" in
+        qtbase|qtsvg|qttools) sStamp="$sStamp-$QT_NAMESPACE" ;;
+    esac
+    echo "$sStamp"
+}
+
 is_done() {
-    [ -e "$STAMP_DIR/$1-$(source_field "$1" 2)-ucrt64" ]
+    [ -e "$(stamp_file "$1")" ]
 }
 
 mark_done() {
     mkdir -p "$STAMP_DIR"
-    touch "$STAMP_DIR/$1-$(source_field "$1" 2)-ucrt64"
+    touch "$(stamp_file "$1")"
 }
 
 # Download (if missing) and verify the tarball of $1. Prints its path.
@@ -455,6 +466,11 @@ build_qt() {
     # directory" in the qtsvg stage.
     if ! is_done qtbase || [ ! -f "$QT_DIR/bin/qt-configure-module" ]; then
         log "Building qtbase $QT_VERSION (static, $QT_NAMESPACE)"
+        # Start from scratch: a previous Qt (e.g. using another namespace)
+        # must not leave files behind. The modules built on top of it have to
+        # be rebuilt as well.
+        rm -rf "$QT_DIR"
+        rm -f "$STAMP_DIR"/qtsvg-* "$STAMP_DIR"/qttools-*
         sSrc=$(unpack qtbase)
         sBuild=$(build_dir qtbase)
         # Differences from macos/build_universal_deps.sh:

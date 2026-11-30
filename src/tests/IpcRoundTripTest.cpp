@@ -62,6 +62,7 @@
 #include <core/Timeline.h>
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QDir>
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QFileInfo>
 #include <QtCore/QTemporaryDir>
@@ -318,13 +319,20 @@ std::shared_ptr<Song> makeSong( Hydrogen* pHydrogen ) {
 	return pSong;
 }
 
+/** Absolute path on every platform. Loading a playlist resolves its paths and
+ * a path like "/song.h2song" is relative to the current drive on Windows. */
+QString absoluteTestPath( const QString& sRelativePath ) {
+	return QDir::rootPath() + sRelativePath;
+}
+
 std::shared_ptr<Playlist> makePlaylist() {
 	auto pPlaylist = std::make_shared<Playlist>();
-	auto pEntry1 = std::make_shared<PlaylistEntry>( "/song1.h2song",
-													 "/script1.sh", true );
-	auto pEntry2 = std::make_shared<PlaylistEntry>( "/song2.h2song",
-													 "", false );
-	pPlaylist->setPath( "/path/to/playlist" );
+	auto pEntry1 = std::make_shared<PlaylistEntry>(
+		absoluteTestPath( "song1.h2song" ), absoluteTestPath( "script1.sh" ),
+		true );
+	auto pEntry2 = std::make_shared<PlaylistEntry>(
+		absoluteTestPath( "song2.h2song" ), "", false );
+	pPlaylist->setPath( absoluteTestPath( "path/to/playlist" ) );
 	pPlaylist->add( pEntry1 );
 	pPlaylist->add( pEntry2 );
 	pPlaylist->setActiveSongNumber( 1 );
@@ -333,8 +341,9 @@ std::shared_ptr<Playlist> makePlaylist() {
 }
 
 std::shared_ptr<PlaylistEntry> makePlaylistEntry() {
-	return std::make_shared<PlaylistEntry>( "/roundtrip/song.h2song",
-											"/roundtrip/script.sh", true );
+	return std::make_shared<PlaylistEntry>(
+		absoluteTestPath( "roundtrip/song.h2song" ),
+		absoluteTestPath( "roundtrip/script.sh" ), true );
 }
 
 std::shared_ptr<MidiEventMap> makeMidiEventMap() {

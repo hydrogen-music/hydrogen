@@ -1,0 +1,24 @@
+Export QT_NAMESPACE in the pkg-config files of a namespaced Qt.
+
+Clients have to be compiled with the namespace of the Qt they link against.
+The CMake config files export it (Qt5CoreConfigExtras.cmake), the pkg-config
+files did not. Hence everything built using `pkg-config --cflags` referenced
+the symbols outside the namespace and failed to link - among others MXE's
+own test of qtbase.
+
+Picked up by MXE because of its name (qtbase-<N>*.patch in a plugin
+directory, see windows/mxe/settings.mk) and applied after MXE's own patches.
+
+--- a/mkspecs/features/qt_module.prf
++++ b/mkspecs/features/qt_module.prf
+@@ -278,6 +278,10 @@
+         for(inc, MODULE_AUX_INCLUDES): \
+             QMAKE_PKGCONFIG_CFLAGS += -I${includedir}/$$section(inc, /, 1, 1)
+     }
++    # Clients of a namespaced Qt have to be compiled with the same namespace.
++    # The CMake config files export it, the pkg-config files did not.
++    !isEmpty(QT_NAMESPACE): \
++        QMAKE_PKGCONFIG_CFLAGS += -DQT_NAMESPACE=$$QT_NAMESPACE
+     QMAKE_PKGCONFIG_NAME = $$replace(TARGET, ^Qt, "Qt$$QT_MAJOR_VERSION ")
+     QMAKE_PKGCONFIG_FILE = $$replace(TARGET, ^Qt, Qt$$QT_MAJOR_VERSION)$$qtPlatformTargetSuffix()
+     for(i, MODULE_DEPENDS): \
