@@ -43,5 +43,16 @@ namespace H2Core {
 	/** Formats @a timePoint as wall-clock time (UTC) "HH:MM:SS.mmm". */
 	QString timePointToQString( const TimePoint& timePoint );
 
+	/** Largest divergence of the wall clock from #Clock that
+	 * timePointToQString() leaves unreflected. */
+	constexpr std::chrono::milliseconds clockOffsetTolerance{ 100 };
+
+	/** Offset between the wall clock and #Clock to be used by
+	 * timePointToQString(), given the one used so far (@a cached) and the
+	 * one just measured (@a measured). */
+	std::chrono::system_clock::duration updateClockOffset(
+		std::chrono::system_clock::duration cached,
+		std::chrono::system_clock::duration measured );
+
 };
 #endif

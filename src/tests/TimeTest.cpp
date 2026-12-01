@@ -215,8 +215,10 @@ void TimeTest::testTimePointToQString(){
 		match.captured( 4 ).toLongLong();
 	const long long nBeforeMs = msOfDay( wallBefore );
 	const long long nAfterMs = msOfDay( wallAfter );
-	// Converting between clocks costs a few microseconds of accuracy.
-	const long long nSlackMs = 2;
+	// The offset between both clocks is only updated once they diverged by
+	// more than the tolerance (see updateClockOffset()). Converting between
+	// them costs a few microseconds of accuracy on top.
+	const long long nSlackMs = H2Core::clockOffsetTolerance.count() + 2;
 	if ( nBeforeMs <= nAfterMs ) {
 		CPPUNIT_ASSERT( nShownMs >= nBeforeMs - nSlackMs );
 		CPPUNIT_ASSERT( nShownMs <= nAfterMs + nSlackMs );
@@ -246,6 +248,47 @@ void TimeTest::testTimePointToQStringIsStable(){
 		++nConversions;
 		std::this_thread::sleep_for( std::chrono::microseconds( 100 ) );
 	}
+
+	___INFOLOG( "passed" );
+}
+
+void TimeTest::testClockOffsetIsKeptWithinTolerance(){
+	___INFOLOG( "" );
+
+	using Duration = std::chrono::system_clock::duration;
+	const Duration cached = std::chrono::hours( 1234 );
+	const Duration tolerance =
+		std::chrono::duration_cast<Duration>( H2Core::clockOffsetTolerance );
+
+	CPPUNIT_ASSERT( H2Core::updateClockOffset( cached, cached ) == cached );
+	CPPUNIT_ASSERT( H2Core::updateClockOffset(
+						cached, cached + std::chrono::microseconds( 3 ) ) ==
+					cached );
+	CPPUNIT_ASSERT( H2Core::updateClockOffset( cached, cached + tolerance ) ==
+					cached );
+	CPPUNIT_ASSERT( H2Core::updateClockOffset( cached, cached - tolerance ) ==
+					cached );
+
+	___INFOLOG( "passed" );
+}
+
+void TimeTest::testClockOffsetFollowsWallClockAdjustments(){
+	___INFOLOG( "" );
+
+	using Duration = std::chrono::system_clock::duration;
+	const Duration cached = std::chrono::hours( 1234 );
+	const Duration beyond =
+		std::chrono::duration_cast<Duration>( H2Core::clockOffsetTolerance ) +
+		std::chrono::duration_cast<Duration>( std::chrono::milliseconds( 1 ) );
+
+	CPPUNIT_ASSERT( H2Core::updateClockOffset( cached, cached + beyond ) ==
+					cached + beyond );
+	CPPUNIT_ASSERT( H2Core::updateClockOffset( cached, cached - beyond ) ==
+					cached - beyond );
+	// A step of the wall clock, e.g. by NTP after resuming from suspend.
+	const Duration step = std::chrono::hours( 2 );
+	CPPUNIT_ASSERT( H2Core::updateClockOffset( cached, cached - step ) ==
+					cached - step );
 
 	___INFOLOG( "passed" );
 }

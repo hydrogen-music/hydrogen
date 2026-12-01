@@ -34,6 +34,8 @@ class TimeTest : public CppUnit::TestFixture {
 		CPPUNIT_TEST( testClockIsMonotonic );
 		CPPUNIT_TEST( testTimePointToQString );
 		CPPUNIT_TEST( testTimePointToQStringIsStable );
+		CPPUNIT_TEST( testClockOffsetIsKeptWithinTolerance );
+		CPPUNIT_TEST( testClockOffsetFollowsWallClockAdjustments );
 		CPPUNIT_TEST( testMinimizeTimerSlack );
 		CPPUNIT_TEST_SUITE_END();
 
@@ -62,6 +64,13 @@ class TimeTest : public CppUnit::TestFixture {
 		 * containing time points (e.g. Preferences::toQString()) are compared
 		 * to detect side effects. */
 		void testTimePointToQStringIsStable();
+		/** Small divergences of the clocks (differing tick rates, the
+		 * jitter of measuring) keep the offset, so the same time point is
+		 * always displayed the same. */
+		void testClockOffsetIsKeptWithinTolerance();
+		/** Larger ones (drift over a long run, steps of the wall clock)
+		 * are reflected. */
+		void testClockOffsetFollowsWallClockAdjustments();
 		/** Only the calling thread gets the minimal timer slack. */
 		void testMinimizeTimerSlack();
 
