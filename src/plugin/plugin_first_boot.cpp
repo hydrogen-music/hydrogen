@@ -39,6 +39,7 @@
 #include <plugin/HydrogenPlugin.h>
 
 #include <core/Helpers/Filesystem.h>
+#include <core/Helpers/Wine.h>
 #include <core/Hydrogen.h>
 #include <core/Midi/Midi.h>
 #include <core/Preferences/Preferences.h>
@@ -64,6 +65,8 @@ namespace {
 constexpr double fSampleRate = 48000;
 constexpr unsigned nBlockSize = 512;
 constexpr int nBuses = 2;
+// Reported to CTest as skipped (the SKIP_RETURN_CODE of the registration).
+constexpr int nSkipReturnCode = 77;
 
 int nFailures = 0;
 
@@ -205,6 +208,17 @@ int main( int argc, char** argv )
 	if ( bUserDataOnly && argc < 3 ) {
 		std::fprintf( stderr, "user-data-only requires a drumkit folder\n" );
 		return 2;
+	}
+
+	// On Windows the user folders are placed in the profile folder the
+	// system reports, regardless of $HOME. Wine does not even pass $HOME on
+	// (it only provides it as %WINEHOMEDIR%), so the run cannot be isolated
+	// from the Wine prefix's profile, which is left over from previous runs.
+	if ( runsUnderWine() ) {
+		std::printf( "PLUGIN FIRST BOOT (%s): SKIPPED - $HOME cannot be "
+					 "isolated in Wine\n",
+					 sMode.toLocal8Bit().constData() );
+		return nSkipReturnCode;
 	}
 
 	// A leftover from a previous run would let the checks pass vacuously.
