@@ -119,7 +119,9 @@ std::shared_ptr<InstrumentLayer> makeLayer( Hydrogen* pHydrogen ) {
 #else
 	rubberband.bUse = false;
 #endif
-	rubberband.fLengthInBeats = 10.5;
+	// Non-default, but short: every parse of the song stretches the sample
+	// to this length, which dominated the run time of the IPC round trips.
+	rubberband.fLengthInBeats = 0.5;
 	rubberband.fSemitonesToShift = 0.45;
 	rubberband.nCrispness = 2;
 	pSample->setRubberband( rubberband );
@@ -451,10 +453,13 @@ void IpcRoundTripTest::testSongRoundTrip()
 	CPPUNIT_ASSERT( pEngine->getSong()->getName() != sNewSongName );
 	pController->setSong( pSong );
 
+	// Unlike most IPC commands, loading the song processes audio (the
+	// sample's Rubber Band stretch and resampling). Under emulation (QEMU)
+	// that alone takes about as long as the default timeout.
 	CPPUNIT_ASSERT( TestHelper::pumpUntil( [&]() {
 		return pEngine->getSong() != nullptr &&
 			   pEngine->getSong()->getName() == sNewSongName;
-	} ) );
+	}, 30000 ) );
 
 	RoundTripAssertions::assertSongEqual( pSong, pEngine->getSong() );
 
