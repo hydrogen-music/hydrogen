@@ -73,6 +73,17 @@ $ sudo apt-get install cmake qt6-base-dev qt6-base-dev-tools qt6-tools-dev \
   librubberband-dev libjack-jackd2-dev
 ```
 
+#### Packages Required on openSUSE
+
+In order to build Hydrogen on openSUSE, you can use the following command to
+install all basic and some optional requirements.
+
+``` bash
+$ sudo zypper install cmake qt6-base-devel qt6-tools-devel qt6-linguist-devel \
+  qt6-svg-devel libarchive-devel libsndfile-devel alsa-devel liblo-devel      \
+  libpulse-devel cppunit-devel liblrdf-devel librubberband-devel libjack-devel
+```
+
 
 ### Building and Installing Hydrogen
 
@@ -253,7 +264,10 @@ an extended documentation of its code base.
 After installing the requite `Doxygen` package
 
 ```bash
+# Debian/Ubuntu
 $ sudo apt-get install doxygen
+# openSUSE
+$ sudo zypper install doxygen
 ```
 
 run the following command
