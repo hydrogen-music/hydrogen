@@ -85,10 +85,14 @@ does not need to (see Consequences).
 * Good: Besides the plugins, it builds the whole application and its NSIS
   installer statically and runs the unit tests using Wine, so Windows
   specific breakage can be caught without a Windows machine.
-* Neutral: There are now two static Windows builds to maintain. They differ in
-  the Qt version (the one of MXE vs. a pinned Qt 6.8 LTS), the toolchain
-  (MXE's GCC vs. MSYS2 UCRT64) and the C runtime (msvcrt vs. UCRT). The
-  release plugins come from the native one.
+* Neutral: There are now two static Windows builds to maintain. Both use Qt
+  6.8 LTS, but they differ in the toolchain (MXE's GCC vs. MSYS2 UCRT64) and
+  the C runtime (msvcrt vs. UCRT). The release plugins come from the native
+  one.
+* Bad: MXE's own Qt 6 (6.12 at the pinned commit) is not used, so that all
+  static builds share the same Qt version. `plugins/qt6/overrides.mk` pins Qt
+  6.8 LTS instead, so the Qt 6 recipes of MXE have to be checked against that
+  version when bumping the MXE commit.
 * Good: The installer no longer carries dozens of DLLs that have to be
   collected by hand.
 * Bad: The first image build takes several hours. Bumping the MXE commit

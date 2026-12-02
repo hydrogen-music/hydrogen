@@ -223,7 +223,8 @@ and require Windows 10 or newer.
 Without a Windows machine, statically linked plugins (and the whole
 application) can be cross-compiled on Linux or macOS using MXE instead (see
 [windows/README.md](windows/README.md#cross-compiling-on-linux-or-macos)).
-That build uses the Qt of MXE rather than the pinned Qt 6.8 LTS below.
+Its Qt 6 is pinned to the same Qt 6.8 LTS as below, but built by MXE with
+its own toolchain and C runtime.
 
 ### How it works
 
@@ -360,7 +361,8 @@ order to make a release has several, easy-to-forget steps.  They are:
   2. Check whether pinned versions of static libraries are still up to date
      (`macos/build_universal_deps.sh`, `windows/build_static_deps.sh`,
      `MXE_COMMIT` in `windows/mxe/Dockerfile` and
-     `windows/mxe/plugins/*/overrides.mk`).
+     `windows/mxe/plugins/*/overrides.mk`). The Qt 6 version is pinned in
+     all three places and should stay the same.
 
   3. Run `src/gui/src/about_dialog_contributor_list_update.sh
      GIT_TAG_OF_LAST_RELEASE HEAD` to update the list of recent
