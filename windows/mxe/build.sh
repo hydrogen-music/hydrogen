@@ -142,6 +142,14 @@ init_wine() {
         echo "Initializing Wine prefix $WINEPREFIX"
         wineboot --init > /dev/null 2>&1
     fi
+    # The GUI tests request the offscreen platform via QT_QPA_PLATFORM (see
+    # src/gui/CMakeLists.txt), but Wine does not pass QT_* variables of the
+    # Unix environment on. Without it, Qt uses its Windows platform, which
+    # can not create windows in a container lacking a display - Qt 6 then
+    # waits forever for its main window. The environment of the prefix
+    # (HKCU\Environment) is passed on to every Windows process.
+    wine reg add 'HKCU\Environment' /v QT_QPA_PLATFORM /t REG_SZ \
+         /d offscreen /f > /dev/null 2>&1
 }
 
 step_test() {
