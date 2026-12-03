@@ -213,7 +213,7 @@ cmake_deps() {
     # build linked MSYS2's libregex.dll.a that way, and Qt's configure
     # found double-conversion/libb2/brotli there - see the build_qt
     # comment). Mirrors the CMAKE_IGNORE_PREFIX_PATH pair of the
-    # plugin build recipe in the Justfile; the OS import libraries
+    # windows-plugin-build recipe in the Justfile; the OS import libraries
     # (-lbcrypt, -lkernel32) are unaffected, the linker resolves
     # those through its own default search, not find_*().
     cmake -S "$sSrc" -B "$sBuild" -G "MinGW Makefiles" \

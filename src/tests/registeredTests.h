@@ -131,7 +131,12 @@ CPPUNIT_TEST_SUITE_REGISTRATION( MidiDriverTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MidiExportTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MidiNoteTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MultiInstanceTest );
+// NetworkTest is only registered for Qt builds that declare QSslSocket
+// (the Linux static plugin Qt is built without OpenSSL and without an
+// OS-native TLS fallback; see src/tests/CMakeLists.txt).
+#ifdef H2CORE_HAVE_QT_SSL
 CPPUNIT_TEST_SUITE_REGISTRATION( NetworkTest );
+#endif
 CPPUNIT_TEST_SUITE_REGISTRATION( NoteTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( ObjectRegistryTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( ObjectUuidTest );

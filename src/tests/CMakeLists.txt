@@ -14,6 +14,37 @@ include_directories(
 )
 
 file(GLOB_RECURSE TESTS_SRCS *.cpp)
+
+# NetworkTest asserts runtime SSL support - a diagnostic for the
+# AppImage, whose Qt is built with the ssl feature. The Linux static
+# plugin Qt (linux/build_static_deps.sh) is configured with
+# `-no-openssl`, and Linux has no OS-native TLS backend to fall back on
+# (unlike macOS and Windows, where SecureTransport/SChannel keep the
+# ssl feature on despite `-no-openssl`). Qt 6 then does not declare
+# QSslSocket at all: the class is compiled out behind QT_NO_SSL, and
+# the test can neither compile nor assert anything meaningful. Ask the
+# compiler the same question the test file would. (Qt 5 always
+# declares the class; the test then reports missing runtime OpenSSL
+# support, which is its job.)
+include(CheckCXXSourceCompiles)
+get_target_property(QT_NETWORK_INCLUDE_DIRS
+    Qt${QT_VERSION_MAJOR}::Network INTERFACE_INCLUDE_DIRECTORIES)
+set(CMAKE_REQUIRED_INCLUDES ${QT_NETWORK_INCLUDE_DIRS})
+# Compile-only: a declaration needs no linking, and a static Qt would
+# drag its whole dependency chain into the probe.
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set(CMAKE_CXX_STANDARD 17)
+check_cxx_source_compiles("
+#include <QSslSocket>
+int main() { QSslSocket::supportsSsl(); return 0; }
+" QT_HAVE_QSSL_SOCKET)
+unset(CMAKE_REQUIRED_INCLUDES)
+unset(CMAKE_TRY_COMPILE_TARGET_TYPE)
+unset(CMAKE_CXX_STANDARD)
+if(NOT QT_HAVE_QSSL_SOCKET)
+    list(REMOVE_ITEM TESTS_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/NetworkTest.cpp")
+endif()
+
 link_directories()
 
 # The Windows version resource: the tests binary itself serves as the
@@ -28,6 +59,12 @@ else()
 endif()
 
 set_property(TARGET tests PROPERTY CXX_STANDARD 17)
+
+if(QT_HAVE_QSSL_SOCKET)
+    # registeredTests.h registers NetworkTest only for Qt builds that
+    # declare QSslSocket.
+    target_compile_definitions(tests PRIVATE H2CORE_HAVE_QT_SSL)
+endif()
 
 target_link_libraries(tests
 	hydrogen-plugin

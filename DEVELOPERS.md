@@ -84,28 +84,15 @@ underlying Qt toolkit. Although the plugin is a headless version of the Hydrogen
 engine starting the GUI in an external process, it still uses some parts of the
 Qt library. In case the version between plugin and host (or another plugin)
 mismatch, e.g. Qt5 and Qt6, the host process would crash due to a symbol clash.
-In order to prevent you must build Qt locally and static with a dedicated
-namespace derived from the release version.
-
-```bash
-# For the Hydrogen X.Y.Z release, download qt and build it using. In Qt tree
-./configure -static -qtnamespace H2_X_Y_Z -prefix /tmp/qt-static -release
-cmake --build . --parallel
-cmake --build . --target install
-```
-
-With this in place you have to rebuild Hydrogen.
-
-```bash
-# In Hydrogen tree
-mkdir build-static
-cd build-static
-cmake .. -DWANT_CLAP=1 -DWANT_LV2=1 -DWANT_VST3=1 -DCMAKE_PREFIX_PATH=/tmp/qt-static
-make -j $(nproc)
-```
+In order to prevent this the release plugins are built against a static Qt
+with a dedicated namespace derived from the release version
+(`tools/qt_namespace`).
 
 Since we already maxed out our cache usage within AppVeyor, we can not build a
-static version of Qt in there without wasting too much resources.
+static version of Qt in there without wasting too much resources. The plugin
+artifacts are therefore built locally, from pinned sources, using the
+`linux-*`, `macos-*`, and `windows-plugin-*` recipes of the
+[Justfile](Justfile) (see the sections below).
 
 **Attention**: Only the plugins are built with static Qt. The `hydrogen` binary must
 not be built statically! The universal macOS bundles described below and the
@@ -334,6 +321,101 @@ Adjust the version, URL, and SHA-256 sum in the `SOURCES` list of
 windows-plugin-deps` again. Each dependency is rebuilt once its version
 changes.
 
+## Static Linux Plugins
+
+The release plugins are built against a static Qt with the dedicated
+namespace, using the `linux-*` recipes of the [Justfile](Justfile) - for the
+same reason as on macOS and Windows: the host process (a DAW, or another
+plugin loaded into the same process) may use a different Qt version and
+crash due to a symbol clash. The resulting bundles are self-contained except
+for the X11 client stack (see below), so they load on any Linux distribution,
+including headless plugin hosts.
+
+### How it works
+
+Exactly like the macOS and Windows builds above, all dependencies - Qt
+included - are built from pinned sources by
+[linux/build_static_deps.sh](linux/build_static_deps.sh):
+
+- Qt 6.8 LTS (qtbase, qtsvg, qttools) as a static build with the
+  `H2_MAJOR_MINOR_PATCH` namespace. Every optional library Qt could pick up
+  from the distribution (glib, systemd, ICU, OpenSSL, OpenGL, Vulkan, ...) is
+  disabled or replaced by a bundled copy, so the bundles carry no hidden
+  dependency on optional desktop libraries.
+- zlib, libogg, libvorbis, FLAC, opus, mpg123, LAME (MP3 support),
+  libsndfile, libarchive, Rubber Band, and CppUnit (unit tests only) as
+  static, position-independent libraries - they end up inside the shared
+  plugin bundles - using the same versions and SHA-256 sums as the macOS
+  and Windows builds.
+
+One deliberate exception: the X11 client stack of the build machine (libxcb,
+xkbcommon, fontconfig, freetype) stays a dynamic dependency of the bundles.
+Those libraries exist to integrate with the running desktop (fontconfig
+reads its fonts, xcb speaks to its X server), so bundling them would defeat
+their purpose - and they ship with every desktop distribution.
+
+Already-built dependencies are skipped (stamp files in
+`<deps-dir>/.stamps`), so subsequent runs only rebuild what changed.
+
+JACK, ALSA, PulseAudio, PortAudio, PortMidi, and OSC are disabled in these
+builds. The plugin renders audio through the callbacks of its host; the
+system's driver libraries would end up in the bundles' `DT_NEEDED` and a
+host without them could not even load the bundle.
+
+### Prerequisites
+
+- The GCC toolchain (`gcc`, `g++`), `make`, `cmake` (>= 3.23), `pkg-config`,
+  `patch`, and `curl`
+- The X11 client development packages (Debian/Ubuntu: `libxcb*-dev
+  libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev
+  libfreetype-dev`)
+- `just` ([GitHub](https://github.com/casey/just#installation))
+- The plugin submodules (`git submodule update --init`)
+
+### Workflow
+
+```bash
+just linux-deps      # Build Qt and all libraries (~1-2h the first time)
+just linux-build     # Build the plugins against the static Qt
+just linux-test     # Unit tests + CTest suite
+just linux-install   # Stage into dist-linux/ and deploy to ~/.clap, ~/.lv2, ~/.vst3
+just linux           # All of the above in one go
+just linux-clean     # Remove the build directory and the staging prefix
+```
+
+All settings are defined at the top of the [Justfile](Justfile) and can be
+overridden using environment variables of the same name:
+
+| Variable           | Default                       | Purpose                                           |
+|--------------------|-------------------------------|---------------------------------------------------|
+| `LINUX_SOURCE_DIR` | `~/software/src-linux-static` | Downloaded tarballs, sources and their builds     |
+| `LINUX_DEPS_DIR`   | `~/software/h2-linux-static`  | Static Qt and libraries                           |
+| `LINUX_BUILD_DIR`  | `build-linux`                 | CMake build directory                             |
+| `LINUX_PREFIX`     | `dist-linux`                  | Staged `bin/hydrogen` and `lib/{clap,lv2,vst3}`   |
+
+### Verification
+
+`linux-test` runs the full unit test suite with the plugins linked against
+the namespaced static Qt - compiling the sources against that Qt is itself
+the namespace check (a Qt class forward declaration outside
+`QT_BEGIN_NAMESPACE` only breaks in this build) - followed by the full
+CTest suite: the GUI smoke test, the plugin conformance tests
+(`clap-validate`, `lv2-smoke`, `lv2lint`, `vst3-smoke`, and `PluginUiSmoke`)
+whenever their validator binaries are available (see `build.sh`'s `deps`
+command), and the UNIX-only `symbol-hygiene` and `vst3-validate` tests
+(their map-file tooling does not exist on Windows). The one exception is
+`NetworkTest`: the static Qt is built without OpenSSL, and Linux - unlike
+macOS and Windows, whose OS-native TLS backends (SecureTransport,
+SChannel) keep the ssl feature on - then does not declare `QSslSocket` at
+all, so the test is left out of the suite (see
+`src/tests/CMakeLists.txt`).
+
+### Updating a dependency
+
+Adjust the version, URL, and SHA-256 sum in the `SOURCES` list of
+[linux/build_static_deps.sh](linux/build_static_deps.sh) and run `just
+linux-deps` again. Each dependency is rebuilt once its version changes.
+
 ## Making A Release
 
 Transitioning the code to remove some of the development hooks in
@@ -353,15 +435,15 @@ order to make a release has several, easy-to-forget steps.  They are:
  
      e. In default config file [data/hydrogen.default.conf](data/hydrogen.default.conf)
 
-     f. Rebuild the static Qt builds (`just macos-deps`, `just
-        windows-plugin-deps`, `just mxe-image`). Their `QT_NAMESPACE` is
-        derived from the version (`tools/qt_namespace`), so only Qt itself
-        is rebuilt.
+     f. Rebuild the static Qt builds (`just linux-deps`, `just macos-deps`,
+        `just windows-plugin-deps`, `just mxe-image`). Their `QT_NAMESPACE`
+        is derived from the version (`tools/qt_namespace`), so only Qt
+        itself is rebuilt.
 
   2. Check whether pinned versions of static libraries are still up to date
-     (`macos/build_universal_deps.sh`, `windows/build_static_deps.sh`,
-     `MXE_COMMIT` in `windows/mxe/Dockerfile` and
-     `windows/mxe/plugins/*/overrides.mk`). The Qt 6 version is pinned in
+     (`linux/build_static_deps.sh`, `macos/build_universal_deps.sh`,
+     `windows/build_static_deps.sh`, `MXE_COMMIT` in `windows/mxe/Dockerfile`
+     and `windows/mxe/plugins/*/overrides.mk`). The Qt 6 version is pinned in
      all three places and should stay the same.
 
   3. Run `src/gui/src/about_dialog_contributor_list_update.sh
@@ -383,9 +465,12 @@ order to make a release has several, easy-to-forget steps.  They are:
 	 
 	 Note that this does not include any plugins. Since these have to be build
      against a static Qt with a dedicated namespace, they can not be compiled in
-     our current pipeline and have to build locally. The universal macOS
-     disk image containing both the application and the plugins is created
-     locally using `just macos` and `just macos-dmg` (see [Universal macOS
+     our current pipeline and have to build locally. The Linux plugin
+     bundles are built, tested, and deployed into the per-user plugin
+     folders locally using `just linux` (see [Static Linux
+     Plugins](#static-linux-plugins)). The universal macOS disk image
+     containing both the application and the plugins is created locally
+     using `just macos` and `just macos-dmg` (see [Universal macOS
      Bundles](#universal-macos-bundles)). The individual Windows plugin
      archives are created locally using `just windows-plugin` (see [Static
      Windows Plugins](#static-windows-plugins)).

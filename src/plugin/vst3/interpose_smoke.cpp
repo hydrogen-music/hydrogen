@@ -156,8 +156,16 @@ int main( int argc, char** argv )
 	// 5. The insert path: createInstance + initialize must run entirely from
 	// the VST3 module's own statically linked entry. This is where a
 	// non-isolated module crashes (the dangling descriptor/factory pointers).
+	//
+	// The interface id handed to createInstance decides which subobject
+	// pointer comes back: the factory runs queryInterface(iid) on the fresh
+	// instance. Asking for FUnknown yields the primary FObject pointer,
+	// whose vtable slots 0x18/0x20 are the (deleting) destructors - the
+	// static_cast below cannot adjust it, so initialize/terminate would
+	// dispatch into ~ClapAsVst3 instead. IPluginBase returns the adjusted
+	// secondary-base pointer the cast actually describes.
 	void* pObj = nullptr;
-	if ( pFactory->createInstance( info.cid, FUnknown::iid.toTUID(), &pObj )
+	if ( pFactory->createInstance( info.cid, IPluginBase::iid.toTUID(), &pObj )
 			 != kResultOk
 		 || pObj == nullptr ) {
 		return fail( "createInstance" );

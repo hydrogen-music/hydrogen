@@ -7,7 +7,7 @@
 # unbalanced.
 #
 # Why: the plugin artifacts are built against a static Qt configured with
-# QT_NAMESPACE (see the Justfile `plugin` flow). That Qt's headers do
+# QT_NAMESPACE (see the Justfile `linux-*` flow). That Qt's headers do
 # `using namespace ::<QT_NAMESPACE>;`, so Qt names resolve unqualified as
 # usual — but a bare `class QFoo;` at any other scope collides with the
 # namespaced real class under that using-directive (ambiguity at global
@@ -15,7 +15,7 @@
 # (system Qt) build compiles all of it fine, so neither its compilation
 # nor its test run ever sees the breakage — only the static build does.
 # That is exactly how a bare `class QProcess;` in H2PlayerTest.h broke the
-# `just plugin` build while every regular CI job stayed green.
+# `just linux-build` build while every regular CI job stayed green.
 # QT_BEGIN_NAMESPACE/QT_END_NAMESPACE is a no-op when QT_NAMESPACE is
 # undefined, so the wrap is the one form correct for every build.
 #
@@ -116,7 +116,7 @@ while IFS= read -r hit; do
 		echo "ERROR: Qt forward declaration(s) without QT_BEGIN_NAMESPACE/"
 		echo "       QT_END_NAMESPACE enclosure (or unbalanced enclosure)."
 		echo "       The regular build compiles these fine; only the static"
-		echo "       QT_NAMESPACE build (Justfile: plugin) breaks. Wrap them"
+		echo "       QT_NAMESPACE build (Justfile: linux-build) breaks. Wrap them"
 		echo "       in QT_BEGIN_NAMESPACE/QT_END_NAMESPACE, or add a"
 		echo "       documented exception to tools/check_qt_namespace."
 		echo

@@ -17,7 +17,8 @@ MACOS_TARGET := env_var_or_default("MACOS_TARGET", "12.0")
 # Static, universal Qt and libraries built by `macos-deps`.
 MACOS_DEPS_DIR := env_var_or_default("MACOS_DEPS_DIR", home_dir() + "/software/h2-macos-universal-" + MACOS_TARGET)
 
-# Build directory, separate from those of build.sh and the plugin targets.
+# Build directory, separate from those of build.sh and the other static-Qt
+# targets.
 MACOS_BUILD_DIR := env_var_or_default("MACOS_BUILD_DIR", "build-universal")
 
 # Staging prefix holding the finished bundles: <prefix>/bin/hydrogen.app and
@@ -87,42 +88,60 @@ headless:
     # Block until either process exits; the trap cleans up the survivor.
     wait
 
-# ── Plugin artifacts (CLAP, LV2, VST3) against a static Qt ────────────────
+# ── Static-Qt Linux plugins (CLAP, LV2, VST3) ──────────────────────────────
 #
-# build.sh remains the entry point for the regular application builds against
-# the shared system Qt. The targets below build the plugin artifacts against a
-# *static* Qt using QT_NAMESPACE instead, so the resulting bundles won't result
-# in symbol clashes when loaded into a plugin host or alongside other plugins
+# Linux counterpart of the macOS and Windows sections below. build.sh remains
+# the entry point for the regular application builds against the shared
+# system Qt. The targets below build the plugin artifacts against a *static*
+# Qt using QT_NAMESPACE instead, so the resulting bundles won't result in
+# symbol clashes when loaded into a plugin host or alongside other plugins
 # using another Qt version.
 #
-# Process flow - every step fails fast and does not start unless its
-# prerequisites are in place:
+#     linux-deps -> linux-build -> linux-test -> linux-install
 #
-#     plugin-preflight -> configure -> compile -> unit tests -> install
+# Finished dependencies are skipped (stamp files in the deps dir), so only
+# the first `linux-deps` run takes long (~1-2h, mostly Qt).
+#
+# The X11 client stack (libxcb, xkbcommon, fontconfig, freetype) stays a
+# dynamic dependency: those libraries integrate with the running desktop
+# (fontconfig reads its fonts, xcb speaks to its X server) and ship with
+# every desktop distribution. Everything else - Qt included - is built as
+# static libraries from pinned sources by linux/build_static_deps.sh, so the
+# bundles carry no hidden dependency on optional desktop libraries (glib,
+# systemd, OpenGL, ...) and also load on headless plugin hosts.
 #
 # The VST3 SDK is fetched automatically at configure time (CPM). The
 # conformance tools (clap-validator, lv2lint) are picked up when they have
 # been built (see build.sh's `deps` command); their tests are skipped
 # otherwise.
 
+# Downloaded tarballs, extracted sources and build folders of the Linux
+# dependency build. Can be deleted once `linux-deps` is done.
+LINUX_SOURCE_DIR := env_var_or_default("LINUX_SOURCE_DIR", home_dir() + "/software/src-linux-static")
+
+# Static Qt and libraries built by `linux-deps`, linked by the plugin build.
+# See MACOS_DEPS_DIR for the macOS equivalent.
+LINUX_DEPS_DIR := env_var_or_default("LINUX_DEPS_DIR", home_dir() + "/software/h2-linux-static")
+
 # Build directory. Deliberately separate from build.sh's `build` and
 # `build-appimage` directories: those cache a configuration against the
 # shared system Qt, and mixing in the static-Qt configuration would
 # invalidate their caches (and vice versa).
-BUILD_DIR := env_var_or_default("BUILD_DIR", "build-plugins")
+LINUX_BUILD_DIR := env_var_or_default("LINUX_BUILD_DIR", "build-linux")
 
-# Root of the static Qt installation the plugin artifacts are linked
-# against. The plugin-preflight target checks that this points at a Qt built
-# as a static library.
-QT6_STATIC_DIR := env_var_or_default("QT6_STATIC_DIR", home_dir() + "/software/Qt6.11-static")
+# Prefix the `linux-install` target installs into. The plugin bundles land in
+# <LINUX_PREFIX>/lib/{clap,lv2,vst3} and the editor binary in
+# <LINUX_PREFIX>/bin (the CLAP artifact locates it via a relative path, so the
+# prefix layout must be kept intact). The prefix is baked into the build
+# directory at configure time (it also determines the system data path the
+# docs are installed to), so changing it requires re-running `linux-build`.
+LINUX_PREFIX := env_var_or_default("LINUX_PREFIX", "dist-linux")
 
-# Prefix the `plugin-install` target installs into. The plugin bundles land in
-# <PREFIX>/lib/{clap,lv2,vst3} and the editor binary in <PREFIX>/bin (the
-# CLAP artifact locates it via a relative path, so the prefix layout must be
-# kept intact). The prefix is baked into the build directory at configure
-# time (it also determines the system data path the docs are installed to),
-# so changing it requires re-running `plugin-build`.
-PREFIX := env_var_or_default("PREFIX", "dist")
+# Prefixes of manually installed libraries. Nothing must be picked up from
+# there by CMake's find_* commands. /usr is not on the list: it holds the
+# X11 client stack the bundles link dynamically on purpose (see the section
+# comment above).
+LINUX_IGNORED_PREFIXES := "/usr/local;/opt"
 
 # Number of parallel compile jobs.
 JOBS := env_var_or_default("JOBS", num_cpus())
@@ -136,7 +155,13 @@ JOBS := env_var_or_default("JOBS", num_cpus())
 # everything that crosses the library boundary (event loops spin forever,
 # signals never arrive). A static core makes each final binary link core and
 # Qt together into a single Qt instance - and self-contained plugin bundles.
-CMAKE_OPTIONS := "-DCMAKE_COLOR_MAKEFILE=1 -DWANT_SHARED=0 -DWANT_DEBUG=1 -DWANT_QT6=1 -DWANT_JACK=1 -DWANT_ALSA=1 -DWANT_LIBARCHIVE=1 -DWANT_RUBBERBAND=1 -DWANT_CLAP=1 -DWANT_LV2=1 -DWANT_VST3=1 -DWANT_PORTAUDIO=1 -DWANT_PORTMIDI=1 -DWANT_COREAUDIO=1 -DWANT_COREMIDI=1 -DWANT_INTEGRATION_TESTS=1"
+#
+# The audio/MIDI drivers and OSC stay off: the plugin runs on the host's
+# audio/MIDI callbacks, and linking the system's libjack, libasound, libpulse,
+# liblo, ... would put them into the bundles' DT_NEEDED - a host without
+# those installed could not even load the bundle (same reasoning as the
+# macOS section).
+LINUX_CMAKE_OPTIONS := "-DCMAKE_COLOR_MAKEFILE=1 -DCMAKE_BUILD_TYPE=Release -DWANT_SHARED=0 -DWANT_DEBUG=0 -DWANT_QT6=1 -DWANT_JACK=0 -DWANT_ALSA=0 -DWANT_PULSEAUDIO=0 -DWANT_OSC=0 -DWANT_PORTAUDIO=0 -DWANT_PORTMIDI=0 -DWANT_LIBARCHIVE=1 -DWANT_RUBBERBAND=1 -DWANT_CLAP=1 -DWANT_LV2=1 -DWANT_VST3=1 -DWANT_CPPUNIT=1 -DWANT_INTEGRATION_TESTS=0"
 
 # Hardening flags, mirroring build.sh.
 CXXFLAGS := "-fstrict-enums -fstack-protector-strong -Werror=format-security -Wformat -Wunused-result -D_FORTIFY_SOURCE=2"
@@ -145,86 +170,110 @@ CXXFLAGS := "-fstrict-enums -fstack-protector-strong -Werror=format-security -Wf
 default:
     @just --list
 
-# Remove the plugin build directory.
-plugin-clean:
-    rm -rf "{{BUILD_DIR}}"
+# Remove the build directory and staging prefix (keeps LINUX_DEPS_DIR).
+linux-clean:
+    rm -rf "{{LINUX_BUILD_DIR}}" "{{LINUX_PREFIX}}"
 
-# Configure and compile the CLAP, LV2 and VST3 plugins against the static
-# Qt.
-plugin-build: plugin-preflight
-    cmake -S . -B "{{BUILD_DIR}}" \
-        -DCMAKE_PREFIX_PATH="{{QT6_STATIC_DIR}}" \
-        -DCMAKE_INSTALL_PREFIX="{{PREFIX}}" \
-        -DCMAKE_CXX_FLAGS="{{CXXFLAGS}}" \
-        {{CMAKE_OPTIONS}}
-    cmake --build "{{BUILD_DIR}}" --parallel "{{JOBS}}"
+# Build the static Qt and libraries into LINUX_DEPS_DIR (pinned sources).
+linux-deps:
+    linux/build_static_deps.sh "{{LINUX_SOURCE_DIR}}" "{{LINUX_DEPS_DIR}}" "{{JOBS}}"
 
-# Run the unit test suite and the CTest suite (GUI smoke test plus the
-# plugin conformance tests registered by the build).
-plugin-test:
+# Configure and compile the plugins against the static Qt.
+linux-build: linux-preflight
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ ! -x "{{BUILD_DIR}}/src/tests/tests" ]; then
-        echo "ERROR: no test binary in {{BUILD_DIR}} - run 'just plugin-build' first" >&2
+    # Unlike the macOS and Windows recipes this must not replace pkg-config's
+    # search path (PKG_CONFIG_LIBDIR): the static Qt's Gui dependencies
+    # re-find the X11 client stack at configure time, and its
+    # FindXKB_COMMON_X11 module resolves xkbcommon-x11 through pkg-config
+    # only. Prepending our own .pc files via PKG_CONFIG_PATH gives them
+    # priority over same-named system modules while the system database
+    # stays visible for the X11 stack.
+    export PKG_CONFIG_PATH="{{LINUX_DEPS_DIR}}/lib/pkgconfig"
+    unset PKG_CONFIG_LIBDIR CPATH LIBRARY_PATH
+    cmake -S . -B "{{LINUX_BUILD_DIR}}" \
+        -DCMAKE_PREFIX_PATH="{{LINUX_DEPS_DIR}}/qt;{{LINUX_DEPS_DIR}}" \
+        -DCMAKE_IGNORE_PREFIX_PATH="{{LINUX_IGNORED_PREFIXES}}" \
+        -DCMAKE_SYSTEM_IGNORE_PREFIX_PATH="{{LINUX_IGNORED_PREFIXES}}" \
+        -DCMAKE_INSTALL_PREFIX="{{LINUX_PREFIX}}" \
+        -DCMAKE_CXX_FLAGS="{{CXXFLAGS}}" \
+        {{LINUX_CMAKE_OPTIONS}}
+    cmake --build "{{LINUX_BUILD_DIR}}" --parallel "{{JOBS}}"
+
+# Run the unit tests and the CTest suite (GUI smoke + conformance).
+linux-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ ! -x "{{LINUX_BUILD_DIR}}/src/tests/tests" ]; then
+        echo "ERROR: no test binary in {{LINUX_BUILD_DIR}} - run 'just linux-build' first" >&2
         exit 1
     fi
     # The `-o` file captures the (verbose) logger output for post-mortem
     # inspection; the CppUnit summary itself is printed to stdout.
-    "{{BUILD_DIR}}/src/tests/tests" -VIpc -o "{{BUILD_DIR}}/test.log"
-    cd "{{BUILD_DIR}}" && ctest --output-on-failure
+    "{{LINUX_BUILD_DIR}}/src/tests/tests" -VIpc -o "{{LINUX_BUILD_DIR}}/test.log"
+    cd "{{LINUX_BUILD_DIR}}" && ctest --output-on-failure
 
-# Install the build results into {{PREFIX}}.
-plugin-install:
+# Install into LINUX_PREFIX and deploy bundles to ~/.clap, ~/.lv2, ~/.vst3.
+linux-install:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ ! -e "{{BUILD_DIR}}/CMakeCache.txt" ]; then
-        echo "ERROR: {{BUILD_DIR}} is not configured - run 'just plugin-build' first" >&2
+    if [ ! -e "{{LINUX_BUILD_DIR}}/CMakeCache.txt" ]; then
+        echo "ERROR: {{LINUX_BUILD_DIR}} is not configured - run 'just linux-build' first" >&2
         exit 1
     fi
-    cmake --install "{{BUILD_DIR}}"
-    # Per-user plugin folders scanned by hosts on the current platform.
-    if [ "$(uname)" = "Darwin" ]; then
-        PLUGIN_ROOT="${HOME}/Library/Audio/Plug-Ins"
-        LV2_DIR="${PLUGIN_ROOT}/LV2"
-        CLAP_DIR="${PLUGIN_ROOT}/CLAP"
-        VST3_DIR="${PLUGIN_ROOT}/VST3"
-    else
-        LV2_DIR="${HOME}/.lv2"
-        CLAP_DIR="${HOME}/.clap"
-        VST3_DIR="${HOME}/.vst3"
-    fi
+    cmake --install "{{LINUX_BUILD_DIR}}"
+    # Per-user plugin folders scanned by Linux hosts.
+    LV2_DIR="${HOME}/.lv2"
+    CLAP_DIR="${HOME}/.clap"
+    VST3_DIR="${HOME}/.vst3"
     # The folders must exist: `cp -r` into a missing destination would
     # rename the bundle to the folder name instead of copying it inside.
     # Old copies are removed first so no stale files survive in a bundle.
     mkdir -p "${LV2_DIR}" "${CLAP_DIR}" "${VST3_DIR}"
     rm -rf "${LV2_DIR}/hydrogen.lv2" "${CLAP_DIR}/Hydrogen.clap" \
         "${VST3_DIR}/Hydrogen.vst3"
-    cp -R "{{PREFIX}}/lib/lv2/hydrogen.lv2" "${LV2_DIR}/"
-    cp -R "{{PREFIX}}/lib/clap/Hydrogen.clap" "${CLAP_DIR}/"
-    cp -R "{{PREFIX}}/lib/vst3/Hydrogen.vst3" "${VST3_DIR}/"
+    cp -R "{{LINUX_PREFIX}}/lib/lv2/hydrogen.lv2" "${LV2_DIR}/"
+    cp -R "{{LINUX_PREFIX}}/lib/clap/Hydrogen.clap" "${CLAP_DIR}/"
+    cp -R "{{LINUX_PREFIX}}/lib/vst3/Hydrogen.vst3" "${VST3_DIR}/"
     echo "Installed plugins into ${LV2_DIR}, ${CLAP_DIR} and ${VST3_DIR}"
 
-# plugin-clean + plugin-build + plugin-test + plugin-install in one go.
-plugin: plugin-clean plugin-build plugin-test plugin-install
+# Clean, deps, build, test and install in one go.
+linux: linux-clean linux-deps linux-build linux-test linux-install
 
-# Fail early on missing prerequisites: the toolchain, a static Qt at
-# QT6_STATIC_DIR and the plugin submodules. Every check names the knob to
-# turn before giving up.
+# Fail early on missing prerequisites: the toolchain, the static Qt and
+# libraries built by `linux-deps`, and the plugin submodules. Every check
+# names the knob to turn before giving up.
 [private]
-plugin-preflight:
+linux-preflight:
     #!/usr/bin/env bash
     set -euo pipefail
-    command -v cmake > /dev/null || { echo "ERROR: cmake not found" >&2; exit 1; }
-    if [ ! -f "{{QT6_STATIC_DIR}}/lib/cmake/Qt6/Qt6Config.cmake" ]; then
-        echo "ERROR: no Qt installation found at {{QT6_STATIC_DIR}}" >&2
-        echo "       Set QT6_STATIC_DIR to the root of a Qt installation." >&2
+    if [ "$(uname)" != "Linux" ]; then
+        echo "ERROR: static-Qt Linux plugins require Linux" >&2
         exit 1
     fi
-    if [ ! -f "{{QT6_STATIC_DIR}}/lib/libQt6Core.a" ]; then
-        echo "ERROR: the Qt at {{QT6_STATIC_DIR}} is not a static build (no lib/libQt6Core.a)" >&2
-        echo "       Set QT6_STATIC_DIR to the root of a static Qt installation." >&2
+    for tool in cmake g++; do
+        command -v "$tool" > /dev/null || { echo "ERROR: $tool not found" >&2; exit 1; }
+    done
+    if ! command -v pkg-config > /dev/null && ! command -v pkgconf > /dev/null; then
+        echo "ERROR: pkg-config not found" >&2
         exit 1
     fi
+    if [ ! -f "{{LINUX_DEPS_DIR}}/qt/lib/cmake/Qt6/Qt6Config.cmake" ]; then
+        echo "ERROR: no Qt installation found at {{LINUX_DEPS_DIR}}/qt" >&2
+        echo "       Run 'just linux-deps' (or set LINUX_DEPS_DIR)." >&2
+        exit 1
+    fi
+    if [ ! -f "{{LINUX_DEPS_DIR}}/qt/lib/libQt6Core.a" ]; then
+        echo "ERROR: the Qt at {{LINUX_DEPS_DIR}}/qt is not a static build (no lib/libQt6Core.a)" >&2
+        echo "       Run 'just linux-deps' (or set LINUX_DEPS_DIR)." >&2
+        exit 1
+    fi
+    for lib in lib/libsndfile.a lib/libarchive.a lib/librubberband.a lib/libcppunit.a; do
+        if [ ! -f "{{LINUX_DEPS_DIR}}/$lib" ]; then
+            echo "ERROR: {{LINUX_DEPS_DIR}}/$lib missing - run 'just linux-deps' first" >&2
+            exit 1
+        fi
+    done
     for canary in extern/clap/include extern/lv2/include extern/clap-wrapper/CMakeLists.txt; do
         if [ ! -e "$canary" ]; then
             echo "ERROR: submodule $canary is missing - run 'git submodule update --init'" >&2
@@ -460,7 +509,7 @@ windows-plugin-deps:
 
 # Configure and compile the plugins against WIN_DEPS_DIR.
 #
-# WANT_SHARED=0 - see the rationale above CMAKE_OPTIONS (line ~130): a shared
+# WANT_SHARED=0 - see the rationale above LINUX_CMAKE_OPTIONS: a shared
 # core would embed its own copy of the static Qt next to the one in every
 # final binary, and the two Qt instances would silently break signal/slot and
 # event-loop interaction across the library boundary.

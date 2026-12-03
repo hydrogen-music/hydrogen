@@ -11,10 +11,11 @@ moc_*.cpp_parameters
 /.tags
 /build
 /build-appimage
-/build-plugins
+/build-linux
 /build-plugins-win
 /build-universal
 /dist
+/dist-linux
 /dist-plugins-win
 /dist-universal
 /build-mxe-qt*

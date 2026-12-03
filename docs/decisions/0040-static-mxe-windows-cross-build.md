@@ -13,7 +13,7 @@ AppVeyor). They link Qt and all other libraries dynamically and ship the DLLs
 next to `hydrogen.exe`. That does not work for the plugin artifacts (CLAP, LV2,
 VST3, ADR 0013/0014): a plugin is loaded into a host process that may contain
 another Qt, or other plugins with their own Qt. Linux and macOS solve this
-with a static Qt using `QT_NAMESPACE` (Justfile `plugin-*` and `macos-*`).
+with a static Qt using `QT_NAMESPACE` (Justfile `linux-*` and `macos-*`).
 When this decision was made, Windows had no such build.
 
 The repository also contained an MXE based cross-compilation setup
@@ -105,8 +105,8 @@ does not need to (see Consequences).
 ## More Information
 
 * MXE plugin mechanism: `plugins/README.md` within the MXE repository.
-* Linux/macOS counterparts: Justfile `plugin-*` and `macos-*`,
-  `macos/build_universal_deps.sh`.
+* Linux/macOS counterparts: Justfile `linux-*` and `macos-*`,
+  `linux/build_static_deps.sh` and `macos/build_universal_deps.sh`.
 * Native Windows counterpart: Justfile `windows-plugin-*`,
   `windows/build_static_deps.sh`.
 * [ADR 0039](0039-windows-plugin-editor-and-system-data-lookup.md): how the

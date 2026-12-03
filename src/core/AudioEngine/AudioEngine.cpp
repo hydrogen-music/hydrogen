@@ -203,7 +203,6 @@ void AudioEngine::lock( const char* file, unsigned int line, const char* functio
 bool AudioEngine::tryLock( const char* file, unsigned int line, const char* function )
 {
 #ifdef H2CORE_HAVE_DEBUG
-	// Is there a more convenient way to convert the thread id to QSTring?
 	std::stringstream tmpStream;
 	tmpStream << std::this_thread::get_id();
 	if ( __logger->should_log( Logger::Locks ) ) {
@@ -238,9 +237,9 @@ bool AudioEngine::tryLock( const char* file, unsigned int line, const char* func
 
 bool AudioEngine::tryLockFor( const std::chrono::microseconds& duration, const char* file, unsigned int line, const char* function )
 {
+#ifdef H2CORE_HAVE_DEBUG
 	std::stringstream tmpStream;
 	tmpStream << std::this_thread::get_id();
-#ifdef H2CORE_HAVE_DEBUG
 	if ( __logger->should_log( Logger::Locks ) ) {
 		__logger->log( Logger::Locks, _class_name(), __FUNCTION__,
 					   QString( "[thread id: %1] : %2 : [line: %3] : %4" )
@@ -251,9 +250,21 @@ bool AudioEngine::tryLockFor( const std::chrono::microseconds& duration, const c
 
 	bool res = m_EngineMutex.try_lock_for( duration );
 	if ( !res ) {
-		// Lock not obtained
+		// Lock not obtained. The thread id is stringified here and not
+		// above on purpose: the first std::stringstream use in a process
+		// lazily boots libstdc++'s locale machinery through pthread_once,
+		// whose completion performs an unconditional futex wake - a
+		// syscall in the calling (realtime) context. RT checkers like
+		// lv2lint's Plugin Syscall test flag exactly that, so the common
+		// lock-acquired path must not touch a stringstream at all.
+		QString sThreadId;
+		{
+			std::stringstream timeoutStream;
+			timeoutStream << std::this_thread::get_id();
+			sThreadId = QString::fromStdString( timeoutStream.str() );
+		}
 		AE_WARNINGLOG( QString( "[thread id: %1] : Lock timeout: lock timeout %2:%3:%4, lock held by %5:%6:%7" )
-					   .arg( QString::fromStdString( tmpStream.str() ) )
+					   .arg( sThreadId )
 					   .arg( file ).arg( function ).arg( line )
 					   .arg( m_pLocker.file ).arg( m_pLocker.function )
 					   .arg( m_pLocker.line ));

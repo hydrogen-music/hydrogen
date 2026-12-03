@@ -172,7 +172,7 @@ if($test)
     }
 
     # Plugin conformance ctests - the same selection the AppVeyor
-    # Windows job and the Justfile plugin recipes run. All three formats
+    # Windows job and the Justfile windows-plugin-test recipe runs. All three formats
     # are enabled by -build, but what actually registers still depends on
     # the platform and the tools at hand: PluginUiSmoke always registers,
     # lv2-smoke with WANT_LV2, clap-validate/lv2lint only when their

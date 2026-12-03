@@ -1,0 +1,35 @@
+Qt 6.8.5 compiles the *_init object stubs generated for every static
+plugin with -Werror unconditionally: the flags ride on the
+Platform*Internal interface targets (cmake/QtInternalTargets.cmake) and
+are gated only by the consumer's QT_SKIP_WARNINGS_ARE_ERRORS property.
+Modules, plugins, apps and 3rdparty libraries get that property from
+qt_internal_default_warnings_are_errors(), which sets it to "skip" in
+release builds (WARNINGS_ARE_ERRORS=OFF), but qt6_add_plugin() never
+sets it on the init object library (cmake/QtPublicPluginHelpers.cmake),
+so the genex treats the unset property as "don't skip" and hands the
+-Werror set to the stubs no matter what configure was told.
+
+Invisible on the compilers Qt 6.8.5 was gated against, but MSYS2's
+GCC 16 aborts on the stubs with its new -Wsfinae-incomplete=
+diagnostic when Qt is built with a namespace
+(QODBCDriverPlugin_init at build target 1855/1886).
+
+Bake the WARNINGS_ARE_ERRORS cache option into the gate so the flags
+are only handed out when the build actually asked for them. Developer
+builds (Qt's CI) keep their behavior; release builds hand out none and
+warnings merely print.
+
+--- a/cmake/QtInternalTargets.cmake
++++ b/cmake/QtInternalTargets.cmake
+@@ -5,6 +5,10 @@
+ function(qt_internal_set_warnings_are_errors_flags target target_scope)
+     # Gate everything by the target property
+-    set(common_conditions "$<NOT:$<BOOL:$<TARGET_PROPERTY:QT_SKIP_WARNINGS_ARE_ERRORS>>>")
++    # In addition, gate by the WARNINGS_ARE_ERRORS cache option: the
++    # *_init object libraries created for static plugins never receive
++    # the per-target default and would otherwise inherit -Werror even
++    # in release builds.
++    set(common_conditions "$<AND:$<BOOL:${WARNINGS_ARE_ERRORS}>,$<NOT:$<BOOL:$<TARGET_PROPERTY:QT_SKIP_WARNINGS_ARE_ERRORS>>>>")
+     # Apparently qmake only adds -Werror to CXX and OBJCXX files, not C files. We have to do the
+     # same otherwise MinGW builds break when building 3rdparty\md4c\md4c.c (and probably on other
+     # platforms too).

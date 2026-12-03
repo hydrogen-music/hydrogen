@@ -271,7 +271,8 @@ if(APPLE)
     endif()
 
     #Without setting this, installation would go into /usr/local, which does not exist per default.
-    #An explicitly passed prefix (e.g. the Justfile's plugin PREFIX) must win, though.
+    #An explicitly passed prefix (e.g. the Justfile's MACOS_PREFIX of
+    #`macos-universal`) must win, though.
     if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
         set(CMAKE_INSTALL_PREFIX "/usr" )
     endif()
@@ -644,7 +645,7 @@ enable_testing()
 # the enclosure is balanced). Bare declarations compile fine against the
 # system Qt but collide with the namespaced classes of the static
 # QT_NAMESPACE Qt the plugin artifacts are built against (Justfile:
-# `plugin`) — only that build breaks, which the regular CI never runs.
+# `linux-build`) — only that build breaks, which the regular CI never runs.
 # Pure source scan over all of src/; it is a bash script, so it is only
 # registered on Unix (Linux + macOS); on Windows there is no shell to run
 # it. The always-on Linux CI job runs it.
