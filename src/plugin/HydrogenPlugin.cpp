@@ -21,6 +21,7 @@
 
 #include <plugin/HydrogenPlugin.h>
 #include <plugin/MacAppBundles.h>
+#include <plugin/WinInstalledApps.h>
 
 #include <core/AudioEngine/AudioEngine.h>
 #include <core/Basics/Drumkit.h>
@@ -136,12 +137,16 @@ QString HydrogenPlugin::resolveSystemDataPath( const QString& sEditorBinary )
 		return QString::fromLocal8Bit( sEnv );
 	}
 
-#ifdef __APPLE__
+#if defined( __APPLE__ ) || defined( _WIN32 )
 	// On macOS that one place is the app bundle, <bundle>/Contents/MacOS/
-	// <editor> next to <bundle>/Contents/Resources/data. The Filesystem
-	// default would derive it from the *host's* bundle instead (ADR 0038).
+	// <editor> next to <bundle>/Contents/Resources/data; on Windows the
+	// installed application folder, <folder>/hydrogen.exe next to
+	// <folder>/data - the NSIS install as well as the staged plugin
+	// layout. The Filesystem default would derive it from the *host's*
+	// executable/bundle instead (ADR 0038/0039).
 	const QFileInfo editor( sEditorBinary );
 	if ( ! sEditorBinary.isEmpty() && editor.isAbsolute() ) {
+#ifdef __APPLE__
 		const QFileInfo macOsDir( editor.absolutePath() );
 		const QFileInfo contentsDir( macOsDir.absolutePath() );
 		if ( macOsDir.fileName() == QStringLiteral( "MacOS" ) &&
@@ -152,6 +157,13 @@ QString HydrogenPlugin::resolveSystemDataPath( const QString& sEditorBinary )
 				return data.absoluteFilePath();
 			}
 		}
+#elif defined( _WIN32 )
+		const QFileInfo data( editor.absolutePath() +
+							  QStringLiteral( "/data" ) );
+		if ( data.isDir() && data.isReadable() ) {
+			return data.absoluteFilePath();
+		}
+#endif
 	}
 #else
 	Q_UNUSED( sEditorBinary );
@@ -254,7 +266,7 @@ HydrogenPlugin::HydrogenPlugin( double fSampleRate, unsigned nMaxBlockSize,
 	// The editor override persisted in the user config cannot be consulted
 	// yet (it is read after this bootstrap) and the format shim sets the
 	// search dir only after construction: the data folder follows the
-	// environment or the installed app (ADR 0038).
+	// environment or the installed app (ADR 0038/0039).
 	Filesystem::bootstrap( pProcessLogger,
 						   resolveSystemDataPath(
 							   resolveEditorBinary( QString(), QString() ) ),
@@ -568,9 +580,11 @@ const QString sEditorExecutable = QStringLiteral( "hydrogen.exe" );
 const QString sEditorExecutable = QStringLiteral( "hydrogen" );
 #endif
 
-#ifdef __APPLE__
+#if defined( __APPLE__ ) || defined( _WIN32 )
 /** The plugin's version as CMake writes it into the app bundle's
- * `CFBundleShortVersionString` (no git suffix, unlike get_version()). */
+ * `CFBundleShortVersionString` on macOS and the executable's version
+ * resource `ProductVersion` on Windows (no git suffix, unlike
+ * get_version()). */
 QString bundleVersion()
 {
 	QString sVersion = QString( "%1.%2.%3" )
@@ -643,18 +657,22 @@ QString editorBinaryNextToPlugin( const QString& sSearchDir )
 	return QString();
 }
 
-#ifdef __APPLE__
-/** Step 4 (macOS): the executable of the first usable bundle in
- * @a installedAppBundles whose version matches the plugin's, else of the
- * first usable one at all. A mismatching editor is still better than none:
- * the version handshake reports it once it attaches. Empty if no bundle is
- * usable. */
-QString editorBinaryOfInstalledApp( const QStringList& installedAppBundles )
+#if defined( __APPLE__ ) || defined( _WIN32 )
+/** Step 4 (macOS/Windows): the executable of the first usable candidate
+ * in @a installedCandidates whose version matches the plugin's, else of
+ * the first usable one at all. A mismatching editor is still better than
+ * none: the version handshake reports it once it attaches. Empty if no
+ * candidate is usable. */
+QString editorBinaryOfInstalledApp( const QStringList& installedCandidates )
 {
 	const QString sVersion = bundleVersion();
 	QString sFirstUsable;
-	for ( const QString& sBundle : installedAppBundles ) {
-		const auto info = MacAppBundles::read( sBundle );
+	for ( const QString& sCandidate : installedCandidates ) {
+#ifdef __APPLE__
+		const auto info = MacAppBundles::read( sCandidate );
+#else
+		const auto info = WinInstalledApps::read( sCandidate );
+#endif
 		if ( ! info.has_value() ) {
 			continue;
 		}
@@ -674,6 +692,8 @@ QString HydrogenPlugin::resolveEditorBinary( const QString& sExplicit,
 											 const QString& sSearchDir ) {
 #ifdef __APPLE__
 	return resolveEditorBinary( sExplicit, sSearchDir, installedAppBundles() );
+#elif defined( _WIN32 )
+	return resolveEditorBinary( sExplicit, sSearchDir, installedEditors() );
 #else
 	QString sEditor = explicitEditorBinary( sExplicit );
 	if ( sEditor.isEmpty() ) {
@@ -684,25 +704,33 @@ QString HydrogenPlugin::resolveEditorBinary( const QString& sExplicit,
 #endif
 }
 
-#ifdef __APPLE__
+#if defined( __APPLE__ ) || defined( _WIN32 )
 QString HydrogenPlugin::resolveEditorBinary(
 	const QString& sExplicit,
 	const QString& sSearchDir,
-	const QStringList& installedAppBundles )
+	const QStringList& installedCandidates )
 {
 	QString sEditor = explicitEditorBinary( sExplicit );
 	if ( sEditor.isEmpty() ) {
 		sEditor = editorBinaryNextToPlugin( sSearchDir );
 	}
 	if ( sEditor.isEmpty() ) {
-		sEditor = editorBinaryOfInstalledApp( installedAppBundles );
+		sEditor = editorBinaryOfInstalledApp( installedCandidates );
 	}
 	// Last resort: rely on PATH.
 	return sEditor.isEmpty() ? sEditorExecutable : sEditor;
 }
+#endif
 
+#ifdef __APPLE__
 QStringList HydrogenPlugin::installedAppBundles() {
 	return MacAppBundles::installed();
+}
+#endif
+
+#ifdef _WIN32
+QStringList HydrogenPlugin::installedEditors() {
+	return WinInstalledApps::installed();
 }
 #endif
 

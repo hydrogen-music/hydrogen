@@ -9,7 +9,8 @@
 # plugin bundles only link against libraries shipped with macOS.
 #
 # - Qt is built once as a universal binary. It is static and uses the namespace
-#   H2_<MAJOR>_<MINOR>_<PATCH> so the plugins can not clash with the Qt of a plugin host.
+#   H2_<MAJOR>_<MINOR>_<PATCH> of the Hydrogen version (tools/qt_namespace) so
+#   the plugins can not clash with the Qt of a plugin host.
 # - All other libraries are built once per architecture and merged using
 #   `lipo`. Their build systems (autotools, assembly and intrinsics detection)
 #   do not reliably support building for two architectures at once.
@@ -61,7 +62,7 @@ JOBS="${4:-$(sysctl -n hw.ncpu)}"
 
 ARCHS="arm64 x86_64"
 HOST_ARCH=$(uname -m)
-QT_NAMESPACE="H2_2_0_0"
+QT_NAMESPACE=$("$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools/qt_namespace")
 # Prefixes holding Homebrew, MacPorts and manually installed libraries. They
 # must never end up in the dependency resolution.
 IGNORED_PREFIXES="/opt/homebrew;/usr/local;/opt/local"
@@ -109,13 +110,24 @@ log() {
     echo "=== $* ==="
 }
 
+# Name of the stamp file of dependency $1. The Qt modules additionally depend
+# on the namespace, so a new Hydrogen version rebuilds Qt.
+stamp_file() {
+    local sName="$1"
+    local sStamp="$STAMP_DIR/$sName-$(source_field "$sName" 2)-$TARGET"
+    case "$sName" in
+        qtbase|qtsvg|qttools) sStamp="$sStamp-$QT_NAMESPACE" ;;
+    esac
+    echo "$sStamp"
+}
+
 is_done() {
-    [ -e "$STAMP_DIR/$1-$(source_field "$1" 2)-$TARGET" ]
+    [ -e "$(stamp_file "$1")" ]
 }
 
 mark_done() {
     mkdir -p "$STAMP_DIR"
-    touch "$STAMP_DIR/$1-$(source_field "$1" 2)-$TARGET"
+    touch "$(stamp_file "$1")"
 }
 
 # Download (if missing) and verify the tarball of $1. Prints its path.
@@ -440,7 +452,12 @@ build_qt() {
     local sSrc sBuild
 
     if ! is_done qtbase; then
-        log "Building qtbase $QT_VERSION (universal)"
+        log "Building qtbase $QT_VERSION (universal, namespace $QT_NAMESPACE)"
+        # Start from scratch: a previous Qt (e.g. using another namespace)
+        # must not leave files behind. The modules built on top of it have to
+        # be rebuilt as well.
+        rm -rf "$QT_DIR"
+        rm -f "$STAMP_DIR"/qtsvg-* "$STAMP_DIR"/qttools-*
         sSrc=$(unpack qtbase)
         sBuild=$(build_dir qtbase universal)
         # Bundled third-party libraries only and no pkg-config, so no

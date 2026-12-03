@@ -27,6 +27,16 @@ else()
     # Static build: export/import attributes must be no-ops. Propagate to
     # every consumer of the core target.
     target_compile_definitions(hydrogen-core-${VERSION} PUBLIC H2CORE_STATIC)
+    # Static libarchive (the plugin builds of the Justfile, linked against
+    # windows/build_static_deps.sh, and the MXE cross build in windows/mxe):
+    # without LIBARCHIVE_STATIC its headers declare every API symbol
+    # __declspec(dllimport) on Windows and linking the .a fails with
+    # unresolved __imp_archive_* symbols. No-op on Unix,
+    # so the Linux/macOS static builds are untouched. PUBLIC, so gui, tests
+    # and the plugins inherit it together with H2CORE_STATIC.
+    if(WIN32)
+        target_compile_definitions(hydrogen-core-${VERSION} PUBLIC LIBARCHIVE_STATIC)
+    endif()
 endif()
 
 include_directories( include

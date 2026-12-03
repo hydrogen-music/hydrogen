@@ -47,7 +47,17 @@ if(APPLE)
   	
 endif()
 
+# The Windows version resource: the same version the plugin compares
+# editor candidates against (ProductVersion, ADR 0039).
+if(WIN32)
+    configure_file( ${CMAKE_SOURCE_DIR}/windows/version.rc.in
+        ${CMAKE_BINARY_DIR}/windows/version.rc @ONLY )
+endif()
+
 add_executable(hydrogen WIN32 MACOSX_BUNDLE ${hydrogen_SRCS} ${hydrogen_MOC} ${hydrogen_UIS_H} ${CMAKE_SOURCE_DIR}/windows/icon.rc)
+if(WIN32)
+    target_sources( hydrogen PRIVATE ${CMAKE_BINARY_DIR}/windows/version.rc )
+endif()
 set_property(TARGET hydrogen PROPERTY CXX_STANDARD 17)
 if(APPLE)
     add_custom_command(

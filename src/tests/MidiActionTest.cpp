@@ -44,6 +44,7 @@
 #include <core/CoreActionController.h>
 #include <core/EventQueue.h>
 #include <core/Helpers/TimeHelper.h>
+#include <core/Helpers/Wine.h>
 #include <core/Hydrogen.h>
 #include <core/IO/LoopBackMidiDriver.h>
 #include <core/IO/SoftwareDriver.h>
@@ -71,6 +72,13 @@ void MidiActionTest::tearDown()
 void MidiActionTest::testBeatCounterAction()
 {
 	___INFOLOG( "" );
+	// The taps must arrive on a millisecond grid. Wine's sleeps are not
+	// accurate enough for that.
+	if ( H2Core::runsUnderWine() ) {
+		___WARNINGLOG( "Running in Wine. Unit test not applicable." );
+		___INFOLOG( "skipped" );
+		return;
+	}
 
 	auto pTestHelper = TestHelper::get_instance();
 	auto pHydrogen = pTestHydrogen();
@@ -2447,6 +2455,13 @@ void MidiActionTest::testStripVolumeRelativeAction()
 void MidiActionTest::testTapTempoAction()
 {
 	___INFOLOG( "" );
+	// The taps must arrive on a millisecond grid. Wine's sleeps are not
+	// accurate enough for that.
+	if ( H2Core::runsUnderWine() ) {
+		___WARNINGLOG( "Running in Wine. Unit test not applicable." );
+		___INFOLOG( "skipped" );
+		return;
+	}
 
 	auto pTestHelper = TestHelper::get_instance();
 	auto pHydrogen = pTestHydrogen();

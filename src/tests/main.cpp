@@ -39,6 +39,8 @@
 #include "utils/AppveyorRestClient.h"
 #include "AudioBenchmark.h"
 #include <chrono>
+#include <iostream>
+#include <stdexcept>
 
 #ifdef HAVE_EXECINFO_H
 #include <execinfo.h>
@@ -193,6 +195,10 @@ int main( int argc, char **argv)
 	parser.addOption( noLogColorsOption );
 	parser.addOption( hammerOption );
 	parser.addOption( hammerFieldOption );
+	parser.addPositionalArgument(
+		"test", "Only run the given suite (e.g. AssertionTest) or test (e.g. "
+		"AssertionTest::testAssertions). All tests are run if omitted.",
+		"[test]" );
 	parser.process(app);
 	QString sVerbosityString = parser.value( verboseOption );
 
@@ -283,7 +289,23 @@ int main( int argc, char **argv)
 		avtl.reset( new AppVeyorTestListener( *appveyorApiClient ));
 		runner.eventManager().addListener( avtl.get() );
 	}
-	bool wasSuccessful = runner.run( "", false );
+	// Running a subset allows bisecting failures in environments in which a
+	// single test takes down the whole process (e.g. crashes under Wine).
+	const QStringList positionalArgs = parser.positionalArguments();
+	const std::string sTestPath =
+		positionalArgs.isEmpty() ? "" : positionalArgs.first().toStdString();
+	bool wasSuccessful;
+	try {
+		wasSuccessful = runner.run( sTestPath, false );
+	}
+	catch ( const std::invalid_argument& e ) {
+		// Thrown by CppUnit for unknown test paths (or ones not registered on
+		// this platform). Not using qCritical(): the message handler of the
+		// test environment redirects it into the log file.
+		std::cerr << "Unknown test [" << sTestPath << "]: " << e.what()
+				  << std::endl;
+		wasSuccessful = false;
+	}
 	auto stop = std::chrono::high_resolution_clock::now();
 
 	// Ensure the log is written properly

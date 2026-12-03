@@ -76,12 +76,13 @@ public:
 	~HydrogenPlugin();
 
 	/** Resolve the shared system data folder (drumkits, empty song etc.)
-	 * for plugin use (ADR 0038), in precedence order:
+	 * for plugin use (ADR 0038/0039), in precedence order:
 	 * $HYDROGEN_SYS_DATA_PATH → on macOS `Contents/Resources/data` of the
-	 * app bundle containing @a sEditorBinary, if readable → empty, the
-	 * Filesystem platform default. The plugin deliberately never searches
-	 * relative to its own install location: the shared data must only
-	 * exist in one place - on macOS that is the app bundle. */
+	 * app bundle / on Windows the `data` folder next to @a sEditorBinary,
+	 * if readable → empty, the Filesystem platform default. The plugin
+	 * deliberately never searches relative to its own install location:
+	 * the shared data must only exist in one place - in the installed
+	 * application the editor belongs to. */
 	static QString resolveSystemDataPath(
 		const QString& sEditorBinary = QString() );
 
@@ -217,23 +218,33 @@ public:
 	/** Resolve the editor binary to launch, in precedence order: @a sExplicit
 	 * override → `$HYDROGEN_EDITOR_PATH` → a `hydrogen` executable found relative
 	 * to @a sSearchDir (the installed plugin location) → on macOS the
-	 * installed application bundles (#installedAppBundles, ADR 0038) →
+	 * installed application bundles (#installedAppBundles, ADR 0038) / on
+	 * Windows the installed executables (#installedEditors, ADR 0039) →
 	 * `hydrogen` on `PATH`. */
 	static QString resolveEditorBinary( const QString& sExplicit,
 										const QString& sSearchDir );
-#ifdef __APPLE__
-	/** #resolveEditorBinary with the installed application bundles passed
-	 * in instead of queried from the system, so the resolution is
-	 * unit-testable against fixture bundles. A bundle whose
-	 * `CFBundleShortVersionString` matches the plugin's version is
-	 * preferred; the executable is read from its `CFBundleExecutable`. */
+#if defined( __APPLE__ ) || defined( _WIN32 )
+	/** #resolveEditorBinary with the installed applications passed in
+	 * instead of queried from the system, so the resolution is
+	 * unit-testable against fixture executables. A candidate whose
+	 * version matches the plugin's is preferred - on macOS the bundle's
+	 * `CFBundleShortVersionString`, on Windows the executable's
+	 * `ProductVersion` version resource; on macOS the executable is
+	 * additionally read from the bundle's `CFBundleExecutable`. */
 	static QString resolveEditorBinary( const QString& sExplicit,
 										const QString& sSearchDir,
-										const QStringList& installedAppBundles );
+										const QStringList& installedCandidates );
+#ifdef __APPLE__
 	/** Hydrogen app bundles installed on this system: `/Applications`,
 	 * `~/Applications`, then every further copy LaunchServices knows for
 	 * the bundle identifier `org.hydrogenmusic.Hydrogen`. */
 	static QStringList installedAppBundles();
+#else
+	/** Hydrogen executables installed on this system: the NSIS install
+	 * folder in both Program Files flavors and the per-user `Programs`
+	 * convention (ADR 0039). */
+	static QStringList installedEditors();
+#endif
 #endif
 
 	/** The editor binary this instance would launch right now: the

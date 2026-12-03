@@ -30,6 +30,10 @@
 
 #include <core/Helpers/Filesystem.h>
 
+#ifndef WIN32
+#include <unistd.h>
+#endif
+
 using namespace H2Core;
 
 void FilesystemTest::setUp() {
@@ -56,6 +60,13 @@ void FilesystemTest::tearDown() {
 void FilesystemTest::testPermissions(){
 #ifndef WIN32
 	___INFOLOG( "" );
+	// Permissions do not restrict root (e.g. in a container), so the
+	// inaccessible file would be readable.
+	if ( geteuid() == 0 ) {
+		___WARNINGLOG( "Running as root. Unit test not applicable." );
+		___INFOLOG( "skipped" );
+		return;
+	}
 	CPPUNIT_ASSERT( ! Filesystem::fileExists( m_sNotExistingPath, true ) );
 	CPPUNIT_ASSERT( Filesystem::fileExists( m_sNoAccessPath, true ) );
 	CPPUNIT_ASSERT( ! Filesystem::fileReadable( m_sNoAccessPath, true ) );

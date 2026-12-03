@@ -38,6 +38,14 @@ if(VERSION_SUFFIX)
     set(VERSION "${VERSION}-${VERSION_SUFFIX}")
 endif()
 
+# The Windows version resource (windows/version.rc.in): the same version the
+# plugin compares editor candidates against (bundleVersion(), ADR 0039).
+set(H2_RC_FILEVERSION "${VERSION_MAJOR},${VERSION_MINOR},${VERSION_PATCH},0")
+set(H2_RC_PRODUCT_VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
+if(VERSION_SUFFIX)
+    string(APPEND H2_RC_PRODUCT_VERSION "-${VERSION_SUFFIX}")
+endif()
+
 # Consider any tagged commit as a release build
 execute_process(COMMAND git describe --exact-match --tags OUTPUT_VARIABLE GIT_ON_TAG)
 if(GIT_ON_TAG)
@@ -243,7 +251,10 @@ find_package(Qt${QT_VERSION_MAJOR}Test REQUIRED)
 find_package(Qt${QT_VERSION_MAJOR}Svg REQUIRED)
 find_package(Qt${QT_VERSION_MAJOR}Xml REQUIRED)
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
-find_package(Qt${QT_VERSION_MAJOR}LinguistTools REQUIRED)
+# As a component of the Qt package: when cross-compiling Qt 6, the Linguist
+# tools are part of the host Qt (QT_HOST_PATH), which only Qt6Config.cmake
+# knows how to locate.
+find_package(Qt${QT_VERSION_MAJOR} COMPONENTS LinguistTools REQUIRED)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
@@ -700,8 +711,18 @@ if(MINGW)
     endif()
     #Program Files for Hydrogen
     set(WINDOWS_DIR "windows")
-    #Install files from the extralibs dir
-    install(DIRECTORY ${CMAKE_BINARY_DIR}/${WINDOWS_DIR}/extralibs/ DESTINATION ./)
+    #Install files from the extralibs dir. The dir is populated after the
+    #build by the packaging steps of the regular Windows builds
+    #(windeployqt / copy_thirdparty_dlls.py in .appveyor.yml and windows/
+    #Build-WinNative.ps1), never by cmake itself - so the rule must not
+    #fail when the dir is missing, and a configure-time if(EXISTS) would
+    #be wrong too: it runs before those steps and would silently drop
+    #extralibs from the NSIS installer. OPTIONAL is evaluated at install
+    #time instead: the packaging flows see the filled dir and install it
+    #as before, and a build that never fills it - like the static-Qt
+    #plugin one or the MXE cross build (windows/mxe), which link their
+    #whole runtime in - skips the rule.
+    install(DIRECTORY ${CMAKE_BINARY_DIR}/${WINDOWS_DIR}/extralibs/ DESTINATION ./ OPTIONAL)
 
 	if(WANT_FAT_BUILD)
 		install(DIRECTORY windows/jack_installer DESTINATION ./)

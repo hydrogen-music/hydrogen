@@ -31,6 +31,7 @@
 // against this.
 
 #include "PluginUiBackend.h"
+#include "PluginUiWin32Input.h"
 
 #include <imgui_impl_opengl3.h>
 
@@ -47,57 +48,6 @@
 namespace H2Core {
 
 namespace {
-
-// Virtual key → ImGuiKey for the subset the basic UI needs (the X11
-// backend's KeySym subset): navigation, digits, letters, minus, keypad
-// minus, modifiers. The generic modifier VKs resolve to their L/R key
-// through GetKeyState at message time — the message itself does not
-// carry the side (queue-synchronized state, unlike GetAsyncKeyState's
-// physical snapshot).
-ImGuiKey imguiKeyFromVirtualKey( WPARAM wParam ) {
-	const int vk = static_cast<int>( wParam );
-	switch ( vk ) {
-	case VK_BACK: return ImGuiKey_Backspace;
-	case VK_TAB: return ImGuiKey_Tab;
-	case VK_RETURN: return ImGuiKey_Enter;
-	case VK_ESCAPE: return ImGuiKey_Escape;
-	case VK_DELETE: return ImGuiKey_Delete;
-	case VK_HOME: return ImGuiKey_Home;
-	case VK_END: return ImGuiKey_End;
-	case VK_PRIOR: return ImGuiKey_PageUp;
-	case VK_NEXT: return ImGuiKey_PageDown;
-	case VK_LEFT: return ImGuiKey_LeftArrow;
-	case VK_RIGHT: return ImGuiKey_RightArrow;
-	case VK_UP: return ImGuiKey_UpArrow;
-	case VK_DOWN: return ImGuiKey_DownArrow;
-	case VK_INSERT: return ImGuiKey_Insert;
-	case VK_SPACE: return ImGuiKey_Space;
-	case VK_OEM_MINUS: return ImGuiKey_Minus;
-	case VK_OEM_PLUS: return ImGuiKey_Equal;
-	case VK_SUBTRACT: return ImGuiKey_KeypadSubtract;
-	case VK_SHIFT:
-		return ( GetKeyState( VK_LSHIFT ) & 0x8000 ) != 0
-			? ImGuiKey_LeftShift : ImGuiKey_RightShift;
-	case VK_CONTROL:
-		return ( GetKeyState( VK_LCONTROL ) & 0x8000 ) != 0
-			? ImGuiKey_LeftCtrl : ImGuiKey_RightCtrl;
-	case VK_MENU:
-		return ( GetKeyState( VK_LMENU ) & 0x8000 ) != 0
-			? ImGuiKey_LeftAlt : ImGuiKey_RightAlt;
-	default: break;
-	}
-	if ( vk >= '0' && vk <= '9' ) {
-		return static_cast<ImGuiKey>( ImGuiKey_0 + ( vk - '0' ) );
-	}
-	if ( vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9 ) {
-		return static_cast<ImGuiKey>(
-			ImGuiKey_Keypad0 + ( vk - VK_NUMPAD0 ) );
-	}
-	if ( vk >= 'A' && vk <= 'Z' ) {
-		return static_cast<ImGuiKey>( ImGuiKey_A + ( vk - 'A' ) );
-	}
-	return ImGuiKey_None;
-}
 
 // Native input recorded by the WndProc (TU6.2): Windows delivers
 // messages through the host's pump on the window's thread — the same
@@ -482,6 +432,14 @@ private:
 					button = 2;
 				}
 				if ( bPressed ) {
+					// Keyboard messages go to the focused window only,
+					// and clicking a child does not focus it (just a
+					// top-level window gets the focus on activation).
+					// Without this, the host keeps every key and the
+					// text fields stay dead.
+					if ( GetFocus() != hwnd ) {
+						SetFocus( hwnd );
+					}
 					if ( self->m_nMouseButtonsDown == 0
 						 && hwndCaptured == nullptr ) {
 						SetCapture( hwnd );
@@ -520,7 +478,7 @@ private:
 			case WM_SYSKEYUP:
 				ev.kind = InputEvent::Kind::Key;
 				ev.pressed = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
-				ev.key = imguiKeyFromVirtualKey( wParam );
+				ev.key = imguiKeyFromVirtualKey( wParam, lParam );
 				if ( msg == WM_SYSKEYDOWN || msg == WM_SYSKEYUP ) {
 					// System keys reach DefWindowProc too: it turns
 					// Alt+F4 into WM_CLOSE for the fallback window —
@@ -529,6 +487,11 @@ private:
 					return DefWindowProcW( hwnd, msg, wParam, lParam );
 				}
 				break;
+			case WM_GETDLGCODE:
+				// Hosts running their windows through the dialog manager
+				// (IsDialogMessage) would otherwise keep arrows, Tab,
+				// Enter and characters for their own navigation.
+				return DLGC_WANTALLKEYS | DLGC_WANTCHARS;
 			case WM_CHAR:
 				// The window is Unicode (CreateWindowExW), so WM_CHAR
 				// carries UTF-16 — including the IME's composed result,

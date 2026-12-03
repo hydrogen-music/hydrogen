@@ -64,6 +64,8 @@
 #include <thread>
 
 #if defined( _WIN32 )
+#include "PluginUiWin32Input.h"
+
 #include <windows.h>
 #elif defined( __APPLE__ )
 #import <Cocoa/Cocoa.h>
@@ -176,6 +178,60 @@ int main( int argc, char** argv ) {
 		for ( int i = 0; i < 5; ++i ) {
 			window.idle();
 		}
+
+		// Keyboard input reaches only the focused window, and a click
+		// does not focus a child window by itself: without taking the
+		// focus, the text fields never receive a key.
+		const HWND hChild = reinterpret_cast<HWND>( window.nativeHandle() );
+		SetFocus( hParent );
+		SendMessageW( hChild, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM( 5, 5 ) );
+		SendMessageW( hChild, WM_LBUTTONUP, 0, MAKELPARAM( 5, 5 ) );
+		check( GetFocus() == hChild,
+			   "click did not focus the embedded window" );
+		SetFocus( hParent );
+
+		// Hosts driving their windows through the dialog manager keep
+		// arrows, Tab, Enter and characters unless asked for them.
+		const LRESULT dialogCode =
+			SendMessageW( hChild, WM_GETDLGCODE, 0, 0 );
+		check( ( dialogCode & DLGC_WANTALLKEYS ) != 0 &&
+				   ( dialogCode & DLGC_WANTCHARS ) != 0,
+			   "embedded window does not claim all keys" );
+	}
+
+	// Modifiers resolve to their side from the message itself: the key
+	// state at key-up time no longer tells which one was released, which
+	// left the left modifiers pressed for good - and a stuck Ctrl makes
+	// imgui's text fields drop every typed character.
+	{
+		const auto keyLParam = []( UINT scanCode, bool bExtended ) {
+			return static_cast<LPARAM>( ( scanCode << 16 ) |
+										( bExtended ? ( 1u << 24 ) : 0u ) );
+		};
+		const UINT leftShift = MapVirtualKeyW( VK_LSHIFT, MAPVK_VK_TO_VSC );
+		const UINT rightShift = MapVirtualKeyW( VK_RSHIFT, MAPVK_VK_TO_VSC );
+		const UINT ctrl = MapVirtualKeyW( VK_CONTROL, MAPVK_VK_TO_VSC );
+		const UINT alt = MapVirtualKeyW( VK_MENU, MAPVK_VK_TO_VSC );
+		check( H2Core::imguiKeyFromVirtualKey(
+				   VK_SHIFT, keyLParam( leftShift, false ) ) ==
+				   ImGuiKey_LeftShift,
+			   "left Shift not mapped" );
+		check( H2Core::imguiKeyFromVirtualKey(
+				   VK_SHIFT, keyLParam( rightShift, false ) ) ==
+				   ImGuiKey_RightShift,
+			   "right Shift not mapped" );
+		check( H2Core::imguiKeyFromVirtualKey(
+				   VK_CONTROL, keyLParam( ctrl, false ) ) == ImGuiKey_LeftCtrl,
+			   "left Ctrl not mapped" );
+		check( H2Core::imguiKeyFromVirtualKey(
+				   VK_CONTROL, keyLParam( ctrl, true ) ) == ImGuiKey_RightCtrl,
+			   "right Ctrl not mapped" );
+		check( H2Core::imguiKeyFromVirtualKey(
+				   VK_MENU, keyLParam( alt, false ) ) == ImGuiKey_LeftAlt,
+			   "left Alt not mapped" );
+		check( H2Core::imguiKeyFromVirtualKey(
+				   VK_MENU, keyLParam( alt, true ) ) == ImGuiKey_RightAlt,
+			   "right Alt not mapped" );
 	}
 	// The real views (UI-4): a plugin-backed window must construct the
 	// three views and render frames without crashing — the renderers'

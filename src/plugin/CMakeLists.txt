@@ -45,6 +45,14 @@ if(APPLE)
         "-framework CoreServices" )
 endif()
 
+# The same resolution anchored on the installed application on Windows
+# (ADR 0039): the executables are read through their version resource,
+# which lives in version.dll.
+if(WIN32)
+    target_sources( hydrogen-plugin PRIVATE WinInstalledApps.cpp )
+    target_link_libraries( hydrogen-plugin PUBLIC version )
+endif()
+
 # First-boot smoke test (ADR 0038): the plugin core in a fresh process with an
 # empty HOME must run - with and without resolvable shipped data - and create
 # the same user-level folders and config the editor does on its first start.
@@ -84,7 +92,8 @@ foreach( _h2_first_boot_mode with-system-data without-system-data user-data-only
     set_tests_properties( PluginFirstBoot-${_h2_first_boot_mode} PROPERTIES
         FIXTURES_REQUIRED PluginFirstBootHome-${_h2_first_boot_mode}
         ENVIRONMENT "HOME=${_h2_home};HYDROGEN_SYS_DATA_PATH=${_h2_sys_data};HYDROGEN_EDITOR_PATH=${_h2_home}-no-editor/hydrogen;XDG_CONFIG_HOME=${_h2_home}/.config;XDG_DATA_HOME=${_h2_home}/.local/share;XDG_CACHE_HOME=${_h2_home}/.cache"
-        TIMEOUT 120 )
+        TIMEOUT 120
+        SKIP_RETURN_CODE 77 )
 endforeach()
 
 # Embedded basic plugin UI (ADR 0035, proposal 0006 UI-1): vendored Dear ImGui

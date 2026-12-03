@@ -45,6 +45,9 @@ class PluginLifecycleTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testEditorBinaryDiscoveryMacPrefixLayout );
 	CPPUNIT_TEST( testEditorBinaryDiscoveryMacInstalledBundles );
 	CPPUNIT_TEST( testResolveSystemDataPathMacBundle );
+#elif defined( _WIN32 )
+	CPPUNIT_TEST( testEditorBinaryDiscoveryWinInstalledEditors );
+	CPPUNIT_TEST( testResolveSystemDataPathWinApp );
 #endif
 #ifdef H2CORE_HAVE_DEBUG
 	CPPUNIT_TEST( testProcessDefaultAuditSurface );
@@ -92,9 +95,11 @@ public:
 	 * $HYDROGEN_EDITOR_PATH → bundled-next-to-plugin → `hydrogen` on PATH. */
 	void testEditorBinaryDiscovery();
 	/** The shared system data folder is resolved for plugin use by
-	 * precedence: $HYDROGEN_SYS_DATA_PATH → (macOS only, see
-	 * #testResolveSystemDataPathMacBundle) the editor's app bundle → empty,
-	 * the Filesystem platform default. Never relative to the plugin. */
+	 * precedence: $HYDROGEN_SYS_DATA_PATH → (macOS/Windows only, see
+	 * #testResolveSystemDataPathMacBundle and
+	 * #testResolveSystemDataPathWinApp) the installed application of the
+	 * editor → empty, the Filesystem platform default. Never relative to
+	 * the plugin. */
 	void testResolveSystemDataPath();
 #ifdef __APPLE__
 	/** ADR 0038: in the `<prefix>/bin/hydrogen.app` install layout the
@@ -108,6 +113,15 @@ public:
 	/** ADR 0038: the system data folder is `Contents/Resources/data` of the
 	 * editor's app bundle; the environment override still wins. */
 	void testResolveSystemDataPathMacBundle();
+#elif defined( _WIN32 )
+	/** ADR 0039: installed executables are used after the relative search;
+	 * one matching the plugin's version (its version resource's
+	 * ProductVersion) is preferred, unusable candidates are skipped. */
+	void testEditorBinaryDiscoveryWinInstalledEditors();
+	/** ADR 0039: the system data folder is the `data` folder next to the
+	 * resolved editor - the NSIS install as well as the staged plugin
+	 * layout; the environment override still wins. */
+	void testResolveSystemDataPathWinApp();
 #endif
 	/** The process-default log doubles as the audit surface: while
 	 * per-instance loggers are alive, every line reaching it is marked
