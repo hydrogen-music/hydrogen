@@ -30,6 +30,10 @@
 
 #include <core/Helpers/Filesystem.h>
 
+#ifndef WIN32
+#include <unistd.h>
+#endif
+
 using namespace H2Core;
 
 void FilesystemTest::setUp() {
@@ -56,6 +60,13 @@ void FilesystemTest::tearDown() {
 void FilesystemTest::testPermissions(){
 #ifndef WIN32
 	___INFOLOG( "" );
+	// Permissions do not restrict root (e.g. in a container), so the
+	// inaccessible file would be readable.
+	if ( geteuid() == 0 ) {
+		___WARNINGLOG( "Running as root. Unit test not applicable." );
+		___INFOLOG( "skipped" );
+		return;
+	}
 	CPPUNIT_ASSERT( ! Filesystem::fileExists( m_sNotExistingPath, true ) );
 	CPPUNIT_ASSERT( Filesystem::fileExists( m_sNoAccessPath, true ) );
 	CPPUNIT_ASSERT( ! Filesystem::fileReadable( m_sNoAccessPath, true ) );
@@ -124,78 +135,78 @@ void FilesystemTest::testListContent() {
 	// system-level (the data folder of this repo).
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::DrumkitBundled,
-						Filesystem::Context::System
+						Filesystem::Context::System, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( !Filesystem::listContent(
 						 Filesystem::Artifact::DrumkitExtracted,
-						 Filesystem::Context::System
+						 Filesystem::Context::System, "", pTestHydrogen()
 	)
 						 .isEmpty() );
 	CPPUNIT_ASSERT( !Filesystem::listContent(
 						 Filesystem::Artifact::Pattern,
-						 Filesystem::Context::System
+						 Filesystem::Context::System, "", pTestHydrogen()
 	)
 						 .isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::Playlist,
-						Filesystem::Context::System
+						Filesystem::Context::System, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( !Filesystem::listContent(
-						Filesystem::Artifact::Song, Filesystem::Context::System
+						Filesystem::Artifact::Song, Filesystem::Context::System, "", pTestHydrogen()
 	)
 						.isEmpty() );
 
 	// There won't be any session artifacts during unit testing.
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::DrumkitBundled,
-						Filesystem::Context::SessionReadOnly
+						Filesystem::Context::SessionReadOnly, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::DrumkitExtracted,
-						Filesystem::Context::SessionReadOnly
+						Filesystem::Context::SessionReadOnly, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::Pattern,
-						Filesystem::Context::SessionReadOnly
+						Filesystem::Context::SessionReadOnly, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::Playlist,
-						Filesystem::Context::SessionReadOnly
+						Filesystem::Context::SessionReadOnly, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::Song,
-						Filesystem::Context::SessionReadOnly
+						Filesystem::Context::SessionReadOnly, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::DrumkitBundled,
-						Filesystem::Context::SessionReadWrite
+						Filesystem::Context::SessionReadWrite, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::DrumkitExtracted,
-						Filesystem::Context::SessionReadWrite
+						Filesystem::Context::SessionReadWrite, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::Pattern,
-						Filesystem::Context::SessionReadWrite
+						Filesystem::Context::SessionReadWrite, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::Playlist,
-						Filesystem::Context::SessionReadWrite
+						Filesystem::Context::SessionReadWrite, "", pTestHydrogen()
 	)
 						.isEmpty() );
 	CPPUNIT_ASSERT( Filesystem::listContent(
 						Filesystem::Artifact::Song,
-						Filesystem::Context::SessionReadWrite
+						Filesystem::Context::SessionReadWrite, "", pTestHydrogen()
 	)
 						.isEmpty() );
 
@@ -245,35 +256,35 @@ void FilesystemTest::testListContent() {
 	CPPUNIT_ASSERT(
 		Filesystem::listContent(
 			Filesystem::Artifact::DrumkitBundled, Filesystem::Context::User,
-			sDummyDir
+			sDummyDir, pTestHydrogen()
 		)
 			.size() == 0
 	);
 	CPPUNIT_ASSERT(
 		Filesystem::listContent(
 			Filesystem::Artifact::DrumkitExtracted, Filesystem::Context::User,
-			sDummyDir
+			sDummyDir, pTestHydrogen()
 
 		)
 			.size() == 2
 	);
 	CPPUNIT_ASSERT(
 		Filesystem::listContent(
-			Filesystem::Artifact::Pattern, Filesystem::Context::User, sDummyDir
+			Filesystem::Artifact::Pattern, Filesystem::Context::User, sDummyDir, pTestHydrogen()
 
 		)
 			.size() == 4
 	);
 	CPPUNIT_ASSERT(
 		Filesystem::listContent(
-			Filesystem::Artifact::Playlist, Filesystem::Context::User, sDummyDir
+			Filesystem::Artifact::Playlist, Filesystem::Context::User, sDummyDir, pTestHydrogen()
 
 		)
 			.size() == 3
 	);
 	CPPUNIT_ASSERT(
 		Filesystem::listContent(
-			Filesystem::Artifact::Song, Filesystem::Context::User, sDummyDir
+			Filesystem::Artifact::Song, Filesystem::Context::User, sDummyDir, pTestHydrogen()
 
 		)
 			.size() == 4

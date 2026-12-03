@@ -27,6 +27,16 @@ else()
     # Static build: export/import attributes must be no-ops. Propagate to
     # every consumer of the core target.
     target_compile_definitions(hydrogen-core-${VERSION} PUBLIC H2CORE_STATIC)
+    # Static libarchive (the plugin builds of the Justfile, linked against
+    # windows/build_static_deps.sh, and the MXE cross build in windows/mxe):
+    # without LIBARCHIVE_STATIC its headers declare every API symbol
+    # __declspec(dllimport) on Windows and linking the .a fails with
+    # unresolved __imp_archive_* symbols. No-op on Unix,
+    # so the Linux/macOS static builds are untouched. PUBLIC, so gui, tests
+    # and the plugins inherit it together with H2CORE_STATIC.
+    if(WIN32)
+        target_compile_definitions(hydrogen-core-${VERSION} PUBLIC LIBARCHIVE_STATIC)
+    endif()
 endif()
 
 include_directories( include
@@ -45,7 +55,6 @@ include_directories( include
     ${PORTMIDI_INCLUDE_DIRS}
     ${COREAUDIO_INCLUDE_DIRS}
     ${COREMIDI_INCLUDE_DIRS}
-    ${LRDF_INCLUDE_DIRS}
     ${OSC_INCLUDE_DIRS}
     ${RUBBERBAND_INCLUDE_DIRS}
 )
@@ -64,7 +73,6 @@ target_link_libraries(hydrogen-core-${VERSION}
     ${COREAUDIO_LIBRARIES}
     ${COREMIDI_LIBRARIES}
     ${PULSEAUDIO_LIBRARIES}
-    ${LRDF_LIBRARIES}
     ${RUBBERBAND_LIBRARIES}
     ${ZLIB_LIBRARIES}
     ${CMAKE_THREAD_LIBS_INIT}
@@ -74,8 +82,7 @@ target_link_libraries(hydrogen-core-${VERSION}
 target_link_libraries(hydrogen-core-${VERSION}
 	Qt${QT_VERSION_MAJOR}::Core
 	Qt${QT_VERSION_MAJOR}::Xml
-    Qt${QT_VERSION_MAJOR}::Test
-	Qt${QT_VERSION_MAJOR}::Gui # For QColor
+	Qt${QT_VERSION_MAJOR}::Test
 	Qt${QT_VERSION_MAJOR}::Network
 )
 

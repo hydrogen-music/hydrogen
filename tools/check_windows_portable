@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Verify that Windows binaries are self-contained 64-bit executables.
+#
+# Used by the statically linked MXE cross builds of the Justfile (`just
+# mxe-check`) only. Builds via windows/Build-WinNative.ps1 ship third-party
+# DLLs next to the executable and are not checked.
+#
+# Every PE file (.exe, .dll, .clap, .vst3) found in the given files and
+# folders must
+#   - be a 64-bit x86 binary and
+#   - only import DLLs shipped with Windows itself (see SYSTEM_DLLS below).
+#     Importing e.g. libstdc++-6.dll, Qt6Core.dll or libsndfile-1.dll means a
+#     library was linked dynamically and the binary will not start on systems
+#     lacking it.
+#
+# Usage:
+#   check_windows_portable <file-or-folder> [<file-or-folder> ...]
+#
+# The objdump of the MinGW toolchain is used. Its name can be overridden via
+# the OBJDUMP environment variable.
+#
+# Exits non-zero if any binary violates one of the rules above.
+#
+# Copyright(c) 2008-2026 The hydrogen development team [hydrogen-devel@lists.sourceforge.net]
+#
+# http://www.hydrogen-music.org
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY, without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see https://www.gnu.org/licenses
+
+set -euo pipefail
+
+usage='usage: check_windows_portable <file-or-folder> [<file-or-folder> ...]'
+if [ "$#" -lt 1 ]; then
+    echo "$usage" >&2
+    exit 2
+fi
+
+OBJDUMP="${OBJDUMP:-x86_64-w64-mingw32.static-objdump}"
+if ! command -v "$OBJDUMP" > /dev/null; then
+    echo "error: $OBJDUMP not found (set OBJDUMP)" >&2
+    exit 2
+fi
+
+# DLLs that are part of every supported Windows installation (lower case).
+# api-ms-win-* are API sets resolved by the loader itself.
+SYSTEM_DLLS="
+advapi32.dll authz.dll avrt.dll bcrypt.dll comctl32.dll comdlg32.dll
+crypt32.dll d3d11.dll d3d12.dll d3d9.dll dnsapi.dll dsound.dll dwmapi.dll
+dwrite.dll dxgi.dll gdi32.dll imm32.dll iphlpapi.dll kernel32.dll ksuser.dll
+mpr.dll mscms.dll msvcrt.dll ncrypt.dll netapi32.dll ntdll.dll ole32.dll
+oleaut32.dll opengl32.dll rpcrt4.dll secur32.dll setupapi.dll shcore.dll
+shell32.dll shlwapi.dll ucrtbase.dll user32.dll userenv.dll uxtheme.dll
+version.dll winhttp.dll winmm.dll winspool.drv wtsapi32.dll ws2_32.dll
+"
+
+nErrors=0
+nChecked=0
+fail() {
+    echo "  FAIL: $*"
+    nErrors=$((nErrors + 1))
+}
+
+is_system_dll() {
+    local sDll
+    sDll=$(echo "$1" | tr '[:upper:]' '[:lower:]')
+    case "$sDll" in
+        api-ms-win-*) return 0 ;;
+    esac
+    case " $(echo $SYSTEM_DLLS) " in
+        *" $sDll "*) return 0 ;;
+    esac
+    return 1
+}
+
+check_pe() {
+    local sFile="$1"
+    local sHeader
+    if ! sHeader=$("$OBJDUMP" -f "$sFile" 2>/dev/null); then
+        fail "$sFile: not a PE file"
+        return
+    fi
+    nChecked=$((nChecked + 1))
+    if ! echo "$sHeader" | grep -q 'file format pei-x86-64'; then
+        fail "$sFile: not a 64-bit x86 binary"
+    fi
+
+    local sDlls
+    sDlls=$("$OBJDUMP" -p "$sFile" | awk '/DLL Name:/ { print $3 }' | sort -u)
+    local sDll
+    while IFS= read -r sDll; do
+        [ -z "$sDll" ] && continue
+        if ! is_system_dll "$sDll"; then
+            fail "$sFile: imports $sDll, which is not part of Windows"
+        fi
+    done <<< "$sDlls"
+}
+
+for sPath in "$@"; do
+    if [ -d "$sPath" ]; then
+        while IFS= read -r -d '' sFile; do
+            check_pe "$sFile"
+        done < <(find "$sPath" -type f \( -iname '*.exe' -o -iname '*.dll' \
+                      -o -iname '*.clap' -o -iname '*.vst3' \) -print0)
+    elif [ -f "$sPath" ]; then
+        check_pe "$sPath"
+    else
+        fail "$sPath: does not exist"
+    fi
+done
+
+if [ "$nChecked" -eq 0 ]; then
+    fail "no binaries found in: $*"
+fi
+
+if [ "$nErrors" -gt 0 ]; then
+    echo "$nErrors problem(s) found"
+    exit 1
+fi
+echo "All $nChecked binaries are self-contained"
