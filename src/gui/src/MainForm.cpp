@@ -2152,6 +2152,10 @@ void MainForm::errorEvent( int nErrorCode )
 		msg = tr( "Playback track couldn't be read" );
 		break;
 
+	case Hydrogen::NSM_CANNOT_OPEN_SESSION:
+		msg = tr( "NSM session could not be opened. Hydrogen continues without session management." );
+		break;
+
 	default:
 		msg = QString( tr( "Unknown error %1" ) ).arg( nErrorCode );
 	}

@@ -43,7 +43,8 @@
 #if defined(H2CORE_HAVE_OSC) || _DOXYGEN_
 
 NsmClient * NsmClient::__instance = nullptr;
-bool NsmClient::bNsmShutdown = false;
+std::atomic<bool> NsmClient::bNsmShutdown = false;
+std::atomic<bool> NsmClient::bSessionOpenFailed = false;
 
 
 NsmClient::NsmClient()
@@ -79,6 +80,7 @@ int NsmClient::OpenCallback( const char *name,
 	
 	if ( !name ) {
 		NsmClient::printError( "No `name` supplied in NSM open callback!" );
+		bSessionOpenFailed = true;
 		return ERR_LAUNCH_FAILED;
 	}
 
@@ -119,10 +121,12 @@ int NsmClient::OpenCallback( const char *name,
 			pPref->setNsmClientId( QString( clientID ) );
 		} else {
 			NsmClient::printError( "No `clientID` supplied in NSM open callback!" );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 		}
 	} else {
 		NsmClient::printError( "Preferences instance is not ready yet!" );
+		bSessionOpenFailed = true;
 		return ERR_NOT_NOW;
 	}
 
@@ -139,6 +143,7 @@ int NsmClient::OpenCallback( const char *name,
 		if ( pSong == nullptr ) {
 			NsmClient::printError( QString( "Unable to open existing Song [%1]." )
 								   .arg( sSongPath ) );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 		}
 		
@@ -147,6 +152,7 @@ int NsmClient::OpenCallback( const char *name,
 		pSong = H2Core::Song::getEmptySong();
 		if ( pSong == nullptr ) {
 			NsmClient::printError( "Unable to open new Song." );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 		}
 		pSong->setFilename( sSongPath );
@@ -165,6 +171,7 @@ int NsmClient::OpenCallback( const char *name,
 
 	if ( ! pController->openSong( pSong, false /*relinking*/ ) ) {
 			NsmClient::printError( "Unable to handle opening action!" );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 	}
 	
@@ -586,26 +593,96 @@ void NsmClient::createInitialClient()
 				// driver was set (asynchronously by the
 				// NsmClient::OpenCallback() function).
 				const H2Core::Hydrogen* pHydrogen = H2Core::Hydrogen::get_instance();
-				const int nNumberOfChecks = 10;
+				const int nNumberOfChecks = 15;
 				int nCheck = 0;
 				
 				while ( true ) {
 					if ( pHydrogen->getSong() != nullptr ) {
 						break;
 					}
-					// Don't wait indefinitely.
-					if ( nCheck > nNumberOfChecks ) {
+					// The NsmClient::OpenCallback() did run but
+					// failed to open the session. There is no point
+					// in waiting any longer.
+					if ( bSessionOpenFailed ) {
 						break;
-				   }
+					}
+					// Don't wait indefinitely.
+					if ( nCheck >= nNumberOfChecks ) {
+						break;
+					}
+					// Startup can not be continued without the
+					// session Song and the user might wonder what
+					// Hydrogen is currently waiting for.
+					___INFOLOG( QString( "Waiting for the NSM server to open the session [%1/%2]" )
+								.arg( nCheck + 1 ).arg( nNumberOfChecks ) );
 					nCheck++;
 					sleep( 1 );
-				}			
+				}
+
+				if ( pHydrogen->getSong() == nullptr ||
+					 bSessionOpenFailed ) {
+					// Either the NsmClient::OpenCallback() failed to
+					// open the session - it informed the NSM server
+					// via an error reply - or it did not provide a
+					// Song within the timeout of the loop above. In
+					// both cases Hydrogen must not pretend to be
+					// under session management anymore. The NSM
+					// client will be torn down and Hydrogen
+					// continues as a regular standalone instance.
+					// Since no session Song was loaded, the MainForm
+					// will fall back to the last used or an empty
+					// Song. A Song delivered by a callback still
+					// running at this point will be replaced by the
+					// MainForm as well.
+					___ERRORLOG( "NSM session could not be opened. Tearing down session management." );
+
+					// Stop the NSM event thread before freeing the
+					// client it is polling. In case the
+					// NsmClient::OpenCallback() is still running,
+					// the join will wait for it to finish first.
+					shutdown();
+					pthread_join( m_NsmThread, nullptr );
+					nsm_free( m_pNsm );
+					m_pNsm = nullptr;
+					m_bUnderSessionManagement = false;
+
+					// Revert the session specific state applied by
+					// NsmClient::OpenCallback() before it failed.
+					// Files and folders already created in the
+					// session folder are intentionally not removed;
+					// the NSM server aborts the failed session
+					// anyway.
+					H2Core::Filesystem::setPreferencesOverwritePath( "" );
+					pPref->loadPreferences( false );
+					// Reapply the reloaded user configuration to the
+					// audio engine (e.g. the metronome volume).
+					pHydrogen->getCoreActionController()->updatePreferences();
+					pPref->setNsmClientId( "" );
+					setSessionFolderPath( "" );
+					setIsNewSession( false );
+					H2Core::Hydrogen::get_instance()
+						->setSessionDrumkitNeedsRelinking( false );
+
+					// Inform the user about the fallback to a
+					// regular standalone instance. The event will be
+					// handled by the MainForm as soon as the GUI is
+					// up and running.
+					H2Core::EventQueue::get_instance()->push_event(
+						H2Core::EVENT_ERROR,
+						H2Core::Hydrogen::NSM_CANNOT_OPEN_SESSION );
+				}
 
 			} else {
 				___ERRORLOG("failed, freeing NSM client");
 				nsm_free( pNsm );
 				pNsm = nullptr;
 				m_pNsm = nullptr;
+
+				// Inform the user Hydrogen will continue without
+				// session management.
+				H2Core::EventQueue::get_instance()->push_event(
+					H2Core::EVENT_ERROR,
+					H2Core::Hydrogen::NSM_CANNOT_OPEN_SESSION );
 			}
 		}
 	}

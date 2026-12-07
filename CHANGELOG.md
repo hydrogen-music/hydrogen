@@ -7,6 +7,11 @@ All notable changes to this project will be documented in this file.
 The support for **LADSPA** effect plugins is **deprecated** and will be removed
 in version 2.0 of Hydrogen.
 
+### Fixed
+
+- Failing open attempts by NSM servers will be handled more gracefully. Hydrogen
+  will still start but won't be under session management.
+
 ## [1.2.7] - 2026-10-02
 
 ### Added

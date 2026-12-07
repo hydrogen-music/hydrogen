@@ -27,6 +27,7 @@
 
 #include <core/Object.h>
 #include <cassert>
+#include <atomic>
 
 #include "core/Nsm.h"
 
@@ -115,8 +116,19 @@ class NsmClient : public H2Core::Object<NsmClient>
 		 * Hydrogen, the client can truly be considered under session
 		 * management. This particular state will be indicated by
 		 * setting #m_bUnderSessionManagement to true.
-		 */
-		void createInitialClient();
+		 *
+	 * If NsmClient::OpenCallback() fails to open the session or
+	 * does not provide a H2Core::Song within 15 seconds, the NSM
+	 * client will be torn down again, #m_bUnderSessionManagement
+	 * reset to false, and Hydrogen continues as a regular
+	 * standalone instance. In this case - as well as when the
+	 * registration with the NSM server failed in the first place -
+	 * an #H2Core::EVENT_ERROR with
+	 * #H2Core::Hydrogen::NSM_CANNOT_OPEN_SESSION is queued in the
+	 * H2Core::EventQueue and the GUI will present a corresponding
+	 * status message.
+	 */
+	void createInitialClient();
 
 		/** Causes the NSM client to not process events anymore.
 		 *
@@ -247,6 +259,10 @@ class NsmClient : public H2Core::Object<NsmClient>
 	 * core part of H2Core::Hydrogen is already initialized when this
 	 * function is called, but the GUI isn't.
 	 *
+	 * On every error path #bSessionOpenFailed will be set to true in
+	 * order to inform NsmClient::createInitialClient() that the
+	 * session could not be opened.
+	 *
 	 * All files and symbolic links will be stored in a folder created
 	 * by this function and named according to @a name.
 	 *
@@ -265,7 +281,7 @@ class NsmClient : public H2Core::Object<NsmClient>
 	 * \param outMsg Unused argument. Kept for API compatibility.
 	 * \param userData Unused argument. Kept for API compatibility.
 	 *
-	 *  \return 
+	 *  \return
 	 * - ERR_OK (0): indicating that everything worked fine.
 	 * - ERR_LAUNCH_FAILED (-4): If no \a clientID provided, the H2Core::Song
 	 * corresponding to the file path of a concatenation of \a name and
@@ -323,9 +339,25 @@ class NsmClient : public H2Core::Object<NsmClient>
 	/** Indicates whether the NsmClient::NsmProcessEvent() function
 	 * should continue processing events.
 	 *
-	 * Set to true in NsmClient::shutdown().
+	 * Set to true in NsmClient::shutdown(). Since it is written by
+	 * the main thread but read by the NSM event one (see
+	 * #m_NsmThread), it is atomic.
 	 */
-	static bool bNsmShutdown;
+	static std::atomic<bool> bNsmShutdown;
+
+	/** Indicates whether NsmClient::OpenCallback() failed to open
+	 * the session.
+	 *
+	 * It is set on every error path of the callback and consumed by
+	 * createInitialClient() during startup in order to tear down the
+	 * NSM client and to continue as a regular standalone instance
+	 * instead. Since the callback runs in a separate thread (see
+	 * #m_NsmThread), it is atomic.
+	 *
+	 * It is never reset as the initial session open happens only
+	 * once per process.
+	 */
+	static std::atomic<bool> bSessionOpenFailed;
 };
 
 inline bool NsmClient::getUnderSessionManagement() const {
