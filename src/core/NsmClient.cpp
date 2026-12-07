@@ -23,6 +23,7 @@
 #include <core/CoreActionController.h>
 #include "core/Helpers/Filesystem.h"
 #include "core/Preferences/Preferences.h"
+#include "core/EventQueue.h"
 #include "core/Hydrogen.h"
 #include "core/Basics/Event.h"
 #include "core/Basics/Drumkit.h"
@@ -39,8 +40,10 @@
 
 namespace H2Core {
 
-bool NsmClient::bNsmShutdown = false;
-
+std::atomic<bool> NsmClient::bNsmShutdown = false;
+std::atomic<bool> NsmClient::bSessionOpenFailed = false;
+std::atomic<bool> NsmClient::bOpenCallbackActive = false;
+std::atomic<bool> NsmClient::bOpenCallbackRan = false;
 
 NsmClient::NsmClient( H2Core::Hydrogen* pHydrogen )
 	: m_pHydrogen( pHydrogen ),
@@ -63,12 +66,19 @@ int NsmClient::OpenCallback( const char *name,
 
 	// Static NSM callback: reach this NsmClient (and its owning Hydrogen)
 	// through the user_data bound at registration (ADR 0015).
+	//
+	// Mark the callback as in-flight for its whole duration so that
+	// the NSM client teardown in createInitialClient() waits for it
+	// to finish before reverting the session state.
+	OpenCallbackInFlight callbackInFlight;
+
 	auto pNsmClient = static_cast<H2Core::NsmClient*>( userData );
 	auto pHydrogen = pNsmClient->m_pHydrogen;
 	auto pPref = pHydrogen->getPreferences();
 
 	if ( !name ) {
 		NsmClient::printError( "No `name` supplied in NSM open callback!" );
+		bSessionOpenFailed = true;
 		return ERR_LAUNCH_FAILED;
 	}
 
@@ -85,6 +95,7 @@ int NsmClient::OpenCallback( const char *name,
 	if ( !sessionFolder.exists() ) {
 		if ( !sessionFolder.mkpath( name ) ) {
 			NsmClient::printError( "Folder could not created." );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 		}
 	}
@@ -110,6 +121,7 @@ int NsmClient::OpenCallback( const char *name,
 	}
 	else {
 		NsmClient::printError( "No `clientID` supplied in NSM open callback!" );
+		bSessionOpenFailed = true;
 		return ERR_LAUNCH_FAILED;
 	}
 
@@ -124,6 +136,7 @@ int NsmClient::OpenCallback( const char *name,
 		if ( pSong == nullptr ) {
 			NsmClient::printError( QString( "Unable to open existing Song [%1]." )
 								   .arg( sSongPath ) );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 		}
 	}
@@ -132,6 +145,7 @@ int NsmClient::OpenCallback( const char *name,
 		pSong = H2Core::Song::getEmptySong( pHydrogen );
 		if ( pSong == nullptr ) {
 			NsmClient::printError( "Unable to open new Song." );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 		}
 		pSong->setPath( sSongPath );
@@ -146,6 +160,7 @@ int NsmClient::OpenCallback( const char *name,
 
 	if ( ! pHydrogen->getCoreActionController()->setSong( pSong ) ) {
 			NsmClient::printError( "Unable to handle opening action!" );
+			bSessionOpenFailed = true;
 			return ERR_LAUNCH_FAILED;
 	}
 
@@ -341,30 +356,135 @@ void NsmClient::createInitialClient( const QString& sProcessName ) {
 					return;
 				}	
 				
-				// Wait until first the Song and afterwards the audio
-				// driver was set (asynchronously by the
-				// NsmClient::OpenCallback() function).
-				const H2Core::Hydrogen* pHydrogen = m_pHydrogen;
-				const int nNumberOfChecks = 10;
+				// Wait until the NsmClient::OpenCallback() did run
+				// (asynchronously dispatched by the NSM server via
+				// the event thread spawned above).
+				//
+				// The engine is initialized with an empty Song
+				// right away, so checking for a Song being present -
+				// as this loop used to do - succeeds immediately
+				// and would let startup continue before the open
+				// callback had a chance to run. The
+				// #bOpenCallbackRan marker set on every exit path of
+				// the callback (including the error ones) is the
+				// only reliable "session handled" signal.
+				const int nNumberOfChecks = 15;
 				int nCheck = 0;
-				
+
 				while ( true ) {
-					if ( pHydrogen->getSong() != nullptr ) {
+					// The NsmClient::OpenCallback() did run but
+					// failed to open the session. There is no point
+					// in waiting any longer.
+					if ( bSessionOpenFailed ) {
+						break;
+					}
+					// The NsmClient::OpenCallback() did run and
+					// completed without failing. The session Song
+					// (or a newly initialized empty one) is in
+					// place.
+					if ( bOpenCallbackRan ) {
 						break;
 					}
 					// Don't wait indefinitely.
-					if ( nCheck > nNumberOfChecks ) {
+					if ( nCheck >= nNumberOfChecks ) {
 						break;
-				   }
+					}
+					// Startup can not be continued without the
+					// session Song and the user might wonder what
+					// Hydrogen is currently waiting for.
+					___INFOLOG( QString( "Waiting for the NSM server to open the session [%1/%2]" )
+								.arg( nCheck + 1 ).arg( nNumberOfChecks ) );
 					nCheck++;
 					sleep( 1 );
-				}			
+				}
+
+				if ( bOpenCallbackRan && ! bSessionOpenFailed ) {
+					___INFOLOG( "NSM session loaded successfully" );
+				}
+				else {
+					// Either the NsmClient::OpenCallback() failed to
+					// open the session - it informed the NSM server
+					// via an error reply - or it did not run within
+					// the timeout of the loop above. In both cases
+					// Hydrogen must not pretend to be under session
+					// management anymore. The NSM client will be
+					// torn down and Hydrogen continues as a regular
+					// standalone instance. Since no session Song was
+					// loaded, the MainForm will fall back to the
+					// last used or an empty Song. A Song delivered
+					// by a callback still running at this point will
+					// be replaced by the MainForm as well.
+					___ERRORLOG( "NSM session could not be opened. Tearing down session management." );
+
+					// Stop the NSM event thread. Since it is
+					// detached by design (see #m_NsmThread), it can
+					// neither be joined nor waited upon. But an
+					// NsmClient::OpenCallback() dispatched by the
+					// last nsm_check_wait() call may still be
+					// running and would re-apply session state
+					// behind our back. Wait for it to finish before
+					// reverting anything. No new one can start: the
+					// polling loop exited and the NSM server
+					// dispatches open requests through it only.
+					shutdown();
+					int nWait = 0;
+					while ( bOpenCallbackActive && nWait < 100 ) {
+						usleep( 100000 );
+						nWait++;
+					}
+					if ( bOpenCallbackActive ) {
+						___WARNINGLOG( "The NSM open callback did not finish within 10 seconds. Continuing the teardown anyway." );
+					}
+					// Freeing the NSM client is not an option
+					// either: the detached event thread may still
+					// be inside its final nsm_check_wait() call
+					// polling it. It is leaked instead and runs
+					// till the process ends - just like the event
+					// thread itself.
+					m_pNsm = nullptr;
+					m_bUnderSessionManagement = false;
+
+					// Revert the session specific state applied by
+					// NsmClient::OpenCallback() before it failed.
+					// Files and folders already created in the
+					// session folder are intentionally not removed;
+					// the NSM server aborts the failed session
+					// anyway.
+					H2Core::Filesystem::setPreferencesOverwritePath( "" );
+					// Activate the regular user configuration again
+					// (the session one was applied by
+					// NsmClient::copyPreferences()). This also
+					// reapplies it to the audio engine (e.g. the
+					// metronome volume).
+					auto pPreferences = m_pHydrogen->getCoreActionController()->loadPreferences(
+						H2Core::Filesystem::userConfigPath() );
+					if ( pPreferences != nullptr ) {
+						m_pHydrogen->getCoreActionController()->setPreferences( pPreferences );
+					}
+					setClientId( "" );
+					setSessionFolderPath( "" );
+					setIsNewSession( false );
+
+					// Inform the user about the fallback to a
+					// regular standalone instance. The event will be
+					// handled by the MainForm as soon as the GUI is
+					// up and running.
+					m_pHydrogen->getEventQueue()->pushEvent(
+						H2Core::Event::Type::Error,
+						H2Core::Hydrogen::NSM_CANNOT_OPEN_SESSION );
+				}
 
 			} else {
 				___ERRORLOG("failed, freeing NSM client");
 				nsm_free( pNsm );
 				pNsm = nullptr;
 				m_pNsm = nullptr;
+
+				// Inform the user Hydrogen will continue without
+				// session management.
+				m_pHydrogen->getEventQueue()->pushEvent(
+					H2Core::Event::Type::Error,
+					H2Core::Hydrogen::NSM_CANNOT_OPEN_SESSION );
 			}
 		}
 	}

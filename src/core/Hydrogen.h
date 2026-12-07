@@ -138,7 +138,16 @@ public:
 		 * port number.
 		 */
 		OSC_CANNOT_CONNECT_TO_PORT,
-		PLAYBACK_TRACK_INVALID
+		PLAYBACK_TRACK_INVALID,
+		/**
+		 * The NSM session could not be opened - either because the
+		 * NSM server did not accept the registration of the NSM
+		 * client in NsmClient::createInitialClient() or because
+		 * NsmClient::OpenCallback() failed to open the session or
+		 * did not complete within its timeout. Hydrogen will
+		 * continue without session management.
+		 */
+		NSM_CANNOT_OPEN_SESSION
 	};
 
 	/**
