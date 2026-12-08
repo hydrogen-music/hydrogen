@@ -303,7 +303,9 @@ void NsmClient::createInitialClient( const QString& sProcessName ) {
 	ASSERT_NO_EDITOR_MODE( m_pHydrogen );
 	nsm_client_t* pNsm = nullptr;
 
-	const auto pPref = m_pHydrogen->getPreferences();
+	// Preferences in place before the session gets opened. In case
+	// opening fails, they are restored (see below).
+	const auto pPreferencesBeforeSession = m_pHydrogen->getPreferences();
 	QByteArray byteArray = sProcessName.toLatin1();
 
 	const char *nsm_url = getenv( "NSM_URL" );
@@ -451,15 +453,22 @@ void NsmClient::createInitialClient( const QString& sProcessName ) {
 					// the NSM server aborts the failed session
 					// anyway.
 					H2Core::Filesystem::setPreferencesOverwritePath( "" );
-					// Activate the regular user configuration again
-					// (the session one was applied by
-					// NsmClient::copyPreferences()). This also
-					// reapplies it to the audio engine (e.g. the
-					// metronome volume).
-					auto pPreferences = m_pHydrogen->getCoreActionController()->loadPreferences(
-						H2Core::Filesystem::userConfigPath() );
-					if ( pPreferences != nullptr ) {
-						m_pHydrogen->getCoreActionController()->setPreferences( pPreferences );
+					// Activate the previous Preferences again in case
+					// NsmClient::copyPreferences() replaced them by
+					// the ones of the session. This also reapplies
+					// them to the audio engine (e.g. the metronome
+					// volume) and restarts the drivers. The previous
+					// instance is used instead of re-loading the
+					// config from disk in order to not lose changes
+					// which were not persisted, like command line
+					// overrides. If the Preferences were not
+					// replaced - e.g. because the callback never ran
+					// - there is nothing to revert and the drivers
+					// must not be restarted needlessly.
+					if ( m_pHydrogen->getPreferences() !=
+						 pPreferencesBeforeSession ) {
+						m_pHydrogen->getCoreActionController()->setPreferences(
+							pPreferencesBeforeSession );
 					}
 					setClientId( "" );
 					setSessionFolderPath( "" );

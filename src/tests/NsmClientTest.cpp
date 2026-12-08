@@ -103,6 +103,10 @@ void NsmClientTest::testCreateInitialClientWaitsForOpenCallback() {
 	// Also note: the teardown stops the NSM event thread via a
 	// process-global shutdown marker which is never reset. This test
 	// must therefore be the last one touching the NsmClient.
+	const auto pPreferencesBefore = pHydrogen->getPreferences();
+	const bool bUseRelativeFileNamesForPlaylists =
+		pPreferencesBefore->getUseRelativeFileNamesForPlaylists();
+
 	qputenv( "NSM_URL", "osc.udp://localhost:1/" );
 	pNsmClient->createInitialClient( "tests" );
 	qunsetenv( "NSM_URL" );
@@ -111,10 +115,21 @@ void NsmClientTest::testCreateInitialClientWaitsForOpenCallback() {
 	// under session management anymore.
 	CPPUNIT_ASSERT( ! pNsmClient->getUnderSessionManagement() );
 
-	// The teardown re-applies the regular user configuration, which
-	// enqueues unrelated events (e.g. UpdatePreferences) alongside
-	// the actual report. The NSM contract pinned here: exactly one
-	// Error event with the NSM_CANNOT_OPEN_SESSION value.
+	// The open callback never ran, so no session preferences were
+	// applied and there is nothing to revert. The teardown must keep
+	// the Preferences in place. Replacing them - e.g. by re-loading
+	// the config file from disk - would drop settings which were not
+	// persisted (like command line overrides or, here, the setup of
+	// the test suite) and restart the audio driver.
+	CPPUNIT_ASSERT( pHydrogen->getPreferences() == pPreferencesBefore );
+	CPPUNIT_ASSERT( pHydrogen->getPreferences()
+						->getUseRelativeFileNamesForPlaylists() ==
+					bUseRelativeFileNamesForPlaylists );
+
+	// The NSM contract pinned here: exactly one Error event with the
+	// NSM_CANNOT_OPEN_SESSION value. Events not related to errors,
+	// which might be enqueued asynchronously by other parts of the
+	// engine, are ignored.
 	bool bErrorEventFound = false;
 	while ( auto pEvent = pQueue->popEvent() ) {
 		if ( pEvent->getType() == Event::Type::Error ) {
