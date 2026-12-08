@@ -324,24 +324,23 @@ void PatternEditorRuler::createBackground()
 	const int nResolution = m_pPatternEditorPanel->getResolution();
 
 	// Draw numbers and quarter ticks
+	const int nStepQuarter = m_fGridWidth * H2Core::nTicksPerQuarter;
 	painter.setPen( textColor );
-	for ( int ii = 0; ii < 64 ; ii += 4 ) {
-		const int nText_x = PatternEditor::nMargin +
-			H2Core::nTicksPerQuarter / 4 * ii * m_fGridWidth;
-		painter.drawLine( nText_x, height() - 13, nText_x, height() - 1 );
-		painter.drawText( nText_x + 3, 0, 60, m_nRulerHeight,
+	int nCount = 0;
+	for ( int xx = PatternEditor::nMargin; xx < m_nRulerWidth ; xx += nStepQuarter ) {
+		painter.drawLine( xx, height() - 13, xx, height() - 1 );
+		painter.drawText( xx + 3, 0, 60, m_nRulerHeight,
 						  Qt::AlignVCenter | Qt::AlignLeft,
-						  QString("%1").arg(ii / 4 + 1) );
+						  QString("%1").arg( nCount ) );
+		++nCount;
 	}
 
 	// Draw remaining ticks
-	float fStep;
-	if ( m_pPatternEditorPanel->isUsingTriplets() ) {
-		fStep = 4 * 4 * H2Core::nTicksPerQuarter / ( 3 * nResolution ) * m_fGridWidth;
-	} else {
-		fStep = 4 * 4 * H2Core::nTicksPerQuarter / ( 4 * nResolution ) * m_fGridWidth;
-	}
-	for ( float xx = PatternEditor::nMargin; xx < m_nWidthActive; xx += fStep ) {
+	const int nTickFactor = m_pPatternEditorPanel->isUsingTriplets() ? 3 : 4;
+	const float fStepTicks = m_nRulerWidth * H2Core::nTicksPerQuarter /
+		( nTickFactor * nResolution );
+
+	for ( float xx = PatternEditor::nMargin; xx < m_nWidthActive; xx += fStepTicks ) {
 		painter.drawLine( xx, height() - 6, xx, height() - 1 );
 	}
 
@@ -463,10 +462,8 @@ void PatternEditorRuler::zoomIn()
 	} else {
 		m_fGridWidth *= 1.5;
 	}
-	m_nRulerWidth = PatternEditor::nMargin + m_fGridWidth * 4 * 4 *
-		H2Core::nTicksPerQuarter;
-	resize( QSize( m_nRulerWidth, m_nRulerHeight ) );
 
+	updateRulerWidth();
 	updateActiveRange();
 }
 
@@ -479,11 +476,30 @@ void PatternEditorRuler::zoomOut()
 		} else {
 			m_fGridWidth /= 1.5;
 		}
-		m_nRulerWidth = PatternEditor::nMargin + m_fGridWidth * 4 * 4 *
-			H2Core::nTicksPerQuarter;
-		resize( QSize(m_nRulerWidth, m_nRulerHeight) );
-		
+
+		updateRulerWidth();
 		updateActiveRange();
+	}
+}
+
+void PatternEditorRuler::updateRulerWidth()
+{
+	auto pPlayingPatterns =
+		HydrogenApp::pEngine()->getAudioEngine()->getPlayingPatterns();
+
+	// Static length used prior to version 2.0.
+	const int nBaseLength = 16 * H2Core::nTicksPerQuarter;
+
+	const int nWidthInTicks =
+		pPlayingPatterns->size() != 0
+			? std::max( nBaseLength, pPlayingPatterns->longestPatternLength( false ) )
+		: nBaseLength;
+	const int nNewRulerWidth = PatternEditor::nMargin + m_fGridWidth *
+		nWidthInTicks;
+	if ( nNewRulerWidth != m_nRulerWidth ) {
+		m_nRulerWidth = nNewRulerWidth;
+		resize( QSize(m_nRulerWidth, m_nRulerHeight) );
+		createBackground();
 	}
 }
 

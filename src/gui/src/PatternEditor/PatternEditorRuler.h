@@ -83,6 +83,12 @@ class PatternEditorRuler :  public QWidget, protected WidgetWithScalableFont<8, 
 		void invalidateBackground();
 		bool m_bBackgroundInvalid;
 
+	 /** Calculate the width of the ruler based on the current pattern.
+	  *
+	  * Up to version 2.0 of Hydrogen the maximum possible with was 16 bars.
+	  * This is kept as a minimum for backward compatibility. */
+	void updateRulerWidth();
+
 	public slots:
 		void updateEditor( bool bRedrawAll = false );
 
