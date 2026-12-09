@@ -194,6 +194,16 @@ Adjust the version, URL, and SHA-256 sum in the `SOURCES` list of
 [macos/build_universal_deps.sh](macos/build_universal_deps.sh) and run `just
 macos-deps` again. Each dependency is rebuilt once its version changes.
 
+The macOS job of our AppVeyor pipeline uses the same script, too. Homebrew does
+not publish bottles for Intel Macs (all AppVeyor macOS workers) anymore and
+would compile every package - Qt included - from source. Instead, the job uses
+the Qt shipped with the image and builds the remaining libraries via
+`build_universal_deps.sh -a x86_64 -n` (single architecture, no Qt). They are
+stored in the AppVeyor build cache, which is invalidated each time the script
+changes. Since AppVeyor only saves the cache for successful builds, the first
+build after such a change builds the libraries (about five minutes) as well as
+Hydrogen.
+
 ## Static Windows Plugins
 
 Our AppVeyor pipeline builds the Windows plugins against the shared Qt of the
