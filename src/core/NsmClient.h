@@ -30,6 +30,7 @@
 #if defined(H2CORE_HAVE_OSC) || _DOXYGEN_
 
 #include <core/Object.h>
+#include <atomic>
 #include <cassert>
 #include <thread>
 
@@ -102,17 +103,27 @@ class NsmClient : public H2Core::Object<NsmClient>
 		 * unsaved changes and to switch between Songs without
 		 * restarting the whole application.
 		 *
-		 * This function will performs action if a NSM server is
-		 * already running. This will be indicated by a set
-		 * environmental variable called "NSM_URL". However, this is
-		 * condition is not sufficient and only after receiving a
-		 * certain response - handled by the NSM API inside the
-		 * nsm_free() function - to the announce message sent by
-		 * Hydrogen, the client can truly be considered under session
-		 * management. This particular state will be indicated by
-		 * setting #m_bUnderSessionManagement to true.
-		 */
-		void createInitialClient( const QString& sProcessName );
+	 * This function will performs action if a NSM server is
+	 * already running. This will be indicated by a set
+	 * environmental variable called "NSM_URL". However, this is
+	 * condition is not sufficient and only after receiving a
+	 * certain response - handled by the NSM API inside the
+	 * nsm_free() function - to the announce message sent by
+	 * Hydrogen, the client can truly be considered under session
+	 * management. This particular state will be indicated by
+	 * setting #m_bUnderSessionManagement to true.
+	 *
+	 * If NsmClient::OpenCallback() fails to open the session or does
+	 * not run within 15 seconds, the NSM client will be torn down
+	 * again, #m_bUnderSessionManagement reset to false, and Hydrogen
+	 * continues as a regular standalone instance. In this case - as
+	 * well as when the registration with the NSM server failed in
+	 * the first place - an #H2Core::Event::Type::Error with
+	 * #H2Core::Hydrogen::NSM_CANNOT_OPEN_SESSION is queued in the
+	 * H2Core::EventQueue and the GUI will present a corresponding
+	 * status message.
+	 */
+	void createInitialClient( const QString& sProcessName );
 
 		/** Causes the NSM client to not process events anymore.
 		 *
@@ -214,6 +225,10 @@ class NsmClient : public H2Core::Object<NsmClient>
 	 * \param outMsg Unused argument. Kept for API compatibility.
 	 * \param userData Unused argument. Kept for API compatibility.
 	 *
+	 * On every error path #bSessionOpenFailed will be set to true in
+	 * order to inform NsmClient::createInitialClient() that the
+	 * session could not be opened.
+	 *
 	 *  \return 
 	 * - ERR_OK (0): indicating that everything worked fine.
 	 * - ERR_LAUNCH_FAILED (-4): If no \a clientID provided, the H2Core::Song
@@ -263,9 +278,67 @@ class NsmClient : public H2Core::Object<NsmClient>
 	/** Indicates whether the NsmClient::NsmProcessEvent() function
 	 * should continue processing events.
 	 *
-	 * Set to true in NsmClient::shutdown().
+	 * Set to true in NsmClient::shutdown(). Since it is written by
+	 * the main thread but read by the NSM event one (see
+	 * #m_NsmThread), it is atomic.
 	 */
-	static bool bNsmShutdown;
+	static std::atomic<bool> bNsmShutdown;
+
+	/** Indicates whether NsmClient::OpenCallback() failed to open
+	 * the session.
+	 *
+	 * It is set on every error path of the callback and consumed by
+	 * createInitialClient() during startup in order to tear down the
+	 * NSM client and to continue as a regular standalone instance
+	 * instead. Since the callback runs in a separate thread (see
+	 * #m_NsmThread), it is atomic.
+	 *
+	 * It is never reset as the initial session open happens only
+	 * once per process.
+	 */
+	static std::atomic<bool> bSessionOpenFailed;
+
+	/** Indicates whether NsmClient::OpenCallback() is currently
+	 * executing.
+	 *
+	 * Since the NSM event thread is detached and can not be joined
+	 * (see #m_NsmThread), NsmClient::createInitialClient() uses
+	 * this marker to wait for an in-flight OpenCallback() to finish
+	 * before reverting the session state during the NSM client
+	 * teardown. It is held for the whole duration of the callback by
+	 * #OpenCallbackInFlight.
+	 */
+	static std::atomic<bool> bOpenCallbackActive;
+
+	/** Indicates whether NsmClient::OpenCallback() did already run
+	 * (and completed).
+	 *
+	 * NsmClient::createInitialClient() waits on this marker during
+	 * startup instead of checking for a H2Core::Song being present:
+	 * the engine is initialized with an empty Song right away, so a
+	 * null check can not serve as the "session delivered" sentinel.
+	 * It is set by #OpenCallbackInFlight when the callback finishes -
+	 * on every exit path, including the error ones.
+	 *
+	 * Since the callback runs in a separate thread (see
+	 * #m_NsmThread), it is atomic.
+	 *
+	 * It is never reset as the initial session open happens only
+	 * once per process.
+	 */
+	static std::atomic<bool> bOpenCallbackRan;
+
+	/** RAII helper keeping #bOpenCallbackActive set for the whole
+	 * duration of NsmClient::OpenCallback() and marking the callback
+	 * as having run (#bOpenCallbackRan) once it finished - on every
+	 * exit path. */
+	struct OpenCallbackInFlight {
+		OpenCallbackInFlight() { bOpenCallbackActive = true; }
+		~OpenCallbackInFlight() {
+			bOpenCallbackActive = false;
+			bOpenCallbackRan = true;
+		}
+	};
 };
 
 } // namespace H2Core

@@ -297,3 +297,32 @@ void EventQueueTest::testMidiNoteVectorThreadedAccess() {
 	CPPUNIT_ASSERT( nSeen == nMidiNotesToPush );
 	___INFOLOG( "passed" );
 }
+
+void EventQueueTest::testErrorEventSurvivesPreOperationalPhase() {
+	___INFOLOG( "" );
+	auto pHydrogen = pTestHydrogen();
+	auto pEventQueue = pTestEventQueue();
+
+	// Drain events left over from earlier tests.
+	while ( pEventQueue->popEvent() != nullptr ) {
+	}
+
+	// The NSM open-failure teardown enqueues its Error event while the
+	// GUI has not marked the engine fully operational yet (gui/main.cpp
+	// runs createInitialClient() before constructing MainForm). ADR 0026
+	// point 9: Error events must survive that phase so the user still
+	// sees the popup once the editor polls.
+	const bool bWasFullyOperational = pHydrogen->isFullyOperational();
+	pHydrogen->setFullyOperational( false );
+	pEventQueue->pushEvent( Event::Type::Error,
+							Hydrogen::NSM_CANNOT_OPEN_SESSION );
+	pHydrogen->setFullyOperational( bWasFullyOperational );
+
+	std::unique_ptr<Event> pEvent = pEventQueue->popEvent();
+	CPPUNIT_ASSERT( pEvent != nullptr );
+	CPPUNIT_ASSERT( pEvent->getType() == Event::Type::Error );
+	CPPUNIT_ASSERT( pEvent->getValue() == Hydrogen::NSM_CANNOT_OPEN_SESSION );
+	CPPUNIT_ASSERT( pEventQueue->popEvent() == nullptr );
+
+	___INFOLOG( "passed" );
+}

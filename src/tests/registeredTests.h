@@ -60,6 +60,7 @@
 #include "MimeTest.h"
 #include "MultiInstanceTest.h"
 #include "NetworkTest.h"
+#include "NsmClientTest.h"
 #include "NoteTest.h"
 #include "ObjectRegistryTest.h"
 #include "ObjectUuidTest.h"
@@ -136,6 +137,9 @@ CPPUNIT_TEST_SUITE_REGISTRATION( MultiInstanceTest );
 // OS-native TLS fallback; see src/tests/CMakeLists.txt).
 #ifdef H2CORE_HAVE_QT_SSL
 CPPUNIT_TEST_SUITE_REGISTRATION( NetworkTest );
+#endif
+#ifdef H2CORE_HAVE_OSC
+CPPUNIT_TEST_SUITE_REGISTRATION( NsmClientTest );
 #endif
 CPPUNIT_TEST_SUITE_REGISTRATION( NoteTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( ObjectRegistryTest );

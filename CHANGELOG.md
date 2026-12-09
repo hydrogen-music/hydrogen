@@ -360,6 +360,8 @@ All notable changes to this project will be documented in this file.
 - `Note-On` and `Note-Off` messages send via JACK MIDI should now be (almost)
   frame accurate (#535).
 - Support samples of arbitrary length.
+- Failing open attempts by NSM servers will be handled more gracefully. Hydrogen
+  will still start but won't be under session management.
 - Persist interpolation mode in preferences.
 - Hydrogen is can now be run with MIDI-drivers only or neither audio nor MIDI
   drivers at all (#1505).

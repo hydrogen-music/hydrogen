@@ -3077,6 +3077,10 @@ Debería funcionar correctamente mientras utilices el GMRockKit, y no uses tresi
         <source>The song was loaded from a .h2project bundle. Please either save it to allow for autosaving or disable autosave within the Preferences.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>NSM session could not be opened. Hydrogen continues without session management.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MainToolBar</name>
