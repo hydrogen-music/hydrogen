@@ -6,37 +6,32 @@
 # The Appveyor build cache is used for:
 #
 #   - ccache on Linux and Windows
-#   - Howebrew with build prerequisites on macOS
+#   - Static third-party libraries on macOS
 #   - State of /usr with installed prerequisites on Linux
 #
 # The build cache limit is 1Gb which must be shared amongst all platforms,
 # so we must take care about sizes, so we allocate:
 #
-# Homebrew         256Mb (currently uses about 130Mb)
+# macOS libraries  256Mb
 # Linux /var       256Mb (currently uses about 170Mb)
 # Linux ccache     256Mb
 # Windows64 ccache 256Mb
 #
-# Caching the macOS Homebrew configuration is the single largest
-# impact on Appveyor build times, since Howebrew on the Appveyor images
-# is very out of date, and some prerequisites require rebuilding.
+# macOS does not use Homebrew. Homebrew supports Intel Macs - all AppVeyor
+# macOS workers - only as Tier 3 and does not publish bottles for them anymore.
+# Every formula, including Qt and the tools it drags in, would be compiled from
+# source, which does not fit into the one hour limit of a job. Instead, the Qt
+# shipped with the image is used and all other libraries are built from pinned
+# sources by `macos/build_universal_deps.sh` (also used by the portable macOS
+# builds of the main branch) and cached. The cache entry is invalidated whenever
+# that script changes.
 #
-# Since the Homebrew installation is much larger than the
-# size of cache that Appveyor allows (1GB per project, shared
-# between all configurations), so we cache only objects that
-# are new or modified relative to the pre-existing 'clean' VM
-# state, using `treestate.py` to compare.
-#
-# For most build jobs, we just unpack the cached Homebrew on top
-# of the existing Homebrew installation.
-#
-# If the cache is cleaned or out of date, we first record the
-# state of the Homebrew installation, then update it and install
-# prerequisites, and build a new archive of the current Homebrew
-# installation.
-#
-# Currently the necessary changes, compressed with xz, occupy
-# about 170Mb of cache space.
+# Building the libraries takes about five minutes, so a job with an empty cache
+# still fits into the time limit and fills the cache once it succeeds. The cache
+# is deliberately not saved for failed builds (APPVEYOR_SAVE_CACHE_ON_ERROR):
+# after a failed library build it would hold the stamps of the libraries built
+# so far but not the libraries themselves, which are only installed once all of
+# them are built.
 #
 
 environment:
@@ -56,6 +51,12 @@ environment:
     - job_name: 'OS X'
       job_group: 'Mac OS X'
       appveyor_build_worker_image: macos
+      # Homebrew is not used for building (see top of file). Ensure an
+      # invocation (e.g. a fallback installation of pkg-config) never updates
+      # or upgrades anything else.
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_UPGRADE: '1'
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
 
     - job_name: 'Windows64'
       job_group: 'Windows'
@@ -394,7 +395,8 @@ for:
       appveyor PushArtifact ${TARGET_NAME} || exit 1
 
   - 
-    cache: /Users/appveyor/cache_dir
+    # Rebuild the libraries whenever their build script changes.
+    cache: /Users/appveyor/cache_dir -> macos/build_universal_deps.sh
     matrix:
       only:
         - job_group: 'Mac OS X'
@@ -425,90 +427,86 @@ for:
       echo $DISPLAY_VERSION
 
       ###############################################################
-      # Set up macOS dependencies
+      # Set up macOS dependencies (see top of file)
 
-      export MACOSX_DEPLOYMENT_TARGET=10.12
-      sudo ln -s /usr/local /opt/local;
-
-      cache_tag=usr_local_1 # this can be modified to rebuild deps
-
-      cdir=$HOME/cache_dir
-      cache_tar=$cdir/$cache_tag.tar
-      cache=$cache_tar.xz
+      # Same minimum macOS version as the macOS job of the main branch.
+      export MACOS_TARGET=12.0
+      export MACOSX_DEPLOYMENT_TARGET=$MACOS_TARGET
 
       CPUS=$(sysctl -n hw.ncpu)
+      cdir=$HOME/cache_dir
+      DEPS_DIR=$cdir/macos-deps
+      QT_DIR=$HOME/Qt/5.15/clang_64
+      # Prefixes holding Homebrew and manually installed libraries of the image.
+      # They must not end up in the dependency resolution.
+      IGNORED_PREFIXES="/opt/homebrew;/usr/local;/opt/local"
 
-      if [ -d $cdir ] && [ -f $cache ]; then
-        echo "=== Unpacking cached Homebrew $cache ==="
-        (
-          cd /
-          tar xf $cache
-        )
-        echo "done"
-      else
-        echo "=== Building dependencies ==="
-        echo "Couldn't find cache $cache"
-        ls -alrt "$cdir"
-
-        echo "Recording /usr/local state"
-        python3 ./treestate.py scan /usr/local usrlocal.json
-
-        brew update
-        # Build our own versions of these for macOS 10.12 target systems.
-        brew install --build-from-source ./macos/HomebrewFormulae/berkeley-db.rb
-        brew install --build-from-source ./macos/HomebrewFormulae/libogg.rb
-        brew install --build-from-source ./macos/HomebrewFormulae/libvorbis.rb
-        brew install --build-from-source ./macos/HomebrewFormulae/libsndfile.rb
-
-        brew install qt5 libarchive jack pulseaudio cppunit ruby
-
-        # The build environment is now ready for use. We can complete
-        # the rest of the process of creating the Homebrew archive
-        # during the rest of the build, using idle CPU time. To minimise
-        # the amount of space needed for the archive, we compress with
-        # xz, which adds only about a minute to the non-cached build.
-        (
-          echo "=== Creating cache tarball $cache ==="
-          echo "Check /usr/local for updates"
-          python3 ./treestate.py updates usrlocal.json /usr/local       \
-              | fgrep -v .git                                           \
-                      > updated_list
-          echo Need to record $( wc -l updated_list ) updates
-
-          mkdir -p $cdir
-          rm -f $cdir/*
-          nice tar cf $cache_tar -T updated_list
-          echo nice xz -9 -T$CPUS $cache_tar
-          nice xz -9 -T$CPUS $cache_tar
-          du -h $cdir
-        ) 2>&1 | sed 's/^/CACHE: /' &
-
+      if [ ! -x "$QT_DIR/bin/qmake" ]; then
+          echo "ERROR: Qt not found in $QT_DIR. Available versions:"
+          ls "$HOME/Qt"
+          exit 1
       fi
 
-      export CMAKE_PREFIX_PATH="$(brew --prefix qt5)";
-      export PKG_CONFIG_PATH="$(brew --prefix libarchive)/lib/pkgconfig";
+      PKG_CONFIG=$(command -v pkg-config || command -v pkgconf)
+      if [ -z "$PKG_CONFIG" ]; then
+          brew install pkgconf || exit 1
+          PKG_CONFIG=$(command -v pkg-config || command -v pkgconf)
+      fi
+
+      if [ -d "$DEPS_DIR/lib" ]; then
+          echo "=== Using cached libraries in $DEPS_DIR ==="
+      else
+          echo "=== Building libraries into $DEPS_DIR ==="
+      fi
+      # Only builds the libraries not cached yet. The AppVeyor workers are Intel
+      # Macs, so they are built for x86_64 only. Qt is taken from the image.
+      ./macos/build_universal_deps.sh -a "$(uname -m)" -n \
+          "$HOME/h2-deps-src" "$DEPS_DIR" "$MACOS_TARGET" "$CPUS" || exit 1
+      echo "=== Build cache usage is " $( du -h $cdir | tail -1 ) "==="
+
+      export PATH="$QT_DIR/bin:$PATH"
+      # Only the libraries of DEPS_DIR are visible to pkg-config, also when
+      # CMake re-runs the configuration during the build.
+      export PKG_CONFIG_LIBDIR="$DEPS_DIR/lib/pkgconfig"
+      unset PKG_CONFIG_PATH CPATH LIBRARY_PATH
 
     build_script: |-
-      # fix use of register keyword in jack: https://github.com/jackaudio/jack1/issues/84
-      sed -i '' 's/, int register,/, int,/g' /opt/local/include/jack/types.h
-
       git submodule init && git submodule update
 
+      # The libraries are static and their own dependencies (e.g. the codecs
+      # of libsndfile) are not recorded in them. On this branch the CMake
+      # setup does not resolve them, so they are passed to the linker
+      # explicitly. (The macOS linker does not depend on the order of the
+      # static libraries.)
+      STATIC_LDFLAGS=$("$PKG_CONFIG" --static --libs sndfile libarchive rubberband cppunit) || exit 1
+      echo "Static linker flags: $STATIC_LDFLAGS"
+
       # Do the build
+      #
+      # JACK and PulseAudio are disabled since they are not part of the
+      # libraries built by `macos/build_universal_deps.sh` (JACK can only be
+      # linked dynamically on macOS).
       (
           mkdir build &&                                                        \
               cd build &&                                                       \
               cmake -DWANT_LASH=1                                               \
                     -DWANT_LRDF=1                                               \
                     -DDISPLAY_VERSION_PIPELINE=${DISPLAY_VERSION}               \
+                    -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_TARGET"               \
+                    -DCMAKE_PREFIX_PATH="$QT_DIR;$DEPS_DIR"                     \
+                    -DCMAKE_IGNORE_PREFIX_PATH="$IGNORED_PREFIXES"              \
+                    -DCMAKE_SYSTEM_IGNORE_PREFIX_PATH="$IGNORED_PREFIXES"       \
+                    -DPKG_CONFIG_EXECUTABLE="$PKG_CONFIG"                       \
+                    -DCMAKE_EXE_LINKER_FLAGS="$STATIC_LDFLAGS"                  \
+                    -DWANT_JACK=OFF                                             \
+                    -DWANT_PULSEAUDIO=OFF                                       \
                     -DWANT_RUBBERBAND=1 .. &&                                   \
               make -j $CPUS
       ) || exit 1
 
-      # Build installation DMG
+      # Build installation DMG. macdeployqt is picked up from the Qt in PATH.
       (
         cd build
-        PATH="$(brew --prefix qt5)/bin:$PATH"
         ../macos/build_dmg.sh -v src/gui/hydrogen.app Hydrogen-${DISPLAY_VERSION}.dmg
 
         if [ "$UPLOAD_ARTIFACTS" == "true" ]; then
@@ -523,13 +521,11 @@ for:
       TMPDIR=/tmp src/tests/tests --appveyor --output-file=testOutput.log
 
       res=$?
-      wait
 
       if [ "$res" != "0" ]; then
           # The tests failed. Upload all output to ease debugging.
           appveyor PushArtifact testOutput.log
       fi
-      echo "=== Build cache usage is " $( du -h $cdir | tail -1 ) "==="
       ( exit $res )
 
   -
