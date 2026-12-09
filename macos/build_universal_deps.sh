@@ -16,7 +16,12 @@
 #   do not reliably support building for two architectures at once.
 #
 # Usage:
-#   build_universal_deps.sh <source-dir> <deps-dir> <macos-target> [jobs]
+#   build_universal_deps.sh [-a <archs>] [-n] <source-dir> <deps-dir> <macos-target> [jobs]
+#
+#   -a archs      Space-separated architectures the libraries are built for
+#                 (default: "arm64 x86_64"). CI uses a single architecture to
+#                 halve the build time. Qt is always universal.
+#   -n            Do not build Qt, e.g. when a prebuilt Qt is used instead.
 #
 #   source-dir    Downloaded tarballs, extracted sources and build folders.
 #   deps-dir      Installation prefix. Qt goes to <deps-dir>/qt, all other
@@ -44,7 +49,37 @@
 
 set -euo pipefail
 
-usage='usage: build_universal_deps.sh <source-dir> <deps-dir> <macos-target> [jobs]'
+usage='usage: build_universal_deps.sh [-a <archs>] [-n] <source-dir> <deps-dir> <macos-target> [jobs]'
+
+DEFAULT_ARCHS="arm64 x86_64"
+ARCHS="$DEFAULT_ARCHS"
+bBuildQt=1
+while getopts ":a:n" sOpt; do
+    case "$sOpt" in
+        a) ARCHS="$OPTARG" ;;
+        n) bBuildQt=0 ;;
+        *)
+            echo "$usage" >&2
+            exit 2
+            ;;
+    esac
+done
+shift $((OPTIND - 1))
+
+if [ -z "$ARCHS" ]; then
+    echo "error: no architecture given" >&2
+    exit 2
+fi
+for sArch in $ARCHS; do
+    case "$sArch" in
+        arm64|x86_64) ;;
+        *)
+            echo "error: unsupported architecture '$sArch' (arm64, x86_64)" >&2
+            exit 2
+            ;;
+    esac
+done
+
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
     echo "$usage" >&2
     exit 2
@@ -60,7 +95,6 @@ DEPS_DIR=$(cd "$2" && pwd)
 TARGET="$3"
 JOBS="${4:-$(sysctl -n hw.ncpu)}"
 
-ARCHS="arm64 x86_64"
 HOST_ARCH=$(uname -m)
 QT_NAMESPACE=$("$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools/qt_namespace")
 # Prefixes holding Homebrew, MacPorts and manually installed libraries. They
@@ -111,12 +145,20 @@ log() {
 }
 
 # Name of the stamp file of dependency $1. The Qt modules additionally depend
-# on the namespace, so a new Hydrogen version rebuilds Qt.
+# on the namespace, so a new Hydrogen version rebuilds Qt. Libraries built for
+# other than the default architectures carry them in their stamp, so a deps-dir
+# is never reused for a different set of architectures. (The default set adds
+# no suffix to keep existing deps-dirs valid.)
 stamp_file() {
     local sName="$1"
     local sStamp="$STAMP_DIR/$sName-$(source_field "$sName" 2)-$TARGET"
     case "$sName" in
         qtbase|qtsvg|qttools) sStamp="$sStamp-$QT_NAMESPACE" ;;
+        *)
+            if [ "$ARCHS" != "$DEFAULT_ARCHS" ]; then
+                sStamp="$sStamp-${ARCHS// /+}"
+            fi
+            ;;
     esac
     echo "$sStamp"
 }
@@ -536,6 +578,7 @@ echo "Sources:      $SOURCE_DIR"
 echo "Dependencies: $DEPS_DIR"
 echo "macOS target: $TARGET"
 echo "Jobs:         $JOBS"
+echo "Archs:        $ARCHS"
 
 bMerge=0
 for sLib in $LIBRARIES; do
@@ -556,8 +599,12 @@ if [ "$bMerge" -eq 1 ] || [ ! -d "$DEPS_DIR/lib" ]; then
     merge_architectures
 fi
 
-build_qt
+if [ "$bBuildQt" -eq 1 ]; then
+    build_qt
+fi
 
 log "Done"
-echo "Qt:        $QT_DIR"
+if [ "$bBuildQt" -eq 1 ]; then
+    echo "Qt:        $QT_DIR"
+fi
 echo "Libraries: $DEPS_DIR"
