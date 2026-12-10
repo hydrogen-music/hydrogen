@@ -491,68 +491,68 @@ class PatternEditorPanel : public QWidget,
 	std::map<int, int> m_tabPatternMap;
 
 	QPixmap m_backgroundPixmap;
-	ClickableLabel* m_pDrumkitLabel;
+	ClickableLabel* m_pDrumkitLabel = nullptr;
 
-	QTabBar* m_pTabBar;
+	QTabBar* m_pTabBar = nullptr;
 
-	QToolBar* m_pToolBar;
-	MidiLearnableToolButton* m_pEditButton;
-	QToolButton* m_pHearNotesButton;
-	QToolButton* m_pQuantizeButton;
-	MidiLearnableToolButton* m_pDrumPatternButton;
-	MidiLearnableToolButton* m_pPianoRollButton;
+	QToolBar* m_pToolBar = nullptr;
+	MidiLearnableToolButton* m_pEditButton = nullptr;
+	QToolButton* m_pHearNotesButton = nullptr;
+	QToolButton* m_pQuantizeButton = nullptr;
+	MidiLearnableToolButton* m_pDrumPatternButton = nullptr;
+	MidiLearnableToolButton* m_pPianoRollButton = nullptr;
 
-	LCDSpinBox* m_pLCDSpinBoxNumerator;
-	ClickableLabel* m_pPatternSizeSeparatorLabel;
-	LCDSpinBox* m_pLCDSpinBoxDenominator;
-	LCDCombo* m_pResolutionCombo;
+	LCDSpinBox* m_pLCDSpinBoxNumerator = nullptr;
+	ClickableLabel* m_pPatternSizeSeparatorLabel = nullptr;
+	LCDSpinBox* m_pLCDSpinBoxDenominator = nullptr;
+	LCDCombo* m_pResolutionCombo = nullptr;
 
 	// note properties combo
-	LCDCombo* m_pPropertiesCombo;
-	QWidget* m_pPropertiesPanel;
+	LCDCombo* m_pPropertiesCombo = nullptr;
+	QWidget* m_pPropertiesPanel = nullptr;
 
 	// drum editor
-	QScrollArea* m_pEditorScrollView;
-	DrumPatternEditor* m_pDrumPatternEditor;
+	QScrollArea* m_pEditorScrollView = nullptr;
+	DrumPatternEditor* m_pDrumPatternEditor = nullptr;
 
 	// piano roll editor
-	QScrollArea* m_pPianoRollScrollView;
-	PianoRollEditor* m_pPianoRollEditor;
+	QScrollArea* m_pPianoRollScrollView = nullptr;
+	PianoRollEditor* m_pPianoRollEditor = nullptr;
 
 	// ruler
-	QScrollArea* m_pRulerScrollView;
-	PatternEditorRuler* m_pPatternEditorRuler;
+	QScrollArea* m_pRulerScrollView = nullptr;
+	PatternEditorRuler* m_pPatternEditorRuler = nullptr;
 
 	// instr list
-	QScrollArea* m_pSidebarScrollView;
-	PatternEditorSidebar* m_pSidebar;
+	QScrollArea* m_pSidebarScrollView = nullptr;
+	PatternEditorSidebar* m_pSidebar = nullptr;
 
 	// note velocity editor
-	QScrollArea* m_pNoteVelocityScrollView;
-	NotePropertiesRuler* m_pNoteVelocityEditor;
+	QScrollArea* m_pNoteVelocityScrollView = nullptr;
+	NotePropertiesRuler* m_pNoteVelocityEditor = nullptr;
 
 	// note pan editor
-	QScrollArea* m_pNotePanScrollView;
-	NotePropertiesRuler* m_pNotePanEditor;
+	QScrollArea* m_pNotePanScrollView = nullptr;
+	NotePropertiesRuler* m_pNotePanEditor = nullptr;
 
 	// note leadlag editor
-	QScrollArea* m_pNoteLeadLagScrollView;
-	NotePropertiesRuler* m_pNoteLeadLagEditor;
+	QScrollArea* m_pNoteLeadLagScrollView = nullptr;
+	NotePropertiesRuler* m_pNoteLeadLagEditor = nullptr;
 
 	// note notekey editor
-	QScrollArea* m_pNoteKeyOctaveScrollView;
-	NotePropertiesRuler* m_pNoteKeyOctaveEditor;
+	QScrollArea* m_pNoteKeyOctaveScrollView = nullptr;
+	NotePropertiesRuler* m_pNoteKeyOctaveEditor = nullptr;
 
 	// note probability editor
-	QScrollArea* m_pNoteProbabilityScrollView;
-	NotePropertiesRuler* m_pNoteProbabilityEditor;
+	QScrollArea* m_pNoteProbabilityScrollView = nullptr;
+	NotePropertiesRuler* m_pNoteProbabilityEditor = nullptr;
 
-	QScrollBar* m_pPatternEditorHScrollBar;
-	QScrollBar* m_pPatternEditorVScrollBar;
-	QWidget* m_pPatternEditorHScrollBarContainer;
+	QScrollBar* m_pPatternEditorHScrollBar = nullptr;
+	QScrollBar* m_pPatternEditorVScrollBar = nullptr;
+	QWidget* m_pPatternEditorHScrollBarContainer = nullptr;
 
-	Button* m_pZoomInBtn;
-	Button* m_pZoomOutBtn;
+	Button* m_pZoomInBtn = nullptr;
+	Button* m_pZoomOutBtn = nullptr;
 
 	bool m_bEnablePatternResize;
 

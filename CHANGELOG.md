@@ -266,6 +266,7 @@ All notable changes to this project will be documented in this file.
     click popup menu.
   - The hear notes button does now also affect sounds triggered by clicking the
     sidebar of the pattern editor.
+  - Patterns can now be of arbitrary length (#2005).
 - InstrumentEditor:
   - The "Layers" tab was replaced by a "Components" one containing collapsible
     versions of the previous view for all components.

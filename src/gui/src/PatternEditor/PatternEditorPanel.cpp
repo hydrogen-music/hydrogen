@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <core/Basics/Drumkit.h>
 #include <core/Basics/GridPoint.h>
@@ -334,7 +335,7 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 
 	m_pLCDSpinBoxNumerator = new LCDSpinBox(
 		m_pToolBar, QSize( 62, nWidgetHeight ), LCDSpinBox::Type::Double, 0.1,
-		16.0
+		std::numeric_limits<int>::max()
 	);
 	m_pLCDSpinBoxNumerator->setModifierTarget( Modifier::Pattern );
 	m_pLCDSpinBoxNumerator->setKind( LCDSpinBox::Kind::PatternSizeNumerator );
@@ -1478,12 +1479,6 @@ void PatternEditorPanel::updatePatternInfo()
 		m_pLCDSpinBoxDenominator->setValue(
 			fNewDenominator, Event::Trigger::Suppress
 		);
-
-		// Update numerator to allow only for a maximum pattern length of four
-		// measures.
-		m_pLCDSpinBoxNumerator->setMaximum(
-			4 * m_pLCDSpinBoxDenominator->value()
-		);
 	}
 
 	const double fNewNumerator = static_cast<double>( m_pPattern->numerator() );
@@ -1492,6 +1487,9 @@ void PatternEditorPanel::updatePatternInfo()
 		m_pLCDSpinBoxNumerator->setValue(
 			fNewNumerator, Event::Trigger::Suppress
 		);
+	}
+	if ( m_pPatternEditorRuler != nullptr ) {
+		m_pPatternEditorRuler->updateRulerWidth();
 	}
 }
 
@@ -1661,10 +1659,6 @@ void PatternEditorPanel::patternSizeChanged( double fValue )
 	if ( m_pPattern == nullptr ) {
 		return;
 	}
-
-	// Update numerator to allow only for a maximum pattern length of
-	// four measures.
-	m_pLCDSpinBoxNumerator->setMaximum( 4 * m_pLCDSpinBoxDenominator->value() );
 
 	double fNewNumerator = m_pLCDSpinBoxNumerator->value();
 	double fNewDenominator = m_pLCDSpinBoxDenominator->value();

@@ -1453,7 +1453,6 @@ void HydrogenApp::onEventQueueTimer()
 		if ( pEvent == nullptr ) {
 			break;
 		}
-		DEBUGLOG( pEvent->toQString() );
 
 		// Remote-origin events: the authoritative engine may have mutated state
 		// during a operation (e.g. paths adjusted on save as) or due to an MIDI
