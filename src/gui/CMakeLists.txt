@@ -1,5 +1,11 @@
 
+# The GUI is compiled once into an OBJECT library and linked into both the
+# shipped `hydrogen` binary and the in-process GUI tests (ADR 0041). An OBJECT
+# library produces no library file, so nothing new is installed or shipped.
 file(GLOB_RECURSE hydrogen_SRCS src/*.cpp src/*.h)
+set(hydrogen_main_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
+set(hydrogen_gui_SRCS ${hydrogen_SRCS})
+list(REMOVE_ITEM hydrogen_gui_SRCS ${hydrogen_main_SRC})
 
 # add undiscovered dependencies to generated config.h
 include(AddFileDependencies)
@@ -40,7 +46,7 @@ if(APPLE)
   	# set where in the bundle to put the icns file
 	set_source_files_properties(${CMAKE_SOURCE_DIR}/data/img/gray/icon.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 	# include the icns file in the target
-	set(hydrogen_SRCS ${hydrogen_SRCS} ${CMAKE_SOURCE_DIR}/data/img/gray/icon.icns)
+	set(hydrogen_bundle_SRCS ${CMAKE_SOURCE_DIR}/data/img/gray/icon.icns)
 	
 	#copy the data folder
     file(COPY ${CMAKE_SOURCE_DIR}/data DESTINATION hydrogen.app/Contents/Resources PATTERN ".svn" EXCLUDE PATTERN i18n EXCLUDE)
@@ -54,7 +60,28 @@ if(WIN32)
         ${CMAKE_BINARY_DIR}/windows/version.rc @ONLY )
 endif()
 
-add_executable(hydrogen WIN32 MACOSX_BUNDLE ${hydrogen_SRCS} ${hydrogen_MOC} ${hydrogen_UIS_H} ${CMAKE_SOURCE_DIR}/windows/icon.rc)
+add_library(hydrogen-gui-objects OBJECT ${hydrogen_gui_SRCS})
+set_property(TARGET hydrogen-gui-objects PROPERTY CXX_STANDARD 17)
+target_link_libraries(hydrogen-gui-objects PUBLIC
+	hydrogen-core-${VERSION}
+	Qt${QT_VERSION_MAJOR}::Network
+	Qt${QT_VERSION_MAJOR}::Widgets
+	Qt${QT_VERSION_MAJOR}::Svg
+)
+if(Backtrace_FOUND)
+	target_link_libraries(hydrogen-gui-objects PUBLIC
+		${Backtrace_LIBRARIES}
+	)
+endif()
+
+# Precompiled headers for Qt and std::vector. These dramatically reduce GUI build times
+target_precompile_headers(hydrogen-gui-objects
+	PUBLIC
+		<QtGui>
+		<QtWidgets>
+		<vector> )
+
+add_executable(hydrogen WIN32 MACOSX_BUNDLE ${hydrogen_main_SRC} ${hydrogen_bundle_SRCS} ${CMAKE_SOURCE_DIR}/windows/icon.rc)
 if(WIN32)
     target_sources( hydrogen PRIVATE ${CMAKE_BINARY_DIR}/windows/version.rc )
 endif()
@@ -98,12 +125,7 @@ if(APPLE)
 
 endif()
 
-target_link_libraries(hydrogen
-	hydrogen-core-${VERSION}
-    Qt${QT_VERSION_MAJOR}::Network
-	Qt${QT_VERSION_MAJOR}::Widgets
-	Qt${QT_VERSION_MAJOR}::Svg
-)
+target_link_libraries(hydrogen PRIVATE hydrogen-gui-objects)
 
 # A static Qt only contains the platform plugins that are explicitly linked
 # into an executable. The headless smoke tests below run this binary with
@@ -117,23 +139,6 @@ if(QT_VERSION_MAJOR VERSION_GREATER_EQUAL 6)
 	endif()
 endif()
 
-if(Backtrace_FOUND)
-	target_link_libraries(hydrogen
-		${Backtrace_LIBRARIES}
-	)
-endif()
-
-# Precompiled headers for Qt and std::vector. These dramatically reduce GUI build times
-if(${CMAKE_VERSION} VERSION_GREATER_EQUAL 3.16)
-	target_precompile_headers(hydrogen
-		PUBLIC
-			<QtGui>
-			<QtWidgets>
-			<vector> )
-endif()
-
-
-add_dependencies(hydrogen hydrogen-core-${VERSION})
 
 install(TARGETS hydrogen RUNTIME DESTINATION ${H2_BIN_PATH} BUNDLE DESTINATION ${H2_BIN_PATH})
 
@@ -323,4 +328,8 @@ if ( UNIX )
 		COMMAND ${CMAKE_SOURCE_DIR}/tools/check_write_surface
 	)
 	set_tests_properties( WriteSurfaceGuard PROPERTIES TIMEOUT 60 )
+endif()
+
+if(H2CORE_HAVE_CPPUNIT)
+	add_subdirectory(tests)
 endif()

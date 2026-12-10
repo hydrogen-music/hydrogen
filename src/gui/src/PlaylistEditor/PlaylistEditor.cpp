@@ -22,6 +22,7 @@
 
 
 #include "PlaylistEditor.h"
+#include "DialogProvider.h"
 
 #include <core/CommonStrings.h>
 #include "../Compatibility/DropEvent.h"
@@ -394,7 +395,7 @@ void PlaylistEditor::addSong()
 	fd.setNameFilter( Filesystem::sSongFilter );
 	fd.setDirectory( sPath );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 	
@@ -416,7 +417,7 @@ void PlaylistEditor::addCurrentSong()
 
 	if ( sPath == "" ) {
 		// just in case!
-		QMessageBox::information(
+		DialogProvider::information(
 			this, "Hydrogen", tr( "Please save your song first" ) );
 		return;
 	}
@@ -495,7 +496,7 @@ void PlaylistEditor::openPlaylist() {
 	fd.setDirectory( sPath );
 	fd.setNameFilter( Filesystem::sPlaylistFilter );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -515,7 +516,7 @@ void PlaylistEditor::openPlaylist() {
 						.arg( sFilePath ) );
 		msgBox.setWindowTitle( "Hydrogen" );
 		msgBox.setIcon( QMessageBox::Warning );
-		msgBox.exec();
+		DialogProvider::exec( &msgBox );
 		return;
 	}
 
@@ -556,21 +557,21 @@ void PlaylistEditor::newScript()
 
 	fd.selectFile( defaultFileName );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 
 	const auto sFilePath = fd.selectedFiles().first();
 
 	if ( sFilePath.contains( " ", Qt::CaseInsensitive ) ) {
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 			tr( "Script name or path to the script contains whitespaces.\nIMPORTANT\nThe path to the script and the scriptname must be without whitespaces.") );
 		return;
 	}
 
 	QFile chngPerm( sFilePath );
 	if ( ! chngPerm.open( QIODevice::WriteOnly | QIODevice::Text ) ) {
-		QMessageBox::critical( this, "Hydrogen",
+		DialogProvider::critical( this, "Hydrogen",
 			tr( "Unable to open selected file with write access" ) +
 			QString( ": [%1]" ).arg( sFilePath ) );
 		return;
@@ -585,12 +586,12 @@ void PlaylistEditor::newScript()
 	if ( chngPerm.exists() ) {
 		chngPerm.setPermissions( QFile::ReadOwner | QFile::WriteOwner |
 								 QFile::ExeOwner );
-		QMessageBox::warning( this, "Hydrogen",
+		DialogProvider::warning( this, "Hydrogen",
 			tr( "The new file is executable by the owner of the file!" ) );
 	}
 
 	if ( pPref->getDefaultEditor().isEmpty() ){
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 			tr( "No Default Editor Set. Please set your Default Editor\nDo not use a console based Editor\nSorry, but this will not work for the moment." ) );
 
 		static QString lastUsedDir = "/usr/bin/";
@@ -603,7 +604,7 @@ void PlaylistEditor::newScript()
 		fd.setWindowTitle( tr( "Set your Default Editor" ) );
 
 		QString sEditorPath;
-		if ( fd.exec() == QDialog::Accepted ){
+		if ( DialogProvider::exec( &fd ) == QDialog::Accepted ){
 			sEditorPath = fd.selectedFiles().first();
 
 			pPref->setDefaultEditor( sEditorPath );
@@ -652,14 +653,14 @@ bool PlaylistEditor::savePlaylistAs() {
 	fd.selectFile( Filesystem::untitledPlaylistFileName() );
 	fd.setDefaultSuffix( Filesystem::sPlaylistSuffix );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return false;
 	}
 
 	const QString sFileName = fd.selectedFiles().first();
 
 	if ( ! HydrogenApp::pEngine()->getCoreActionController()->savePlaylistAs( sFileName ) ) {
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getPlaylistSaveFailure() );
 		return false;
 	}
@@ -695,7 +696,7 @@ bool PlaylistEditor::savePlaylist()
 	}
 
 	if ( ! HydrogenApp::pEngine()->getCoreActionController()->savePlaylist() ) {
-		QMessageBox::critical( this, "Hydrogen",
+		DialogProvider::critical( this, "Hydrogen",
 							   pCommonStrings->getPlaylistSaveFailure() );
 		return false;
 	}
@@ -725,14 +726,14 @@ void PlaylistEditor::loadScript() {
 	fd.setNameFilter( tr( "Hydrogen Playlist (*.sh)" ) );
 	fd.setWindowTitle( tr( "Add Script to selected Song" ) );
 
-	if ( fd.exec() != QDialog::Accepted ){
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ){
 		return;
 	}
 
 	const auto sScriptPath = fd.selectedFiles().first();
 
 	if ( sScriptPath.contains( " ", Qt::CaseInsensitive ) ) {
-		QMessageBox::critical( this, "Hydrogen",
+		DialogProvider::critical( this, "Hydrogen",
 			  tr( "Script name or path to the script contains whitespaces.\nIMPORTANT\nThe path to the script and the scriptname must without whitespaces.") );
 		return;
 	}
@@ -794,7 +795,7 @@ void PlaylistEditor::editScript()
 	}
 
 	if ( pPref->getDefaultEditor().isEmpty() ) {
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 			tr( "No Default Editor Set. Please set your Default Editor\nDo not use a console based Editor\nSorry, but this will not work for the moment." ) );
 
 		static QString lastUsedDir = "/usr/bin/";
@@ -806,7 +807,7 @@ void PlaylistEditor::editScript()
 
 		fd.setWindowTitle( tr( "Set your Default Editor" ) );
 
-		if ( fd.exec() == QDialog::Accepted ){
+		if ( DialogProvider::exec( &fd ) == QDialog::Accepted ){
 			const auto sFileName = fd.selectedFiles().first();
 
 			pPref->setDefaultEditor( sFileName );
@@ -819,7 +820,7 @@ void PlaylistEditor::editScript()
 		pEntry->getScriptPath() + " &";
 
 	if( !QFile( pEntry->getSongPath() ).exists() ){
-		QMessageBox::information( this, "Hydrogen", tr( "No Script selected!" ));
+		DialogProvider::information( this, "Hydrogen", tr( "No Script selected!" ));
 		return;
 	}
 
@@ -927,7 +928,7 @@ void PlaylistEditor::playButtonClicked()
 	}
 
 	auto onFailure = [=](){
-		QMessageBox::warning( this, "Hydrogen", tr( "No valid song selected!" ) );
+		DialogProvider::warning( this, "Hydrogen", tr( "No valid song selected!" ) );
 		m_pPlayButton->setChecked( false );
 	};
 

@@ -31,22 +31,15 @@
 #include <core/Helpers/Filesystem.h>
 #include <core/Helpers/Translations.h>
 #include <core/Hydrogen.h>
-#include <core/IPC/EditorSession.h>
-#include <core/IPC/IpcEngineAccess.h>
 #include <core/Logger.h>
-#ifdef H2CORE_HAVE_OSC
-  #include <core/NsmClient.h>
-#endif
 #include <core/Preferences/Preferences.h>
 #include <core/Preferences/Theme.h>
-#include <core/SoundLibrary/SoundLibraryDatabase.h>
 #include <core/Version.h>
 
-#include "FontUtils.h"
+#include "GuiSession.h"
 #include "HydrogenApp.h"
 #include "MainForm.h"
 #include "Parser.h"
-#include "MainToolBar/MainToolBar.h"
 #include "Reporter.h"
 #include "ShotList.h"
 #include "Skin.h"
@@ -141,18 +134,6 @@ static int setup_unix_signal_handlers()
 
 	return 0;
 }
-
-static void setApplicationIcon(QApplication *app)
-{
-	QIcon icon;
-	icon.addFile(Skin::getImagePath() + "/icon16.png", QSize(16, 16));
-	icon.addFile(Skin::getImagePath() + "/icon24.png", QSize(24, 24));
-	icon.addFile(Skin::getImagePath() + "/icon32.png", QSize(32, 32));
-	icon.addFile(Skin::getImagePath() + "/icon48.png", QSize(48, 48));
-	icon.addFile(Skin::getImagePath() + "/icon64.png", QSize(64, 64));
-	app->setWindowIcon(icon);
-}
-
 
 // QApplication class.
 class H2QApplication : public QApplication {
@@ -376,15 +357,6 @@ int main(int argc, char *argv[])
 		// warning dialogs before they are covered by the splash screen.
 		pQApp->processEvents();
 
-		// Font families from the config file are untrusted input. They
-		// are sanitized once here — after the QApplication exists (font
-		// database queries require it) and before the first font is
-		// used.
-		FontUtils::sanitizeFontTheme( pPref->getThemeWritable()->m_pFont );
-
-		QString family = pPref->getFontTheme()->m_sApplicationFontFamily;
-		pQApp->setFont( QFont( family, 10 ) );
-
 		QTranslator qttor( nullptr );
 		QTranslator tor( nullptr );
 		QLocale locale = QLocale::system();
@@ -420,26 +392,9 @@ int main(int argc, char *argv[])
 		}
 		pQApp->installTranslator( &tor );
 
-		const QString sStyle = pPref->getInterfaceTheme()->m_sQTStyle;
-		if ( !sStyle.isEmpty() ) {
-			pQApp->setStyle( sStyle );
-		}
-
-		Skin::setPalette( pQApp );
-		setApplicationIcon( pQApp );
-
-		// This must be done after creating a QApplication instance
-		// and setting its locale: the Undo/Redo defaults are
-		// platform-dependent (QKeySequence::keyBindings() requires a
-		// QGuiApplication) and are therefore injected from the GUI
-		// side.
-		if ( pPref->getShortcuts()->requiresDefaults() ) {
-			pPref->getShortcuts()->createDefaultShortcuts(
-				Skin::fromQKeySequence(
-					QKeySequence( QKeySequence::StandardKey::Undo ) ),
-				Skin::fromQKeySequence(
-					QKeySequence( QKeySequence::StandardKey::Redo ) ) );
-		}
+		// Must be done after creating the QApplication instance and
+		// setting its locale.
+		GuiSession::setUpApplication( pQApp, pPref );
 
 		if ( ! pPref->getLoadingSuccessful() ) {
 			QMessageBox::critical(
@@ -551,182 +506,36 @@ int main(int argc, char *argv[])
 		// startup preferences. The mode logic lives in StartupTestModes.
 		StartupTestModes::applyNonInteractivePreferences( parser, pPref );
 
-		// Connect-to-headless-engine mode (ADR 0016/0018/0032): when an
-		// endpoint was given, the GUI connects to a headless engine at this IPC
-		// endpoint instead of creating its own authoritative engine + audio
-		// driver. No local driver, no NSM (the headless engine owns the
-		// session).
-		const QString sConnectViaIpcEndpoint = parser.getConnectViaIpcEndpoint();
-		const bool bConnectViaIpc = ! sConnectViaIpcEndpoint.isEmpty();
-		std::unique_ptr<H2Core::EditorSession> pEditorSession;
-
-		H2Core::Hydrogen* pHydrogen = nullptr;
-		if ( bConnectViaIpc ) {
-			// Local headless mirror: clocked but output-less (Null) driver
-			// (ADR 0031) — it rolls the mirror's own transport for a smooth
-			// playhead while the headless engine we connect to owns audio.
-			// No MIDI, no OSC.
-			//
-			// The mirror GUI only owns the GUI rows of the shared config; the
-			// authoritative headless engine owns the core rows (ADR 0022/0023).
-			pPref->setFieldOwnership(
-				H2Core::Preferences::FieldOwnership::GuiOwned );
-			H2Core::EditorSession::configureMirrorPreferences( pPref );
-			pHydrogen = H2Core::Hydrogen::create_instance(
-				parser.getOscPort(), pPref,
-				H2Core::ProcessMode::Editor
-			);
-			pEditorSession = H2Core::EditorSession::connect(
-				sConnectViaIpcEndpoint, pHydrogen
-			);
-			if ( pEditorSession == nullptr ) {
-				___ERRORLOG( QString( "Unable to connect to headless engine "
-									  "endpoint [%1]. Aborting..." )
-								 .arg( sConnectViaIpcEndpoint ) );
-				// Stop the engine (joins any driver threads) before tearing down
-				// the QApplication and the Logger those threads log through.
-				delete pHydrogen;
-				delete pQApp;
-				delete H2Core::Logger::get_instance();
-				// Clean, already-reported failure (not a crash): exit with the
-				// dedicated code so the Reporter does not pop the crash dialog.
-				exit( Reporter::EXIT_CODE_CLEAN_FAILURE );
+		GuiSession::Options sessionOptions;
+		sessionOptions.sSongFileName = sSongFileName;
+		sessionOptions.sPlaylistFileName = sPlaylistFileName;
+		sessionOptions.sConnectViaIpcEndpoint =
+			parser.getConnectViaIpcEndpoint();
+		sessionOptions.sDrumkitToLoad = parser.getDrumkitToLoad();
+		sessionOptions.nOscPort = parser.getOscPort();
+		sessionOptions.sProcessName = QString( argv[ 0 ] );
+		sessionOptions.onMainFormShown = [&]( MainForm* pMainForm ) {
+			pSplash->finish( pMainForm );
+			pQApp->setMainForm( pMainForm );
+		};
+		sessionOptions.onGuiReady = [&]( MainForm* ) {
+			if ( ! parser.getShotList().isEmpty() ) {
+				ShotList* sl = new ShotList( parser.getShotList() );
+				sl->shoot();
 			}
-			HydrogenApp::setEditorBootstrap(
-				pHydrogen, std::move( pEditorSession ), pPref );
+		};
+
+		GuiSession session( pQApp, pPref, std::move( sessionOptions ) );
+		if ( session.start() ==
+			 GuiSession::StartResult::IpcConnectionFailed ) {
+			delete pQApp;
+			delete H2Core::Logger::get_instance();
+			// Clean, already-reported failure (not a crash): exit with the
+			// dedicated code so the Reporter does not pop the crash dialog.
+			exit( Reporter::EXIT_CODE_CLEAN_FAILURE );
 		}
-		else {
-			// Standalone owns everything (ADR 0022/0023). The GUI process
-			// never runs in-DAW (its UI is out-of-process), so a leftover
-			// `Plugin` audio driver in the config must not mask the override
-			// rows here - that would make the stuck value unrepairable.
-			pPref->setFieldOwnership(
-				H2Core::Preferences::FieldOwnership::All );
-			// Hydrogen here to honor all preferences.
-			pHydrogen = H2Core::Hydrogen::create_instance(
-				parser.getOscPort(), pPref, H2Core::ProcessMode::Full
-			);
-			HydrogenApp::setBootstrap( pHydrogen, pPref );
-
-#ifdef H2CORE_HAVE_OSC
-			auto pNsmClient = pHydrogen->getNsmClient();
-			if ( pNsmClient != nullptr ) {
-				// We provide the process name as argument.
-				pNsmClient->createInitialClient( QString( argv[0] ) );
-			}
-#endif
-
-			// If the NSM_URL variable is present, Hydrogen will not
-			// initialize the audio driver and leaves this to the callback
-			// function nsm_open_cb of the NSM client (which will be
-			// called by now). However, the presence of the environmental
-			// variable does not guarantee for a session management and if
-			// no audio driver is initialized yet, we will do it here.
-			if ( pHydrogen->getAudioDriver() == nullptr ) {
-				// Starting drivers can take some time, so show the wait cursor to let the user know that, yes,
-				// we're definitely busy.
-				QApplication::setOverrideCursor( Qt::WaitCursor );
-				pHydrogen->restartAudioDriver();
-				QApplication::restoreOverrideCursor();
-			}
-		}
-
-		auto pMainForm =
-			new MainForm( pQApp, sSongFileName, sPlaylistFileName );
-		auto pHydrogenApp = HydrogenApp::get_instance();
-		pMainForm->show();
-		// Update visibility button states.
-		pHydrogenApp->getMainToolBar()->updateActions();
-
-		pSplash->finish( pMainForm );
-
-		pQApp->setMainForm( pMainForm );
-
-		// Tell the core that the GUI is now fully loaded and ready.
-		pHydrogen->setFullyOperational( true );
-
-		// In IPC mode the song/playlist were not loaded from disk (the else
-		// branch above). Pull the full engine state from the headless engine so
-		// the mirror is in sync before the GUI is shown.
-		if ( bConnectViaIpc ) {
-			pHydrogenApp->syncViaIpc();
-		}
-
-		// The drumkit assigned via the command line must be applied _after_ the
-		// GUI is fully set up. We rely on our core events to reflect changes
-		// during loading and those have to be fully wired.
-		if ( ! parser.getDrumkitToLoad().isEmpty() ) {
-			if ( ! parser.getConnectViaIpcEndpoint().isEmpty() ) {
-				___WARNINGLOG(
-					"A drumkit can not be provided when connecting via IPC!"
-				);
-			}
-			else {
-				auto pDB = pHydrogen->getSoundLibraryDatabase();
-				auto pDrumkit = pDB->getDrumkit( pDB->findArtifact(
-					H2Core::Filesystem::Artifact::DrumkitExtracted,
-					H2Core::Filesystem::Context::User,
-					parser.getDrumkitToLoad(), true
-				) );
-				if ( pDrumkit != nullptr ) {
-					pHydrogen->getCoreActionController()->setDrumkit( pDrumkit
-					);
-				}
-				else {
-					___ERRORLOG(
-						QString( "Unable to retrieve drumkit called [%1]" )
-							.arg( parser.getDrumkitToLoad() )
-					);
-				}
-			}
-		}
-
-		if ( ! parser.getShotList().isEmpty() ) {
-			ShotList *sl = new ShotList( parser.getShotList() );
-			sl->shoot();
-		}
-
-		// All GUI setup is complete, any spurious widget-driven
-		// flagging of song modified state will be complete, so clear
-		// the modification flag. This does not apply in case we are
-		// restoring unsaved changes applied to an empty song during
-		// the previous session.
-		//
-		// In the editor split this reset is skipped entirely: the flag
-		// pulled with the song is authoritative (the engine re-marks a
-		// new NSM session's fresh song in its open callback), and a
-		// local reset would clobber it — the GUI title would say clean
-		// while the engine's NsmClient reports dirty. Spurious
-		// widget-driven flagging never survives the song pull, and
-		// post-sync flips forward through IEngineAccess.
-		if ( ! bConnectViaIpc &&
-			 pHydrogen->getSong()->getPath() !=
-			 H2Core::Filesystem::emptyPath(
-				 H2Core::Filesystem::Artifact::Song ) ) {
-#ifdef H2CORE_HAVE_OSC
-		// Mark empty song created in a new NSM session modified
-		// in order to emphasis that an initial song save is
-		// required to generate the song file and link the
-		// associated drumkit in the session folder. The engine's
-		// NSM open callback re-marks the fresh song as well
-		// (NsmClient.cpp); this standalone-only branch is the belt
-		// to those braces.
-		auto pNsmClient = pHydrogen->getNsmClient();
-		if ( pNsmClient != nullptr && pNsmClient->getIsNewSession() ) {
-
-			pNsmClient->sendDirtyState( true );
-			pHydrogen->setSongModified( true );
-		}
-		else {
-			if ( pNsmClient != nullptr ) {
-				pNsmClient->sendDirtyState( false );
-			}
-			pHydrogen->setSongModified( false );
-		}
-#else
-			pHydrogen->setSongModified( false );
-#endif
-		}
+		auto pMainForm = session.getMainForm();
+		auto pHydrogen = session.getHydrogen();
 
 		H2Core::Logger::setCrashContext( nullptr );
 
@@ -752,10 +561,8 @@ int main(int argc, char *argv[])
 
 		pPref->save( false );
 		delete pSplash;
-		delete pMainForm;
+		session.stop();
 		delete pQApp;
-		// Hydrogen (deleted via ~HydrogenApp) owns its EventQueue and frees it
-		// in ~Hydrogen (ADR 0015).
 
 		___INFOLOG( "Quitting..." );
 		std::cout << "\nBye..." << std::endl;

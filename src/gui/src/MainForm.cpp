@@ -21,6 +21,7 @@
  */
 
 #include "MainForm.h"
+#include "DialogProvider.h"
 
 #include <core/AudioEngine/AudioEngine.h>
 #include <core/AudioEngine/Transport.h>
@@ -253,7 +254,7 @@ MainForm::MainForm( QApplication * pQApplication, const QString& sSongFileName,
 	if ( ! HydrogenApp::isConnectViaIpcMode() &&
 		 ! HydrogenApp::pHydrogen()->isUnderPluginHost() &&
 		 ! HydrogenApp::pEngine()->getAudioDriverInfo().isRunning ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1 [%2]\n%3" )
 				.arg( pCommonStrings->getAudioDriverStartError() )
@@ -701,7 +702,7 @@ void MainForm::action_donate()
 	const auto pDonateButton =
 		donationDialog.addButton( tr( "&Donate!" ), QMessageBox::AcceptRole );
 		
-	donationDialog.exec();
+	DialogProvider::exec( &donationDialog );
 	if ( donationDialog.clickedButton() == pDonateButton ) {
 		QDesktopServices::openUrl(QUrl::fromEncoded("https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=sebastian%2emoors%40gmail%2ecom&lc=DE&item_name=Hydrogen%20donation&no_note=0&currency_code=EUR&bn=PP%2dDonationsBF%3abtn_donateCC_LG%2egif%3aNonHostedGuest"));
 	}
@@ -737,7 +738,7 @@ void MainForm::action_file_new()
 		confirmationBox.setStandardButtons( QMessageBox::Yes | QMessageBox::No );
 		confirmationBox.setDefaultButton( QMessageBox::No );
 		
-		int confirmationChoice = confirmationBox.exec();
+		int confirmationChoice = DialogProvider::exec( &confirmationBox );
 		
 		if ( confirmationChoice == QMessageBox::No ) {
 			return;
@@ -820,7 +821,7 @@ bool MainForm::action_file_save_as( const QString& sSuggestedPath )
 		),
 		sDefaultPath
 	);
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return false;
 	}
 
@@ -909,7 +910,7 @@ bool MainForm::action_file_save( bool bTriggerMessage )
 	}
 
 	if ( ! HydrogenApp::pEngine()->getCoreActionController()->saveSong( bKeepMissingSamples ) ) {
-		QMessageBox::warning( this, "Hydrogen", tr( "Could not save song." ) );
+		DialogProvider::warning( this, "Hydrogen", tr( "Could not save song." ) );
 		return false;
 	}
 
@@ -924,7 +925,7 @@ bool MainForm::action_file_save( bool bTriggerMessage )
 
 void MainForm::action_help_about() {
 	AboutDialog *dialog = new AboutDialog( nullptr );
-	dialog->exec();
+	DialogProvider::exec( dialog );
 }
 
 void MainForm::action_report_bug()
@@ -1029,7 +1030,7 @@ void MainForm::openSongWithDialog( const QString& sWindowTitle, const QString& s
 	fd.setWindowTitle( sWindowTitle );
 
 	QString sFileName;
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		if ( ! bIsDemo ) {
 			HydrogenApp::pPreferences()->setLastOpenSongDirectory( fd.directory().absolutePath() );
 		}
@@ -1188,7 +1189,7 @@ void MainForm::action_pattern_open()
 
 	fd.setWindowTitle( pCommonStrings->getActionInsertPattern() );
 
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		pPref->setLastOpenPatternDirectory( fd.directory().absolutePath() );
 
 		for ( const auto& ssPath : fd.selectedFiles() ) {
@@ -1196,7 +1197,7 @@ void MainForm::action_pattern_open()
 				ssPath, false, pHydrogen->getSoundLibraryDatabase()
 			);
 			if ( pNewPattern == nullptr ) {
-				QMessageBox::critical(
+				DialogProvider::critical(
 					this, "Hydrogen",
 					HydrogenApp::get_instance()
 						->getCommonStrings()
@@ -1233,7 +1234,7 @@ void MainForm::action_pattern_properties( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1256,7 +1257,7 @@ void MainForm::action_pattern_properties( int nPatternRow )
 	PatternPropertiesDialog dialog(
 		this, pPattern, nPatternRow,
 			PatternPropertiesDialog::Action::ModifyViaUndo);
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::action_pattern_duplicate( int nPatternRow )
@@ -1270,7 +1271,7 @@ void MainForm::action_pattern_duplicate( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1295,7 +1296,7 @@ void MainForm::action_pattern_duplicate( int nPatternRow )
 			PatternPropertiesDialog::Action::Duplicate
 		)
 	);
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -1346,7 +1347,7 @@ void MainForm::action_pattern_save( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1378,7 +1379,7 @@ void MainForm::action_pattern_save( int nPatternRow )
 	}
 
 	if ( !pPattern->save( pPattern->getPath(), pSong->getDrumkit() ) ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1\n\n%2" )
 				.arg( pCommonStrings->getErrorPatternSaved() )
@@ -1409,7 +1410,7 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1475,7 +1476,7 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 			PatternPropertiesDialog::Action::SaveAs
 		)
 	);
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -1494,7 +1495,7 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 			SoundLibraryInfo::Type::Pattern );
 	}
 	else {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen", pCommonStrings->getErrorPatternSaved()
 		);
 	}
@@ -1503,13 +1504,13 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 void MainForm::action_drumkit_open()
 {
 	DrumkitOpenDialog dialog( this );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 
 void MainForm::action_drumkit_new()
 {
-	switch( QMessageBox::information(
+	switch( DialogProvider::information(
 				this, "Hydrogen",
 				tr( "Replace the drumkit of the current song with an empty one?" ),
 				QMessageBox::Cancel | QMessageBox::Ok, QMessageBox::Cancel ) ) {
@@ -1806,7 +1807,7 @@ void MainForm::action_drumkit_export() {
 	QTemporaryDir tmpDir;
     if ( ! tmpDir.isValid() ) {
 		ERRORLOG( "Unable to create tmp folder" );
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getExportDrumkitFailure() );
 		return;
     }
@@ -1826,7 +1827,7 @@ void MainForm::action_drumkit_export() {
 		QApplication::restoreOverrideCursor();
 		ERRORLOG( QString( "Unable to save kit to tmp folder [%1]" )
 				  .arg( sTmpDrumkitPath ) );
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getExportDrumkitFailure() );
 		return;
 	}
@@ -1863,7 +1864,7 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 	fd.setAcceptMode( QFileDialog::AcceptSave );
 	fd.setDefaultSuffix( Filesystem::sDrumkitSuffix );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -1873,14 +1874,14 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 
 	if ( ! Filesystem::dirWritable(
 			 fileInfo.absoluteDir().absolutePath(), false ) ) {
-		QMessageBox::warning( nullptr, "Hydrogen",
+		DialogProvider::warning( nullptr, "Hydrogen",
 							  pCommonStrings->getFileDialogMissingWritePermissions(),
 							  QMessageBox::Ok );
 		return;
 	}
 
 	if ( Filesystem::fileExists( sFilePath, true ) ) {
-		if ( QMessageBox::warning(
+		if ( DialogProvider::warning(
 				 nullptr, "Hydrogen",
 				 tr( "The file [%1] does already exist and will be overwritten.")
 				 .arg( sFilePath ),
@@ -1899,7 +1900,7 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 		// Check whether encoding might be the problem in here.
 		auto pCodec = QTextCodec::codecForLocale();
 		if ( ! pCodec->canEncode( sFilePath ) ) {
-			QMessageBox::critical(
+			DialogProvider::critical(
 				nullptr, "Hydrogen", QString( "%1\n\n%2\n\n%3: [%4]" )
 				.arg( pCommonStrings->getExportDrumkitFailure() )
 				.arg( sFilePath )
@@ -1907,11 +1908,11 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 				.arg( QString( pCodec->name() ) ) );
 		}
 		else {
-			QMessageBox::critical( nullptr, "Hydrogen",
+			DialogProvider::critical( nullptr, "Hydrogen",
 								   pCommonStrings->getExportDrumkitFailure() );
 		}
 #else
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getExportDrumkitFailure() );
 #endif
 
@@ -1919,7 +1920,7 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 	}
 
 	QApplication::restoreOverrideCursor();
-	QMessageBox::information( nullptr, "Hydrogen",
+	DialogProvider::information( nullptr, "Hydrogen",
 							  tr("Drumkit exported to") + "\n" +
 							  sFilePath );
 }
@@ -1931,7 +1932,7 @@ bool MainForm::checkDrumkitPathEncoding( const QString& sPath,
 	// Check whether encoding might be the problem in here.
 	auto pCodec = QTextCodec::codecForLocale();
 	if ( ! pCodec->canEncode( sPath ) ) {
-		QMessageBox::critical(
+		DialogProvider::critical(
 			nullptr, "Hydrogen", QString( "%1\n\n%2\n\n%3: [%4]" )
 			.arg( sContext ).arg( sPath )
 			.arg( HydrogenApp::get_instance()->getCommonStrings()
@@ -1962,7 +1963,7 @@ void MainForm::action_drumkit_import( bool bLoad ) {
 	fd.setWindowTitle( tr( "Import drumkit" ) );
 
 	QString sFileName = "";
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		sFileName = fd.selectedFiles().first();
 	} else {
 		// Closed
@@ -1995,7 +1996,7 @@ void MainForm::loadDrumkit( const QString& sFileName, bool bLoad ) {
 				 sFileName, pCommonStrings->getImportDrumkitFailure() ) ) {
 			// In case it was not an encoding error, we have to
 			// create and error window ourselves.
-			QMessageBox::critical(
+			DialogProvider::critical(
 				nullptr, "Hydrogen", QString( "%1\n\n%2" )
 				.arg( pCommonStrings->getImportDrumkitFailure() )
 				.arg( sFileName ) );
@@ -2039,13 +2040,13 @@ void MainForm::loadDrumkit( const QString& sFileName, bool bLoad ) {
 
 	QApplication::restoreOverrideCursor();
 	if ( ! bEncodingIssues ) {
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 								  QString( "%1 [%2]" )
 								  .arg( pCommonStrings->getImportDrumkitSuccess() )
 								  .arg( sImportedDir ) );
 	}
 	else {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1 [%2]%3" ).arg( pCommonStrings->getImportDrumkitSuccess() )
 			.arg( sImportedDir )
@@ -2056,13 +2057,13 @@ void MainForm::loadDrumkit( const QString& sFileName, bool bLoad ) {
 void MainForm::action_drumkit_onlineImport()
 {
 	OnlineImportDialog dialog( this, H2Core::OnlineArtifact::Type::Drumkit );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::action_pattern_onlineImport()
 {
 	OnlineImportDialog dialog( this, H2Core::OnlineArtifact::Type::Pattern );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::action_drumkit_save()
@@ -2095,7 +2096,7 @@ void MainForm::action_drumkit_save()
 	}
 
 	if ( ! pDrumkit->save() ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1\n\n%2" )
 			.arg( pCommonStrings->getErrorDrumkitSaved() )
@@ -2147,7 +2148,7 @@ void MainForm::action_drumkit_save_as()
 		),
 		sPath
 	);
-	if ( dialog.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) == QDialog::Accepted ) {
 		// We have to change the is modified state on the original pattern and
 		// not the copy we did in order to not leak any information in case
 		// saving did fail.
@@ -2174,7 +2175,7 @@ void MainForm::action_drumkit_save_to_session()
 		),
 		pSong->getDrumkit()->getPath()
 	);
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 ///
@@ -2200,7 +2201,7 @@ void MainForm::action_file_export()
 	}
 
 	ExportSongDialog *dialog = new ExportSongDialog(this);
-	dialog->exec();
+	DialogProvider::exec( dialog );
 	delete dialog;
 }
 
@@ -2234,7 +2235,7 @@ void MainForm::action_file_export_project() {
 	dialog.setDirectory( sDir );
 	dialog.selectFile( sDefaultName );
 
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -2250,13 +2251,13 @@ void MainForm::action_file_export_project() {
 	QApplication::restoreOverrideCursor();
 
 	if ( bOk ) {
-		QMessageBox::information(
+		DialogProvider::information(
 			this, "Hydrogen",
 			QString( "%1 [%2]" ).arg( tr( "Project exported to" ) )
 				.arg( sPath ) );
 	}
 	else {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			pCommonStrings->getExportProjectFailure() );
 	}
@@ -2386,7 +2387,7 @@ bool MainForm::songSaveSanityChecks( bool* pKeepMissingSamples )
 		auto pRejectButton = missingSampleBox.addButton(
 			pCommonStrings->getButtonCancel(), QMessageBox::RejectRole
 		);
-		missingSampleBox.exec();
+		DialogProvider::exec( &missingSampleBox );
 
 		if ( missingSampleBox.clickedButton() == pDiscardButton ) {
 			*pKeepMissingSamples = false;
@@ -2487,7 +2488,7 @@ void MainForm::checkNecessaryDirectories()
 		!HydrogenApp::pHydrogen()->isUnderPluginHost() &&
 		!Filesystem::dirWritable(sTempDir))
 	{
-		QMessageBox::warning( this, "Hydrogen", tr("Could not write to temporary directory %1.").arg(sTempDir) );
+		DialogProvider::warning( this, "Hydrogen", tr("Could not write to temporary directory %1.").arg(sTempDir) );
 	}
 }
 
@@ -2508,7 +2509,7 @@ void MainForm::onFixMissingSamples()
 {
 	INFOLOG( "Fixing MIDI setup" );
 	DrumkitOpenDialog dialog( this );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 
 	m_pMissingSamplesInfoBar->hide();
 }
@@ -2572,7 +2573,7 @@ void MainForm::action_file_export_midi()
 	}
 
 	ExportMidiDialog *dialog = new ExportMidiDialog(this);
-	dialog->exec();
+	DialogProvider::exec( dialog );
 	delete dialog;
 }
 
@@ -2592,7 +2593,7 @@ void MainForm::action_file_export_lilypond()
 		HydrogenApp::pEngine()->sequencerStop();
 	}
 
-	QMessageBox::information(
+	DialogProvider::information(
 		this,
 		"Hydrogen",
 		tr( "\nThe LilyPond export is an experimental feature.\n"
@@ -2614,7 +2615,7 @@ void MainForm::action_file_export_lilypond()
 	fd.setAcceptMode( QFileDialog::AcceptSave );
 
 	QString sFileName;
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		pPref->setLastExportLilypondDirectory( fd.directory().absolutePath() );
 		sFileName = fd.selectedFiles().first();
 	}
@@ -2681,7 +2682,7 @@ void MainForm::errorEvent( int nErrorCode )
 	default:
 		msg = QString( tr( "Unknown error %1" ) ).arg( nErrorCode );
 	}
-	QMessageBox::information( this, "Hydrogen", msg );
+	DialogProvider::information( this, "Hydrogen", msg );
 }
 
 void MainForm::action_file_songProperties()
@@ -2694,7 +2695,7 @@ void MainForm::action_file_songProperties()
 	SongPropertiesDialog dialog(
 		this, pSong, SongPropertiesDialog::Action::ModifyViaUndo
 	);
-	if ( dialog.exec() ) {
+	if ( DialogProvider::exec( &dialog ) ) {
 		// Ensure the update name is taken into account in the window
 		// title.
 		HydrogenApp::get_instance()->updateWindowTitle();
@@ -2727,7 +2728,7 @@ void MainForm::showDevelWarning()
 			const auto pMuteButton = develMessageBox.addButton(
 				pCommonStrings->getMutableDialog(), QMessageBox::AcceptRole );
 
-			develMessageBox.exec();
+			DialogProvider::exec( &develMessageBox );
 			if ( develMessageBox.clickedButton() == pMuteButton ) {
 				//don't show warning again
 				pPreferences->setShowDevelWarning( false );
@@ -2759,7 +2760,7 @@ void MainForm::onAutoSaveTimer()
 		// A failed save must not pass silently (ADR 0023 - bounded retry,
 		// never block).
 		if ( ! pPref->save( false ) ) {
-			QMessageBox::warning(
+			DialogProvider::warning(
 				this, "Hydrogen",
 				HydrogenApp::get_instance()->getCommonStrings()
 					->getPreferencesSaveFailure() );
@@ -2776,7 +2777,7 @@ void MainForm::onAutoSaveTimer()
 		// In case the song was loaded from a .h2project bundle, the user must
 		// save it to a .h2song file first.
 		if ( pSong->getBackedByProject() ) {
-			switch ( QMessageBox::information(
+			switch ( DialogProvider::information(
 				this, "Hydrogen",
 				tr( "The song was loaded from a .h2project bundle. Please "
 					"either save it to allow for autosaving or disable "
@@ -2966,7 +2967,7 @@ void MainForm::action_drumkit_properties()
 		DrumkitPropertiesDialog::Action::ModifyViaUndo,
 		pSong->getDrumkit()->getPath()
 	);
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::selectedPatternChangedEvent() {
@@ -3203,7 +3204,7 @@ bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
 
 			auto pInputCaptureDialog =
 				new InputCaptureDialog( this, sTitle, sLabel, inputType, fMin, fMax );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
+			if ( DialogProvider::exec( pInputCaptureDialog ) == QDialog::Rejected ) {
 				return true;
 			}
 			args.sArg1 = pInputCaptureDialog->text();
@@ -3272,7 +3273,7 @@ bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
 			// Capture arguments
 			auto pInputCaptureDialog = new InputCaptureDialog(
 				this, sTitle, sLabel1, inputType1, fMin1, fMax1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
+			if ( DialogProvider::exec( pInputCaptureDialog ) == QDialog::Rejected ) {
 				return true;
 			}
 			args.sArg1 = pInputCaptureDialog->text();
@@ -3280,7 +3281,7 @@ bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
 
 			pInputCaptureDialog = new InputCaptureDialog(
 				this, sTitle, sLabel2, inputType2, fMin2, fMax2 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
+			if ( DialogProvider::exec( pInputCaptureDialog ) == QDialog::Rejected ) {
 				return true;
 			}
 			args.sArg2 = pInputCaptureDialog->text();
@@ -3301,7 +3302,7 @@ bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
 			// Capture new parameter value
 			auto pInputCaptureDialog = new InputCaptureDialog(
 				this, sTitle, sLabel, InputCaptureDialog::Type::IntMidi );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
+			if ( DialogProvider::exec( pInputCaptureDialog ) == QDialog::Rejected ) {
 				return true;
 			}
 			args.sArg1 = pInputCaptureDialog->text();
@@ -3312,7 +3313,7 @@ bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
 				this, sTitle, pCommonStrings->getInputCaptureInstrument(),
 				InputCaptureDialog::Type::Int, 0,
 				static_cast<float>(pSong->getDrumkit()->getInstruments()->size()) - 1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
+			if ( DialogProvider::exec( pInputCaptureDialog ) == QDialog::Rejected ) {
 				return true;
 			}
 			args.sArg2 = pInputCaptureDialog->text();
@@ -3331,7 +3332,7 @@ bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
 				this, sTitle, pCommonStrings->getInputCaptureComponent(),
 				InputCaptureDialog::Type::Int, 0,
 				static_cast<float>( pInstrument->getComponents()->size()) - 1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
+			if ( DialogProvider::exec( pInputCaptureDialog ) == QDialog::Rejected ) {
 				return true;
 			}
 			args.sArg3 = pInputCaptureDialog->text();
@@ -3349,7 +3350,7 @@ bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
 				this, sTitle, pCommonStrings->getInputCaptureLayer(),
 				InputCaptureDialog::Type::Int, 0,
 				static_cast<float>( pComponent->getLayers().size()) - 1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
+			if ( DialogProvider::exec( pInputCaptureDialog ) == QDialog::Rejected ) {
 				return true;
 			}
 			args.sArg4 = pInputCaptureDialog->text();

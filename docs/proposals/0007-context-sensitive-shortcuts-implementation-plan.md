@@ -154,10 +154,11 @@ Implements adoption steps 1–3 of [ADR
 1. Split the GUI into the `hydrogen-gui-objects` `OBJECT` library. The existing
    GUI CTests (`--quit-after-startup`, `--exercise-editor-paths`,
    `--verify-plugin-transport-gating`) pass unchanged.
-2. `GuiSession`, the `gui_tests` binary with its `-t <Suite>` filter, the
-   per-test reset fixture and the helpers (`waitForEvents`, `press`,
-   `bindShortcut`, `undoAll` / `redoAll`). One smoke suite, registered with
-   CTest and run by the `Justfile` test recipes and AppVeyor.
+2. `GuiSession`, the `gui_tests` binary with its suite filter, the
+   per-test reset fixture and the helpers (`waitForEvents`, `waitUntil`,
+   `press`, `bindShortcut`). One smoke suite, registered with CTest and run
+   by the `Justfile` test recipes and AppVeyor. `undoAll` / `redoAll` follow
+   in Phase T, together with the first tests that need them.
 3. `DialogProvider` (`QtDialogProvider`, `ScriptedDialogProvider`) for the
    dialogs reached by existing shortcuts, plus the grep check with its
    allow-list.

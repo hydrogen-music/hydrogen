@@ -224,12 +224,14 @@ for:
       # GUI startup smoke test: launch the full GUI headless (Qt offscreen) and
       # require a clean startup + teardown (catches construction/teardown
       # crashes). The test is registered via CTest in src/gui/CMakeLists.txt.
-      echo "GUI startup smoke test + plugin conformance suite"
+      # `^Gui` also selects the in-process GUI test suites (ADR 0041,
+      # src/gui/tests/CMakeLists.txt).
+      echo "GUI tests + plugin conformance suite"
       # vst3-validate (the full Steinberg validator) is registered only when the
       # VST3 bundle was built (artifact builds); on other builds the -R simply
       # finds no such test. It builds the SDK validator on demand and validates
       # the bundle (not uploaded on Linux — clean-compile + conformance only).
-      ctest --output-on-failure -R "GuiStartup|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke" || exit 1
+      ctest --output-on-failure -R "^Gui|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke" || exit 1
 
       echo "Validating desktop file."
       desktop-file-validate ../linux/org.hydrogenmusic.Hydrogen.desktop || exit 1
@@ -596,13 +598,14 @@ for:
 
       # GUI startup smoke test: launch the full GUI headless (Qt offscreen) and
       # require a clean startup + teardown. Registered via CTest in
-      # src/gui/CMakeLists.txt.
+      # src/gui/CMakeLists.txt. `^Gui` also selects the in-process GUI test
+      # suites (ADR 0041, src/gui/tests/CMakeLists.txt).
       if [ "$res" == "0" ]; then
-          echo "GUI startup smoke test + plugin conformance suite"
+          echo "GUI tests + plugin conformance suite"
           # vst3-validate (full Steinberg validator) is registered only when the
           # VST3 bundle was built (artifact builds); it builds the SDK validator
           # on demand and validates the bundle that ships in the .dmg.
-          ctest --output-on-failure -R "GuiStartup|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke"
+          ctest --output-on-failure -R "^Gui|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke"
           res=$?
       fi
 

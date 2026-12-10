@@ -521,7 +521,9 @@ class PatternEditorPanel : public QWidget,
 
 	// ruler
 	QScrollArea* m_pRulerScrollView;
-	PatternEditorRuler* m_pPatternEditorRuler;
+	/** Created after the constructor already called updatePatternInfo(),
+	 * which only resizes the ruler once it exists. */
+	PatternEditorRuler* m_pPatternEditorRuler = nullptr;
 
 	// instr list
 	QScrollArea* m_pSidebarScrollView;

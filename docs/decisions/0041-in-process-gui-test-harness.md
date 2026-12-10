@@ -192,38 +192,62 @@ Things to move or keep:
 The startup sequence in `main.cpp` moves into
 `src/gui/src/GuiSession.{h,cpp}`:
 
-* `GuiSession::Options`: data path, preferences location, audio driver
-  override, splash on or off, process mode.
-* `GuiSession::start()` builds `Preferences`, the engine, `HydrogenApp` and
-  `MainForm`, in the same order as today. `GuiSession::stop()` and the
-  destructor tear them down in reverse order.
+* `GuiSession::setUpApplication()` applies the Preferences to the
+  `QApplication` (font, style, palette, icon) and injects the default
+  shortcuts.
+* `GuiSession::Options`: song and playlist to open, IPC endpoint (empty for
+  standalone), drumkit to load, OSC port, process name for NSM, and two hooks:
+  `onMainFormShown` (splash screen, pending file open events) and
+  `onGuiReady` (shot lists).
+* `GuiSession::start()` builds the engine (standalone or IPC mirror),
+  `HydrogenApp` and `MainForm`, in the same order as before. It reports a
+  failed IPC connection as `StartResult::IpcConnectionFailed`.
+  `GuiSession::stop()` and the destructor delete `MainForm`, which deletes
+  `HydrogenApp` and the engine.
+* Bootstrapping the logger, the filesystem and the Preferences, creating the
+  `QApplication`, translations and the splash screen stay with the caller.
+  `main()` and the tests need different setups there (command line vs.
+  transient data folders).
 * `main()` parses the command line, fills `Options`, runs the session and
   calls `StartupTestModes`.
 * The test binary creates one `GuiSession` per process with the Fake audio
-  driver, the `offscreen` platform and a throwaway `HOME`.
+  driver, the `offscreen` platform, OSC off, and transient user data and
+  config.
 
 The existing CTest entries (`GuiStartup`, `SplashStartup`, `Editor*`) check
 that this refactor changes nothing.
 
 ### 3. `DialogProvider`: injectable modal dialogs
 
-A small interface in `src/gui/src/DialogProvider.h` replaces direct calls to
-`QMessageBox` and `QFileDialog` statics:
+A small interface in `src/gui/src/DialogProvider.h` replaces direct calls of
+blocking Qt dialogs. Its static functions mirror the two forms used in the
+GUI, so migrating a call site is a rename:
 
-* `QMessageBox::StandardButton question( … )`, `warning( … )`,
-  `information( … )`, `critical( … )`
-* `QString openFileName( … )`, `saveFileName( … )`, `existingDirectory( … )`
-* Custom dialogs run through a helper (for example
-  `int exec( QDialog* )`).
+* `DialogProvider::question( … )`, `warning( … )`, `information( … )`,
+  `critical( … )`, with the signatures of the `QMessageBox` functions
+* `DialogProvider::exec( QDialog* )` for every dialog instance, including
+  `QMessageBox` and `QFileDialog` objects
 
-`HydrogenApp` owns the current provider:
+Static file dialog getters (`QFileDialog::getOpenFileName` etc.) are added
+when a migrated call site needs them. The call sites reachable through
+shortcuts all use dialog instances.
+
+The current provider is process-wide (`DialogProvider::setProvider()`), not
+owned by `HydrogenApp`, because some dialogs are shown before `HydrogenApp`
+exists, for example song loading errors while `MainForm` is constructed:
 
 * **Production** (`QtDialogProvider`) forwards to Qt, so behaviour is
   unchanged.
 * **Tests** (`ScriptedDialogProvider`) return answers queued per test, such as
-  `expectQuestion( QMessageBox::Yes )` or `expectSaveFileName( path )`. **Any
-  dialog the test did not expect fails the test.** Leftover expectations at the
-  end of a test also fail it.
+  `expectMessageBox( QMessageBox::Question, QMessageBox::Yes )` or
+  `expectDialog<T>( handler )`, where the handler configures the dialog (for
+  example selects a file) and returns its result. **Any dialog the test did
+  not expect fails the test.** Leftover expectations at the end of a test also
+  fail it. Failures are recorded and checked after each key press and at the
+  end of the test, since exceptions must not cross Qt's event handling.
+* A watchdog in `ScriptedDialogProvider` closes any modal dialog that bypassed
+  the provider and fails the test. A call site not migrated yet then fails the
+  test instead of blocking the run.
 
 This is adopted step by step. The first step covers the dialogs that the
 proposal 0007 shortcuts can reach. The rest of the ~178 call sites follow later
@@ -236,19 +260,15 @@ allow-list that only shrinks.
   one file pair per suite.
 * `main()` creates the `QApplication`, the `GuiSession` and `TestHelper`, then
   runs the registered suites.
-* A suite filter on the command line (`gui_tests -t <Suite>`) lets CTest run
-  one suite per process:
-
-  ```cmake
-  foreach(_suite GuiShortcutsMainMenu GuiShortcutsPatternEditor …)
-  	add_test(NAME ${_suite} COMMAND gui_tests -t ${_suite} -P ${CMAKE_SOURCE_DIR}/data)
-  	set_tests_properties(${_suite} PROPERTIES
-  		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/${_suite}-home"
-  		TIMEOUT 300)
-  endforeach()
-  ```
-
-  A crash or failed assert then only takes down its own suite.
+* The suite or test to run is passed as positional argument
+  (`gui_tests GuiSmokeTest`), like for the core test binary. CTest runs one
+  suite per process (`src/gui/tests/CMakeLists.txt`), so a crash or failed
+  assert only takes down its own suite.
+* Each suite gets its own `HOME` and, on Unix, its own `TMPDIR`. Every GUI
+  process removes Hydrogen's tmp dir when it quits, which would otherwise pull
+  it from under GUI processes of parallel CTest entries. On Windows targets
+  `TMPDIR` is not set, since the temp dir comes from `TEMP`/`TMP` there and
+  both configure Wine itself in the MXE builds.
 * The tests use CppUnit together with the Qt Test library; see
   [Test framework](#test-framework). Every test starts with
   `___INFOLOG( "" );` and ends with `___INFOLOG( "passed" );`.
@@ -262,26 +282,36 @@ every widget that cached the old instance, which is slow and a test target of
 its own. Before each test case, the fixture therefore returns everything to a
 known state:
 
-* loads a fixed test song from `src/tests/data`, which resets the drumkit,
-  patterns and selection
+* restores the shortcuts as configured at startup
+* stops the transport
+* loads a fresh copy of a fixed test song from `src/tests/data`, which resets
+  the drumkit, patterns and selection. The copy lives in the transient user
+  data folder, so tests may save it and the song is writable (a song without
+  a writable path is opened read-only, which shows a modal popup)
 * clears the undo stack
 * resets the editor cursors and the selected pattern and instrument
 * checks that `ScriptedDialogProvider` has no leftover expectations
 * drains the event loop and the `EventQueue` (see helpers below)
 
-Preferences that a test changes are restored by the fixture. Tests must not
-depend on the order they run in.
+Of the Preferences, the fixture restores only the shortcuts so far. A general
+snapshot of the Preferences is added once a test needs it; until then a test
+changing other Preferences restores them itself. Tests must not depend on the
+order they run in.
 
 ### 6. Helpers (`GuiTestHelper`)
 
-* `waitForEvents()`: processes Qt events and the Hydrogen `EventQueue` until
-  both are idle, using `QTest::qWaitFor` with a timeout that fails the test.
-* `press( QKeySequence )`: sends the key sequence to the focused widget through
-  `QTest::keyClick`, so `MainForm::eventFilter` and `ShortcutHandler` handle it
-  just as they would a real key press.
+* `waitForEvents()`: processes pending Qt events and deferred deletions and
+  drains the Hydrogen `EventQueue` (which the GUI otherwise reads on a timer),
+  in a few passes so chains of Qt and core events settle.
+* `press( QKeySequence )`: sends the key sequence to the main window through
+  `QTest::keySequence`. Like a real key press, it tries Qt's shortcut map
+  first, so `QAction` shortcuts, `MainForm::eventFilter` and
+  `ShortcutHandler` all see it. Checks for unexpected dialogs afterwards.
 * `bindShortcut( Shortcuts::Action, QKeySequence )`: assigns a key in the
-  session's `Shortcuts`. The new actions are unbound by default (proposal
-  0007).
+  session's `Shortcuts` and removes other actions from it. The new actions are
+  unbound by default (proposal 0007).
+* `waitUntil( predicate, sWhat, nTimeoutMs )`: for effects completed on other
+  threads. Fails the test on timeout.
 * Accessors for what tests check most often: current song, pattern,
   instrument, component, layer, the notes in a row, the size and top entry of
   the undo stack.

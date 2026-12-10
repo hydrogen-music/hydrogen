@@ -276,6 +276,7 @@ class HydrogenApp : public QObject,
 	/** Ensure #m_sLastUndoContext is set to an empty string and all
 	 * additional undo macros are ended. */
 	void endUndoContext();
+	QUndoStack* getUndoStack() const { return m_pUndoStack; }
 
 	void showStatusBarMessage(
 		const QString& sMessage,

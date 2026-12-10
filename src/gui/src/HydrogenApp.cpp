@@ -21,6 +21,7 @@
  */
 
 #include "HydrogenApp.h"
+#include "DialogProvider.h"
 
 
 #include <core/Basics/Drumkit.h>
@@ -387,7 +388,7 @@ void HydrogenApp::connectToIpcEngine( const QString& sEndpoint ) {
 	if ( m_pEditorSession == nullptr ) {
 		ERRORLOG( QString( "Unable to connect to headless engine endpoint [%1]" )
 				  .arg( sEndpoint ) );
-		QMessageBox::warning(
+		DialogProvider::warning(
 			m_pMainForm, "Hydrogen",
 			m_pCommonStrings->getIpcConnectionFailed() + "\n[" + sEndpoint + "]"
 		);
@@ -712,7 +713,7 @@ void HydrogenApp::onIpcConnectionLost() {
 	}
 
 	ERRORLOG( "IPC connection to headless engine was lost." );
-	QMessageBox::warning(
+	DialogProvider::warning(
 		m_pMainForm, "Hydrogen",
 		m_pCommonStrings->getIpcConnectionLost()
 	);
@@ -1018,7 +1019,7 @@ QString HydrogenApp::findAutoSaveFile( const Filesystem::Artifact& type,
 	msgBox.setDefaultButton( QMessageBox::No );
 	msgBox.setWindowTitle( "Hydrogen" );
 	msgBox.setIcon( QMessageBox::Question );
-	int nRet = msgBox.exec();
+	int nRet = DialogProvider::exec( &msgBox );
 
 	if ( nRet == QMessageBox::Ok ) {
 		return sRecoverFileName;
@@ -1098,7 +1099,7 @@ bool HydrogenApp::openFile( const Filesystem::Artifact& type, const QString& sFi
 		msgBox.setText( QString( "%1\n[%2]" ).arg( sText ).arg( sPath ) );
 		msgBox.setWindowTitle( "Hydrogen" );
 		msgBox.setIcon( QMessageBox::Warning );
-		msgBox.exec();
+		DialogProvider::exec( &msgBox );
 		return false;
 	}
 
@@ -1112,7 +1113,7 @@ bool HydrogenApp::openSong( std::shared_ptr<Song> pSong ) {
 		msgBox.setText( CommonStrings::getDialogSongLoadError() );
 		msgBox.setWindowTitle( "Hydrogen" );
 		msgBox.setIcon( QMessageBox::Warning );
-		msgBox.exec();
+		DialogProvider::exec( &msgBox );
 		return false;
 	}
 
@@ -1170,7 +1171,7 @@ bool HydrogenApp::handleUnsavedChanges( const H2Core::Filesystem::Artifact& type
 		msgBox.setDefaultButton( QMessageBox::Save );
 		msgBox.setWindowTitle( "Hydrogen" );
 		msgBox.setIcon( QMessageBox::Question );
-		return msgBox.exec();
+		return DialogProvider::exec( &msgBox );
 	};
 
 	if ( bIsModified ) {
@@ -1268,7 +1269,7 @@ void HydrogenApp::showPreferencesDialog() {
 	m_pMainToolBar->setPreferencesVisibilityState( true );
 
 	PreferencesDialog preferencesDialog(m_pMainForm);
-	preferencesDialog.exec();
+	DialogProvider::exec( &preferencesDialog );
 }
 
 void HydrogenApp::showStatusBarMessage( const QString& sMessage, const QString& sCaller )
@@ -1399,7 +1400,7 @@ void HydrogenApp::showSampleEditor(
 	}
 
 	m_pSampleEditor = new SampleEditor( nullptr, pLayer, pComponent, pInstrument );
-	m_pSampleEditor->exec();
+	DialogProvider::exec( m_pSampleEditor );
 
     delete m_pSampleEditor;
     m_pSampleEditor = nullptr;
@@ -2221,7 +2222,7 @@ void HydrogenApp::updateSongEvent( int nValue ) {
 		// — show the popup once, not on every edit.
 		if ( ! m_bReadOnlySongPopupShown ) {
 			m_bReadOnlySongPopupShown = true;
-			QMessageBox::information(
+			DialogProvider::information(
 				m_pMainForm, "Hydrogen", QString( "%1\n%2" )
 				.arg( tr("Song is read-only." ) )
 				.arg( m_pCommonStrings->getReadOnlyAdvice() ) );
@@ -2262,7 +2263,7 @@ void HydrogenApp::playlistChangedEvent( int nValue ) {
 		}
 	}
 	else if ( nValue == 2 ) {
-		QMessageBox::information(
+		DialogProvider::information(
 			m_pMainForm, "Hydrogen", QString( "%1\n%2" )
 			.arg( tr("Playlist is read-only." ) )
 			.arg( m_pCommonStrings->getReadOnlyAdvice() ) );
@@ -2345,7 +2346,7 @@ bool HydrogenApp::checkDrumkitLicense( std::shared_ptr<H2Core::Drumkit> pDrumkit
 			licenseWarning.addButton( pCommonStrings->getButtonCancel(),
 									  QMessageBox::RejectRole );
 
-		licenseWarning.exec();
+		DialogProvider::exec( &licenseWarning );
 
 		if ( licenseWarning.clickedButton() == pMuteButton ) {
 			pPref->m_bShowExportDrumkitLicenseWarning = false;
@@ -2370,7 +2371,7 @@ bool HydrogenApp::checkDrumkitLicense( std::shared_ptr<H2Core::Drumkit> pDrumkit
 			copyleftWarning.addButton( pCommonStrings->getButtonCancel(),
 									  QMessageBox::RejectRole );
 
-		copyleftWarning.exec();
+		DialogProvider::exec( &copyleftWarning );
 
 		if ( copyleftWarning.clickedButton() == pMuteButton ) {
 			pPref->m_bShowExportDrumkitCopyleftWarning = false;
@@ -2395,7 +2396,7 @@ bool HydrogenApp::checkDrumkitLicense( std::shared_ptr<H2Core::Drumkit> pDrumkit
 			attributionWarning.addButton( pCommonStrings->getButtonCancel(),
 									  QMessageBox::RejectRole );
 
-		attributionWarning.exec();
+		DialogProvider::exec( &attributionWarning );
 
 		if ( attributionWarning.clickedButton() == pMuteButton ) {
 			pPref->m_bShowExportDrumkitAttributionWarning = false;
