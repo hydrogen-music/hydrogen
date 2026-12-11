@@ -567,8 +567,13 @@ void AudioFileBrowser::stopPlayback()
 	m_pWaveDisplay->setRenderPlayhead( false );
 	m_pWaveDisplay->setPlayheadPosition( 0 );
 
-	HydrogenApp::pEngine()->getCoreActionController()->
-		releasePlayingNotes( m_pPreviewInstrument->getUuid() );
+	// Only set once a sample was selected. The destructor calls this method
+	// as well, e.g. when the dialog is closed without selecting anything.
+	if ( m_pPreviewInstrument != nullptr ) {
+		HydrogenApp::pEngine()->getCoreActionController()->releasePlayingNotes(
+			m_pPreviewInstrument->getUuid()
+		);
+	}
 
 	updateIcons();
 }
