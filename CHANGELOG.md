@@ -327,6 +327,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Crash when sending MIDI control change messages via the ALSA MIDI driver
+  while no ALSA sequencer is available.
 - Concurrently running Hydrogen instances no longer overwrite each other's
   preferences: saving the shared configuration now merges only the fields an
   instance actually changed, under a cross-process lock.

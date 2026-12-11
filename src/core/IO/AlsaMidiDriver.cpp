@@ -501,6 +501,11 @@ void AlsaMidiDriver::sendNoteOnMessage( const MidiMessage& msg )
 }
 
 void AlsaMidiDriver::sendControlChangeMessage( const MidiMessage& msg ) {
+	if ( seq_handle == nullptr ) {
+		ERRORLOG( "seq_handle = NULL " );
+		return;
+	}
+
 	snd_seq_event_t ev;
 	snd_seq_ev_clear(&ev);
 	
