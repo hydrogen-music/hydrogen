@@ -80,6 +80,9 @@ std::shared_ptr<Shortcuts> Shortcuts::loadFrom( const XMLNode& node, bool bSilen
 				"keySequence", "", false, false, bSilent );
 			const auto keySequence =
 				KeySequence::fromPortableText( sKeySequence );
+			const int nAction = shortcutNode.read_int(
+				"action", 0, false, false, bSilent );
+			const auto action = static_cast<Action>( nAction );
 
 			if ( keySequence.isEmpty() ) {
 				if ( ! bSilent ) {
@@ -87,11 +90,19 @@ std::shared_ptr<Shortcuts> Shortcuts::loadFrom( const XMLNode& node, bool bSilen
 								   .arg( sKeySequence ) );
 				}
 			}
+			// Configurations of older versions may still contain actions
+			// which were removed since.
+			else if ( pShortcuts->m_actionInfoMap.find( action ) ==
+					  pShortcuts->m_actionInfoMap.end() ) {
+				if ( ! bSilent ) {
+					WARNINGLOG( QString( "Skipping unknown action [%1] of "
+										 "shortcut [%2]" )
+									.arg( nAction )
+									.arg( sKeySequence ) );
+				}
+			}
 			else {
-				pShortcuts->insertShortcut(
-					keySequence,
-					static_cast<Action>(shortcutNode.read_int( "action", 0,
-															   false, false, bSilent )) );
+				pShortcuts->insertShortcut( keySequence, action );
 				bShortcutsFound = true;
 			}
 			shortcutNode = shortcutNode.nextSiblingElement( "shortcut" );
