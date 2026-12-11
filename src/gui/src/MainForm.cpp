@@ -1136,7 +1136,7 @@ void MainForm::action_debug_logLevel_debug()
 
 void MainForm::action_debug_openLogfile()
 {
-	QDesktopServices::openUrl( Filesystem::logFilePath() );
+	QDesktopServices::openUrl( QUrl::fromLocalFile( Filesystem::logFilePath() ) );
 }
 
 
