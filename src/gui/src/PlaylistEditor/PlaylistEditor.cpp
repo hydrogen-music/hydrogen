@@ -819,7 +819,8 @@ void PlaylistEditor::editScript()
 	QString sCommand = pPref->getDefaultEditor() + " " +
 		pEntry->getScriptPath() + " &";
 
-	if( !QFile( pEntry->getSongPath() ).exists() ){
+	if ( pEntry->getScriptPath().isEmpty() ||
+		 !QFile( pEntry->getScriptPath() ).exists() ) {
 		DialogProvider::information( this, "Hydrogen", tr( "No Script selected!" ));
 		return;
 	}
