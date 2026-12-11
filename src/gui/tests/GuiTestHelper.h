@@ -26,15 +26,22 @@
 #include <functional>
 #include <memory>
 
+#include <QApplication>
 #include <QKeySequence>
+#include <QMessageBox>
 #include <QString>
+#include <QStringList>
+#include <QWidget>
 
 #include <core/Preferences/Shortcuts.h>
+
+#include "ScriptedDialogProvider.h"
 
 class GuiSession;
 class HydrogenApp;
 class MainForm;
 class ScriptedDialogProvider;
+class UrlCatcher;
 
 QT_BEGIN_NAMESPACE
 class QUndoStack;
@@ -62,6 +69,7 @@ class GuiTestHelper {
 	createInstance( GuiSession* pSession, const QString& sTestSongPath );
 	static GuiTestHelper* get_instance();
 	static void destroyInstance();
+	~GuiTestHelper();
 
 	MainForm* getMainForm() const;
 	HydrogenApp* getHydrogenApp() const;
@@ -107,17 +115,73 @@ class GuiTestHelper {
 	);
 
 	/** Binds @a keySequence to @a action and to nothing else. Bindings are
-	 * reset before each test. */
+	 * reset before each test.
+	 *
+	 * The change is announced the way the Preferences dialog does, so menu
+	 * entries showing the key are updated as well. */
 	void bindShortcut(
 		H2Core::Shortcuts::Action action,
 		const QKeySequence& keySequence
 	);
 
-	/** Sends @a keySequence to the main window the way a user would type
-	 * it, so it passes the same event filters and shortcut handling as a
-	 * real key press, and calls waitForEvents() afterwards. Fails if an
+	/** Sends @a keySequence to @a pTarget (the main window by default) the
+	 * way a user would type it, so it passes the same event filters and
+	 * shortcut handling as a real key press, and calls waitForEvents()
+	 * afterwards. The window of @a pTarget is activated first, since
+	 * shortcuts of menu entries only fire in the active window. Fails if an
 	 * unexpected dialog was shown meanwhile. */
-	void press( const QKeySequence& keySequence );
+	void press( const QKeySequence& keySequence, QWidget* pTarget = nullptr );
+
+	/** Key used by trigger(). No default shortcut uses it. */
+	static QKeySequence getTriggerKey();
+	/** Binds @a action to #getTriggerKey() and presses it in @a pTarget. */
+	void trigger( H2Core::Shortcuts::Action action, QWidget* pTarget = nullptr );
+
+	/** Expects one input dialog per entry of @a inputs, in order, as shown
+	 * for shortcuts taking arguments. Each entry is typed into its dialog
+	 * and confirmed with Enter, so the dialog's own input validation
+	 * decides whether it is accepted. */
+	void expectInputs( const QStringList& inputs );
+	/** Expects a file dialog and accepts it with @a sPath selected. */
+	void expectFile( const QString& sPath );
+	/** Expects a dialog of type @a T and rejects it. */
+	template <typename T>
+	void expectCanceled();
+	/** Expects a message box with custom buttons and clicks the one of
+	 * @a role. Fails if there is none. */
+	void expectButton( QMessageBox::ButtonRole role );
+
+	/** Independent copy of the current song, for comparing a state before
+	 * and after an action. */
+	std::shared_ptr<H2Core::Song> snapshotSong() const;
+
+	/** Undoes all steps on the undo stack and returns their number. */
+	int undoAll();
+	/** Redoes all undone steps and returns their number. */
+	int redoAll();
+	/** Checks that the undo stack holds @a nSteps steps, that undoing them
+	 * restores @a pBefore and that redoing them restores @a pAfter, as
+	 * compared by assertSavedSongEqual(). */
+	void checkUndoRedo(
+		int nSteps,
+		std::shared_ptr<H2Core::Song> pBefore,
+		std::shared_ptr<H2Core::Song> pAfter
+	);
+	/** Fails unless both songs would be saved to the same file. Unlike
+	 * RoundTripAssertions, this ignores runtime identifiers, which undo and
+	 * redo do not keep. */
+	static void assertSavedSongEqual(
+		std::shared_ptr<H2Core::Song> pActual,
+		std::shared_ptr<H2Core::Song> pExpected,
+		const QString& sWhat
+	);
+
+	/** Catches URLs the GUI opens. Installed for the whole test run. */
+	UrlCatcher* getUrls() const;
+
+	/** Returns the only top-level widget of type @a T, or nullptr. */
+	template <typename T>
+	T* findTopLevel() const;
 
    private:
 	GuiTestHelper( GuiSession* pSession, const QString& sTestSongPath );
@@ -126,8 +190,43 @@ class GuiTestHelper {
 
 	GuiSession* m_pSession;
 	QString m_sTestSongPath;
+	/** Lets the GUI pick up changed shortcuts. */
+	void applyShortcutChanges();
+	/** Hides all windows a test may have shown. */
+	void hideWindows();
+
 	/** Shortcuts as configured right after startup. */
 	std::shared_ptr<H2Core::Shortcuts> m_pInitialShortcuts;
+	unsigned m_nInitialLogLevel;
+	bool m_bInitialUseMetronome;
+	bool m_bInitialShowAutomationArea;
+	bool m_bInitialShowPlaybackTrack;
+	QString m_sInitialDefaultEditor;
+	std::unique_ptr<UrlCatcher> m_pUrlCatcher;
 };
+
+template <typename T>
+void GuiTestHelper::expectCanceled()
+{
+	getDialogs()->expectDialog<T>( []( T* pDialog ) {
+		pDialog->reject();
+		return static_cast<int>( QDialog::Rejected );
+	} );
+}
+
+template <typename T>
+T* GuiTestHelper::findTopLevel() const
+{
+	T* pFound = nullptr;
+	for ( auto* pWidget : QApplication::topLevelWidgets() ) {
+		if ( auto* pTyped = qobject_cast<T*>( pWidget ) ) {
+			if ( pFound != nullptr ) {
+				return nullptr;
+			}
+			pFound = pTyped;
+		}
+	}
+	return pFound;
+}
 
 #endif	// H2C_GUI_TEST_HELPER_H

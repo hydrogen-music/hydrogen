@@ -25,11 +25,71 @@
 #include <memory>
 #include <vector>
 
+#include <QStringList>
+
 #include <core/Helpers/Xml.h>
 #include <core/Preferences/KeySequence.h>
 #include <core/Preferences/Shortcuts.h>
 
 using namespace H2Core;
+
+namespace {
+/** Shortcuts knowing all actions. Only loading fills in the infos. */
+std::shared_ptr<Shortcuts> createShortcuts()
+{
+	XMLDoc doc;
+	auto pShortcuts = Shortcuts::loadFrom( doc.set_root( "hydrogen" ), true );
+	CPPUNIT_ASSERT( pShortcuts != nullptr );
+	CPPUNIT_ASSERT( !pShortcuts->getActionInfoMap().empty() );
+	return pShortcuts;
+}
+
+std::shared_ptr<Shortcuts> createDefaults()
+{
+	auto pShortcuts = createShortcuts();
+	pShortcuts->createDefaultShortcuts(
+		KeySequence::fromPortableText( "Ctrl+Z" ),
+		KeySequence::fromPortableText( "Ctrl+Shift+Z" )
+	);
+	return pShortcuts;
+}
+
+std::shared_ptr<Shortcuts> roundTrip( std::shared_ptr<Shortcuts> pShortcuts )
+{
+	XMLDoc doc;
+	XMLNode root = doc.set_root( "hydrogen" );
+	pShortcuts->saveTo( root );
+	auto pReloaded = Shortcuts::loadFrom( root, true );
+	CPPUNIT_ASSERT( pReloaded != nullptr );
+	return pReloaded;
+}
+
+void assertSameBindings(
+	std::shared_ptr<Shortcuts> pExpected,
+	std::shared_ptr<Shortcuts> pActual
+)
+{
+	for ( const auto& [action, info] : pExpected->getActionInfoMap() ) {
+		const auto expected = pExpected->getKeySequences( action );
+		const auto actual = pActual->getKeySequences( action );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			QString( "Number of bindings of action [%1]" )
+				.arg( static_cast<int>( action ) )
+				.toStdString(),
+			expected.size(), actual.size()
+		);
+		for ( size_t ii = 0; ii < expected.size(); ++ii ) {
+			CPPUNIT_ASSERT_MESSAGE(
+				QString( "Binding [%1] of action [%2]" )
+					.arg( expected[ii].toPortableText() )
+					.arg( static_cast<int>( action ) )
+					.toStdString(),
+				expected[ii] == actual[ii]
+			);
+		}
+	}
+}
+}  // namespace
 
 static bool containsAction( const std::vector<Shortcuts::Action>& actions,
 							Shortcuts::Action action ) {
@@ -113,6 +173,38 @@ void ShortcutsTest::testLoadFromSkipsMalformedRows() {
 
 	// At least one usable shortcut was found: no defaults needed.
 	CPPUNIT_ASSERT( ! pShortcuts->requiresDefaults() );
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testLoadFromSkipsUnknownActions() {
+	___INFOLOG( "" );
+
+	XMLDoc doc;
+	XMLNode root = doc.set_root( "hydrogen" );
+	XMLNode shortcutsNode = root.createNode( "shortcuts" );
+
+	XMLNode validNode = shortcutsNode.createNode( "shortcut" );
+	validNode.write_string( "keySequence", "Ctrl+Alt+D" );
+	validNode.write_int(
+		"action", static_cast<int>( Shortcuts::Action::PlaylistRemoveSong ) );
+
+	// Removed actions (SaveDrumkitToSession, InputInstrument,
+	// InputDrumkit) are still stored in older configurations. The latter
+	// shared Ctrl+Alt+D with PlaylistRemoveSong.
+	for ( const int nRemoved : { 520, 534, 535, 4711 } ) {
+		XMLNode node = shortcutsNode.createNode( "shortcut" );
+		node.write_string( "keySequence", "Ctrl+Alt+D" );
+		node.write_int( "action", nRemoved );
+	}
+
+	const auto pShortcuts = Shortcuts::loadFrom( root, true /*bSilent*/ );
+	CPPUNIT_ASSERT( pShortcuts != nullptr );
+
+	const auto actions =
+		pShortcuts->getActions( KeySequence::fromPortableText( "Ctrl+Alt+D" ) );
+	CPPUNIT_ASSERT_EQUAL( 1, static_cast<int>( actions.size() ) );
+	CPPUNIT_ASSERT( actions.front() == Shortcuts::Action::PlaylistRemoveSong );
 
 	___INFOLOG( "passed" );
 }
@@ -206,6 +298,80 @@ void ShortcutsTest::testSaveToLoadFromRoundTrip() {
 	// Usable shortcuts were found: the reloaded instance must not ask
 	// for defaults again.
 	CPPUNIT_ASSERT( ! pReloaded->requiresDefaults() );
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testEveryActionRoundTrips() {
+	___INFOLOG( "" );
+
+	auto pShortcuts = createShortcuts();
+	// A distinct sequence per action, so a lost or mixed up row is noticed.
+	int nIndex = 0;
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
+		const auto sSequence = QString( "Ctrl+Alt+%1, Ctrl+%2" )
+								   .arg( QChar( 'A' + nIndex / 26 ) )
+								   .arg( QChar( 'A' + nIndex % 26 ) );
+		pShortcuts->insertShortcut(
+			KeySequence::fromPortableText( sSequence ), action
+		);
+		++nIndex;
+	}
+	CPPUNIT_ASSERT( nIndex < 26 * 26 );
+
+	const auto pReloaded = roundTrip( pShortcuts );
+	assertSameBindings( pShortcuts, pReloaded );
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
+		CPPUNIT_ASSERT_EQUAL(
+			1, static_cast<int>( pReloaded->getKeySequences( action ).size() )
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testDefaultsRoundTrip() {
+	___INFOLOG( "" );
+
+	const auto pDefaults = createDefaults();
+	const auto pReloaded = roundTrip( pDefaults );
+	assertSameBindings( pDefaults, pReloaded );
+	CPPUNIT_ASSERT( !pReloaded->requiresDefaults() );
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testDefaultBindingsAreUnique() {
+	___INFOLOG( "" );
+
+	const auto pDefaults = createDefaults();
+	QStringList duplicates;
+	std::vector<KeySequence> checked;
+	for ( const auto& [action, info] : pDefaults->getActionInfoMap() ) {
+		for ( const auto& sequence : pDefaults->getKeySequences( action ) ) {
+			if ( std::find( checked.begin(), checked.end(), sequence ) !=
+				 checked.end() ) {
+				continue;
+			}
+			checked.push_back( sequence );
+			const auto actions = pDefaults->getActions( sequence );
+			if ( actions.size() > 1 ) {
+				QStringList names;
+				for ( const auto& aaction : actions ) {
+					names << QString::number( static_cast<int>( aaction ) );
+				}
+				duplicates << QString( "[%1]: %2" )
+								  .arg( sequence.toPortableText() )
+								  .arg( names.join( ", " ) );
+			}
+		}
+	}
+	CPPUNIT_ASSERT_MESSAGE(
+		QString( "Sequences bound to several actions: %1" )
+			.arg( duplicates.join( "; " ) )
+			.toStdString(),
+		duplicates.isEmpty()
+	);
 
 	___INFOLOG( "passed" );
 }

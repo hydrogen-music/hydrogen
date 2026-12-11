@@ -39,6 +39,7 @@
 #include "GuiTestHelper.h"
 #include "HydrogenApp.h"
 #include "ScriptedDialogProvider.h"
+#include "registeredTests.h"
 #include "utils/AppveyorRestClient.h"
 #include "utils/AppveyorTestListener.h"
 
@@ -157,6 +158,9 @@ int main( int argc, char** argv )
 	// Suites run in parallel and would compete for the same port, which
 	// shows a modal message.
 	pPref->setOscServerEnabled( false );
+	// The online import dialog fetches the indices of all repositories when
+	// shown. Tests must not depend on the network.
+	pPref->setOnlineRepos( {} );
 
 	DialogProvider::setProvider( std::make_unique<ScriptedDialogProvider>() );
 	// The provider owns a timer, which has to go before the QApplication,

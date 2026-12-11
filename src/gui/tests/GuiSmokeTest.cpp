@@ -36,8 +36,6 @@
 
 #include <QUndoStack>
 
-CPPUNIT_TEST_SUITE_REGISTRATION( GuiSmokeTest );
-
 using namespace H2Core;
 
 namespace {

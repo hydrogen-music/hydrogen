@@ -1074,6 +1074,55 @@ void MidiActionTest::testMasterVolumeRelativeAction()
 	___INFOLOG( "done" );
 }
 
+void MidiActionTest::testMasterVolumeRelativeActionStaysInRange()
+{
+	___INFOLOG( "" );
+
+	auto pHydrogen = pTestHydrogen();
+	auto pMidiEventMap = pTestPreferences()->getMidiEventMap();
+	pMidiEventMap->reset();
+
+	// The value of the message decides: 1 increases the volume, all others
+	// decrease it.
+	const auto parameter = Midi::parameterFromInt( 1 );
+	auto pAction = std::make_shared<MidiAction>(
+		MidiAction::Type::MasterVolumeRelative
+	);
+	pAction->setValue( 1 );
+	pMidiEventMap->registerEvent(
+		MidiEvent::Type::CC, parameter, pAction, Event::Trigger::Suppress,
+		pTestHydrogen()
+	);
+
+	auto pSong = pHydrogen->getSong();
+	CPPUNIT_ASSERT( pSong != nullptr );
+	const float fOldValue = pSong->getVolume();
+
+	// Range of the master fader.
+	const float fMax = 1.5;
+	const std::vector<std::tuple<float, int, float>> cases{
+		{ fMax, 1, fMax },
+		{ fMax - 0.01, 1, fMax },
+		{ 0, 2, 0 },
+		{ 0.01, 2, 0 },
+	};
+	for ( const auto& [fStart, nValue, fExpected] : cases ) {
+		pSong->setVolume( fStart );
+		sendMessage( MidiMessage(
+			MidiMessage::Type::ControlChange, parameter,
+			Midi::parameterFromInt( nValue ), Midi::ChannelDefault
+		) );
+		___INFOLOG( QString( "start: [%1], new value: [%2], ref: [%3]" )
+						.arg( fStart )
+						.arg( pSong->getVolume() )
+						.arg( fExpected ) );
+		CPPUNIT_ASSERT( std::abs( pSong->getVolume() - fExpected ) <= 1e-4 );
+	}
+	pSong->setVolume( fOldValue );
+
+	___INFOLOG( "passed" );
+}
+
 void MidiActionTest::testMuteAction()
 {
 	___INFOLOG( "" );
@@ -2450,6 +2499,60 @@ void MidiActionTest::testStripVolumeRelativeAction()
 	pInstrument->setVolume( fOldValue );
 
 	___INFOLOG( "done" );
+}
+
+void MidiActionTest::testStripVolumeRelativeActionStaysInRange()
+{
+	___INFOLOG( "" );
+
+	auto pHydrogen = pTestHydrogen();
+	auto pMidiEventMap = pTestPreferences()->getMidiEventMap();
+	pMidiEventMap->reset();
+
+	// The value of the message decides: 1 increases the volume, all others
+	// decrease it.
+	const int nInstrumentNumber = 3;
+	const auto parameter = Midi::parameterFromInt( 1 );
+	auto pAction = std::make_shared<MidiAction>(
+		MidiAction::Type::StripVolumeRelative
+	);
+	pAction->setValue( 1 );
+	pAction->setInstrument( nInstrumentNumber );
+	pMidiEventMap->registerEvent(
+		MidiEvent::Type::CC, parameter, pAction, Event::Trigger::Suppress,
+		pTestHydrogen()
+	);
+
+	auto pSong = pHydrogen->getSong();
+	CPPUNIT_ASSERT( pSong != nullptr );
+	auto pInstrument =
+		pSong->getDrumkit()->getInstruments()->get( nInstrumentNumber );
+	CPPUNIT_ASSERT( pInstrument != nullptr );
+	const float fOldValue = pInstrument->getVolume();
+
+	// Range of a mixer strip fader.
+	const float fMax = 1.5;
+	const std::vector<std::tuple<float, int, float>> cases{
+		{ fMax, 1, fMax },
+		{ fMax - 0.01, 1, fMax },
+		{ 0, 2, 0 },
+		{ 0.01, 2, 0 },
+	};
+	for ( const auto& [fStart, nValue, fExpected] : cases ) {
+		pInstrument->setVolume( fStart );
+		sendMessage( MidiMessage(
+			MidiMessage::Type::ControlChange, parameter,
+			Midi::parameterFromInt( nValue ), Midi::ChannelDefault
+		) );
+		___INFOLOG( QString( "start: [%1], new value: [%2], ref: [%3]" )
+						.arg( fStart )
+						.arg( pInstrument->getVolume() )
+						.arg( fExpected ) );
+		CPPUNIT_ASSERT( std::abs( pInstrument->getVolume() - fExpected ) <= 1e-4 );
+	}
+	pInstrument->setVolume( fOldValue );
+
+	___INFOLOG( "passed" );
 }
 
 void MidiActionTest::testTapTempoAction()

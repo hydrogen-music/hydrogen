@@ -82,7 +82,6 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::OpenDrumkit,
 		Shortcuts::Action::EditDrumkitProperties,
 		Shortcuts::Action::SaveDrumkitToSoundLibrary,
-		Shortcuts::Action::SaveDrumkitToSession,
 		Shortcuts::Action::ImportDrumkit,
 		Shortcuts::Action::ImportOnlineDrumkit,
 		Shortcuts::Action::AddComponent,

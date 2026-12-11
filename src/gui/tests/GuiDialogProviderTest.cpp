@@ -30,8 +30,6 @@
 #include <QInputDialog>
 #include <QMessageBox>
 
-CPPUNIT_TEST_SUITE_REGISTRATION( GuiDialogProviderTest );
-
 namespace {
 ScriptedDialogProvider* dialogs()
 {

@@ -5,14 +5,19 @@ file(GLOB gui_tests_SRCS *.cpp *.h)
 set(gui_tests_SRCS ${gui_tests_SRCS}
 	${CMAKE_SOURCE_DIR}/src/tests/utils/AppveyorRestClient.cpp
 	${CMAKE_SOURCE_DIR}/src/tests/utils/AppveyorTestListener.cpp
+	${CMAKE_SOURCE_DIR}/src/tests/assertions/RoundTripAssertions.cpp
 )
 
 add_executable(gui_tests ${gui_tests_SRCS})
 set_property(TARGET gui_tests PROPERTY CXX_STANDARD 17)
+# Headers generated from the GUI's .ui files, included by GUI headers the
+# tests use.
+get_target_property(_gui_binary_dir hydrogen-gui-objects BINARY_DIR)
 target_include_directories(gui_tests PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}
 	${CMAKE_SOURCE_DIR}/src/tests
 	${CPPUNIT_INCLUDE_DIRS}
+	${_gui_binary_dir}/hydrogen-gui-objects_autogen/include
 )
 target_link_libraries(gui_tests PRIVATE
 	hydrogen-gui-objects
@@ -41,6 +46,11 @@ endif()
 set(GUI_TEST_SUITES
 	GuiDialogCallSitesTest
 	GuiDialogProviderTest
+	GuiShortcutsCommandsTest
+	GuiShortcutsCoverageTest
+	GuiShortcutsMainMenuTest
+	GuiShortcutsPlaylistEditorTest
+	GuiShortcutsVirtualKeyboardTest
 	GuiSmokeTest
 )
 foreach(_suite ${GUI_TEST_SUITES})

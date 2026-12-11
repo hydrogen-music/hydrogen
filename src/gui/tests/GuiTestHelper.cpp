@@ -23,24 +23,43 @@
 #include "GuiTestHelper.h"
 
 #include <core/AudioEngine/AudioEngine.h>
+#include <core/Basics/Playlist.h>
 #include <core/Basics/Song.h>
+#include <core/CoreActionController.h>
 #include <core/Helpers/Filesystem.h>
+#include <core/Helpers/Xml.h>
 #include <core/Hydrogen.h>
+#include <core/Logger.h>
 #include <core/Preferences/Preferences.h>
 #include <core/config.h>
 
+#include "AudioEngineInfoForm.h"
+#include "Director.h"
+#include "FilesystemInfoForm.h"
 #include "GuiSession.h"
 #include "HydrogenApp.h"
 #include "MainForm.h"
+#include "Mixer/Mixer.h"
+#include "PlaylistEditor/PlaylistEditor.h"
+#include "Rack/Rack.h"
 #include "ScriptedDialogProvider.h"
 #include "Skin.h"
+#include "SongEditor/SongEditorPanel.h"
+#include "UrlCatcher.h"
+#include "Widgets/InputCaptureDialog.h"
 
+#include <assertions/RoundTripAssertions.h>
+
+#include <QAbstractButton>
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
+#include <QLineEdit>
 #include <QTest>
 #include <QThread>
 #include <QUndoStack>
+#include <QUndoView>
 
 #include <cppunit/extensions/HelperMacros.h>
 
@@ -71,13 +90,22 @@ GuiTestHelper::GuiTestHelper(
 	GuiSession* pSession,
 	const QString& sTestSongPath
 )
-	: m_pSession( pSession ), m_sTestSongPath( sTestSongPath )
+	: m_pSession( pSession ),
+	  m_sTestSongPath( sTestSongPath ),
+	  m_pUrlCatcher( std::make_unique<UrlCatcher>() )
 {
+	const auto pPref = HydrogenApp::pPreferences();
 	// Copied so tests binding keys can not alter the reference.
-	m_pInitialShortcuts = std::make_shared<H2Core::Shortcuts>(
-		HydrogenApp::pPreferences()->getShortcuts()
-	);
+	m_pInitialShortcuts =
+		std::make_shared<H2Core::Shortcuts>( pPref->getShortcuts() );
+	m_nInitialLogLevel = H2Core::Logger::bit_mask();
+	m_bInitialUseMetronome = pPref->m_bUseMetronome;
+	m_bInitialShowAutomationArea = pPref->getShowAutomationArea();
+	m_bInitialShowPlaybackTrack = pPref->getShowPlaybackTrack();
+	m_sInitialDefaultEditor = pPref->getDefaultEditor();
 }
+
+GuiTestHelper::~GuiTestHelper() = default;
 
 MainForm* GuiTestHelper::getMainForm() const
 {
@@ -159,24 +187,60 @@ void GuiTestHelper::resetState()
 	auto pHydrogen = getHydrogen();
 	auto pHydrogenApp = getHydrogenApp();
 
+	auto pPref = HydrogenApp::pPreferences();
+	auto pController = HydrogenApp::pEngine()->getCoreActionController();
+
 	pHydrogenApp->endUndoContext();
 	getDialogs()->reset();
+	m_pUrlCatcher->takeUrls();
 
-	HydrogenApp::pPreferences()->setShortcuts(
+	pPref->setShortcuts(
 		std::make_shared<H2Core::Shortcuts>( m_pInitialShortcuts )
 	);
+	applyShortcutChanges();
 
-	if ( pHydrogen->getAudioEngine()->getState() ==
-		 H2Core::AudioEngine::State::Playing ) {
+	H2Core::Logger::set_bit_mask( m_nInitialLogLevel );
+	pPref->setDefaultEditor( m_sInitialDefaultEditor );
+	if ( pPref->m_bUseMetronome != m_bInitialUseMetronome ) {
+		pController->setMetronomeIsActive( m_bInitialUseMetronome );
+	}
+	if ( pPref->getShowAutomationArea() != m_bInitialShowAutomationArea ) {
+		pHydrogenApp->getSongEditorPanel()->toggleAutomationAreaVisibility();
+	}
+	if ( pPref->getShowPlaybackTrack() != m_bInitialShowPlaybackTrack ) {
+		pHydrogenApp->getSongEditorPanel()->showPlaybackTrack(
+			m_bInitialShowPlaybackTrack
+		);
+	}
+	hideWindows();
+
+	const auto state = pHydrogen->getAudioEngine()->getState();
+	if ( state == H2Core::AudioEngine::State::Playing ||
+		 state == H2Core::AudioEngine::State::CountIn ) {
 		HydrogenApp::pEngine()->sequencerStop();
 		waitUntil(
 			[pHydrogen]() {
-				return pHydrogen->getAudioEngine()->getState() !=
-					   H2Core::AudioEngine::State::Playing;
+				const auto state = pHydrogen->getAudioEngine()->getState();
+				return state != H2Core::AudioEngine::State::Playing &&
+					   state != H2Core::AudioEngine::State::CountIn;
 			},
 			"transport did not stop"
 		);
 	}
+	if ( pHydrogen->getRecordEnabled() ) {
+		pController->activateRecordMode( false );
+	}
+
+	auto pPlaylist = std::make_shared<H2Core::Playlist>();
+	pPlaylist->setPath(
+		H2Core::Filesystem::emptyPath( H2Core::Filesystem::Artifact::Playlist )
+	);
+	pController->setPlaylist( pPlaylist );
+	if ( auto pPlaylistUndo =
+			 pHydrogenApp->getPlaylistEditor()->findChild<QUndoStack*>() ) {
+		pPlaylistUndo->clear();
+	}
+	pHydrogen->setPlaylistIsModified( false );
 
 	// A fresh copy undoes changes a test saved to disk.
 	CPPUNIT_ASSERT( copyTestSong( m_sTestSongPath ) );
@@ -187,6 +251,7 @@ void GuiTestHelper::resetState()
 	);
 	waitForEvents();
 
+	pController->locateToColumn( 0 );
 	pHydrogen->setSelectedPatternNumber( 0 );
 	pHydrogen->setSelectedInstrumentNumber( 0 );
 	waitForEvents();
@@ -251,12 +316,215 @@ void GuiTestHelper::bindShortcut(
 
 	const auto actions = pShortcuts->getActions( coreKeySequence );
 	CPPUNIT_ASSERT( actions.size() == 1 && actions[0] == action );
+
+	applyShortcutChanges();
 }
 
-void GuiTestHelper::press( const QKeySequence& keySequence )
+void GuiTestHelper::applyShortcutChanges()
+{
+	// The Preferences dialog announces changes through a timer, which tests
+	// do not wait for. Propagating directly has the same effect.
+	auto pHydrogenApp = getHydrogenApp();
+	pHydrogenApp->changePreferences( H2Core::Preferences::Changes::ShortcutTab
+	);
+	CPPUNIT_ASSERT( QMetaObject::invokeMethod(
+		pHydrogenApp, "propagatePreferences", Qt::DirectConnection
+	) );
+	waitForEvents();
+}
+
+void GuiTestHelper::press( const QKeySequence& keySequence, QWidget* pTarget )
 {
 	CPPUNIT_ASSERT( !keySequence.isEmpty() );
-	QTest::keySequence( getMainForm(), keySequence );
+	if ( pTarget == nullptr ) {
+		pTarget = getMainForm();
+	}
+	auto pWindow = pTarget->window();
+	CPPUNIT_ASSERT_MESSAGE(
+		"key press target is not visible", pWindow->isVisible()
+	);
+	pWindow->activateWindow();
+	CPPUNIT_ASSERT_MESSAGE(
+		"window of key press target could not be activated",
+		QTest::qWaitForWindowActive( pWindow )
+	);
+
+	QTest::keySequence( pTarget, keySequence );
 	waitForEvents();
 	checkDialogs( false );
+}
+
+QKeySequence GuiTestHelper::getTriggerKey()
+{
+	return QKeySequence( "Ctrl+Alt+Shift+F12" );
+}
+
+void GuiTestHelper::trigger(
+	H2Core::Shortcuts::Action action,
+	QWidget* pTarget
+)
+{
+	bindShortcut( action, getTriggerKey() );
+	press( getTriggerKey(), pTarget );
+}
+
+void GuiTestHelper::expectInputs( const QStringList& inputs )
+{
+	for ( const auto& sInput : inputs ) {
+		getDialogs()->expectDialog<InputCaptureDialog>(
+			[sInput]( InputCaptureDialog* pDialog ) {
+				auto pLineEdit = pDialog->findChild<QLineEdit*>();
+				if ( pLineEdit == nullptr ) {
+					return static_cast<int>( QDialog::Rejected );
+				}
+				QTest::keyClicks( pLineEdit, sInput );
+				// Sent to the dialog, which validates the input on Enter.
+				QTest::keyClick( pDialog, Qt::Key_Return );
+				return pDialog->result();
+			}
+		);
+	}
+}
+
+void GuiTestHelper::expectFile( const QString& sPath )
+{
+	getDialogs()->expectDialog<QFileDialog>( [sPath]( QFileDialog* pDialog ) {
+		pDialog->selectFile( sPath );
+		// Public through QDialog. Dispatches to the overrides validating the
+		// selection.
+		static_cast<QDialog*>( pDialog )->accept();
+		return pDialog->result();
+	} );
+}
+
+void GuiTestHelper::expectButton( QMessageBox::ButtonRole role )
+{
+	getDialogs()->expectDialog<QMessageBox>( [role]( QMessageBox* pBox ) {
+		for ( auto* pButton : pBox->buttons() ) {
+			if ( pBox->buttonRole( pButton ) == role ) {
+				pButton->click();
+				return pBox->result();
+			}
+		}
+		CPPUNIT_FAIL( "No button of the expected role" );
+		return static_cast<int>( QDialog::Rejected );
+	} );
+}
+
+std::shared_ptr<H2Core::Song> GuiTestHelper::snapshotSong() const
+{
+	auto pSong = getSong();
+	CPPUNIT_ASSERT( pSong != nullptr );
+	auto pCopy = H2Core::Song::fromXmlBuffer(
+		pSong->toXmlBuffer(), H2Core::Xml::Flag::KeepMissingSamples |
+		H2Core::Xml::Flag::Ipc, true, getHydrogen()
+	);
+	CPPUNIT_ASSERT( pCopy != nullptr );
+	return pCopy;
+}
+
+int GuiTestHelper::undoAll()
+{
+	getHydrogenApp()->endUndoContext();
+	auto pStack = getUndoStack();
+	int nSteps = 0;
+	while ( pStack->canUndo() ) {
+		pStack->undo();
+		waitForEvents();
+		++nSteps;
+	}
+	return nSteps;
+}
+
+int GuiTestHelper::redoAll()
+{
+	auto pStack = getUndoStack();
+	int nSteps = 0;
+	while ( pStack->canRedo() ) {
+		pStack->redo();
+		waitForEvents();
+		++nSteps;
+	}
+	return nSteps;
+}
+
+void GuiTestHelper::checkUndoRedo(
+	int nSteps,
+	std::shared_ptr<H2Core::Song> pBefore,
+	std::shared_ptr<H2Core::Song> pAfter
+)
+{
+	CPPUNIT_ASSERT_EQUAL( nSteps, getUndoStack()->count() );
+	CPPUNIT_ASSERT_EQUAL( nSteps, undoAll() );
+	assertSavedSongEqual( snapshotSong(), pBefore, "after undo" );
+	CPPUNIT_ASSERT_EQUAL( nSteps, redoAll() );
+	assertSavedSongEqual( snapshotSong(), pAfter, "after redo" );
+}
+
+void GuiTestHelper::assertSavedSongEqual(
+	std::shared_ptr<H2Core::Song> pActual,
+	std::shared_ptr<H2Core::Song> pExpected,
+	const QString& sWhat
+)
+{
+	// Without Xml::Flag::Ipc no runtime identifiers are written. Redo
+	// recreates objects, like notes, with new ones.
+	const auto flags = H2Core::Xml::Flag::KeepMissingSamples;
+	const QStringList actual =
+		QString::fromUtf8( pActual->toXmlBuffer( flags, true ) ).split( '\n' );
+	const QStringList expected =
+		QString::fromUtf8( pExpected->toXmlBuffer( flags, true ) ).split( '\n'
+		);
+	for ( int ii = 0; ii < std::max( actual.size(), expected.size() ); ++ii ) {
+		const QString sActual = ii < actual.size() ? actual[ii] : "<missing>";
+		const QString sExpected =
+			ii < expected.size() ? expected[ii] : "<missing>";
+		if ( sActual != sExpected ) {
+			CPPUNIT_FAIL( QString( "Song differs %1 in line %2: expected [%3], "
+								   "got [%4]" )
+							  .arg( sWhat )
+							  .arg( ii + 1 )
+							  .arg( sExpected.trimmed() )
+							  .arg( sActual.trimmed() )
+							  .toStdString() );
+		}
+	}
+}
+
+UrlCatcher* GuiTestHelper::getUrls() const
+{
+	return m_pUrlCatcher.get();
+}
+
+void GuiTestHelper::hideWindows()
+{
+	auto pHydrogenApp = getHydrogenApp();
+	auto pMainForm = getMainForm();
+
+	if ( pMainForm->isFullScreen() ) {
+		pMainForm->showNormal();
+	}
+	// Toggled through HydrogenApp, which keeps menu and toolbar in sync.
+	if ( pHydrogenApp->getPlaylistEditor()->isVisible() ) {
+		pHydrogenApp->showPlaylistEditor();
+	}
+	if ( pHydrogenApp->getDirector()->isVisible() ) {
+		pHydrogenApp->showDirector();
+	}
+	if ( pHydrogenApp->getMixer()->isVisible() ) {
+		pHydrogenApp->showMixer( false );
+	}
+	if ( pHydrogenApp->getRack()->isVisible() ) {
+		pHydrogenApp->showRack( false );
+	}
+	// Info windows and undo histories have no toggle.
+	for ( auto* pWidget : QApplication::topLevelWidgets() ) {
+		if ( pWidget != pMainForm && pWidget->isVisible() &&
+			 ( qobject_cast<QUndoView*>( pWidget ) != nullptr ||
+			   qobject_cast<AudioEngineInfoForm*>( pWidget ) != nullptr ||
+			   qobject_cast<FilesystemInfoForm*>( pWidget ) != nullptr ) ) {
+			pWidget->hide();
+		}
+	}
+	waitForEvents();
 }

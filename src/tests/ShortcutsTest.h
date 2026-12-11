@@ -36,17 +36,27 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST_SUITE( ShortcutsTest );
 	CPPUNIT_TEST( testCreateDefaultShortcutsUsesInjectedSequences );
 	CPPUNIT_TEST( testLoadFromSkipsMalformedRows );
+	CPPUNIT_TEST( testLoadFromSkipsUnknownActions );
 	CPPUNIT_TEST( testLoadFromGarbageOnlyFallsBackToDefaults );
 	CPPUNIT_TEST( testLoadFromDefersDefaultsWhenNodeMissing );
 	CPPUNIT_TEST( testSaveToLoadFromRoundTrip );
+	CPPUNIT_TEST( testEveryActionRoundTrips );
+	CPPUNIT_TEST( testDefaultsRoundTrip );
+	CPPUNIT_TEST( testDefaultBindingsAreUnique );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
 	void testCreateDefaultShortcutsUsesInjectedSequences();
 	void testLoadFromSkipsMalformedRows();
+	void testLoadFromSkipsUnknownActions();
 	void testLoadFromGarbageOnlyFallsBackToDefaults();
 	void testLoadFromDefersDefaultsWhenNodeMissing();
 	void testSaveToLoadFromRoundTrip();
+	void testEveryActionRoundTrips();
+	void testDefaultsRoundTrip();
+	/** A key sequence triggering several actions by default can not do
+	 * what the user expects for all of them. */
+	void testDefaultBindingsAreUnique();
 };
 
 #endif

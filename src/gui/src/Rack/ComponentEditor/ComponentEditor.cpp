@@ -33,6 +33,7 @@
 #include "../../AudioFileBrowser/AudioFileBrowser.h"
 #include <core/CommonStrings.h>
 #include "../../Compatibility/MouseEvent.h"
+#include "../../DialogProvider.h"
 #include "../../HydrogenApp.h"
 #include "../../UndoActions.h"
 
@@ -262,7 +263,7 @@ void ComponentEditor::addComponent() {
 	// checked the additional options.
 	QStringList selectedFiles;
 
-	if ( pFileBrowser->exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( pFileBrowser ) == QDialog::Accepted ) {
 		selectedFiles = pFileBrowser->getSelectedFiles();
 
 		if ( sPath != pFileBrowser->getSelectedDirectory() ) {

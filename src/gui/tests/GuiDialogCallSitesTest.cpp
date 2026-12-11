@@ -33,8 +33,6 @@
 #include <QStringList>
 #include <QTextStream>
 
-CPPUNIT_TEST_SUITE_REGISTRATION( GuiDialogCallSitesTest );
-
 namespace {
 /** Direct calls of blocking Qt dialogs not migrated to the DialogProvider
  * yet, per file relative to src/gui/src. Only lower these numbers. A file
@@ -55,7 +53,6 @@ const QMap<QString, int> allowList = {
 	{ "PatternEditor/PatternEditorSidebar.cpp", 3 },
 	{ "PatternPropertiesDialog.cpp", 4 },
 	{ "PreferencesDialog/PreferencesDialog.cpp", 11 },
-	{ "Rack/ComponentEditor/ComponentEditor.cpp", 1 },
 	{ "Rack/ComponentEditor/ComponentView.cpp", 2 },
 	{ "Rack/SoundLibrary/SoundLibraryTree.cpp", 14 },
 	{ "SampleEditor/SampleEditor.cpp", 1 },
