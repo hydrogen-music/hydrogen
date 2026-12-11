@@ -504,11 +504,8 @@ void MainForm::createMenuBar()
 	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveDrumkitToSoundLibrary ) ) );
 
 	if ( bUnderSessionManagement ) {
-		auto pActionDrumkitSaveSession = m_pDrumkitMenu->addAction(
-			tr( "Save &To Session" ), this,
-			SLOT( action_drumkit_save_to_session() ) );
-		pActionDrumkitSaveSession->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveDrumkitToSession ) ) );
+		m_pDrumkitMenu->addAction( tr( "Save &To Session" ), this,
+								   SLOT( action_drumkit_save_to_session() ) );
 	}
 
 	m_pDrumkitMenu->addSeparator();				// -----

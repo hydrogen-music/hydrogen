@@ -173,10 +173,6 @@ void Shortcuts::createDefaultShortcuts( const KeySequence& undo,
 	insertShortcut( Qt::AltModifier, Qt::Key_I, Action::ShowRack );
 	insertShortcut( Qt::AltModifier, Qt::Key_A, Action::ShowAutomation );
 	insertShortcut( Qt::AltModifier, Qt::Key_F, Action::ShowFullscreen );
-	insertShortcut( Qt::ControlModifier, Qt::AltModifier, Qt::Key_I,
-					Action::InputInstrument );
-	insertShortcut( Qt::ControlModifier, Qt::AltModifier, Qt::Key_D,
-					Action::InputDrumkit );
 	insertShortcut( Qt::AltModifier, Qt::Key_P, Action::ShowPreferencesDialog );
 	insertShortcut( Qt::ControlModifier, Qt::Key_Question, Action::OpenManual );
 
@@ -546,9 +542,6 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo( Shortcuts::Action::SaveDrumkitToSoundLibrary, Category::MainMenu,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Save current drumkit to Sound Library" ) );
-	insertActionInfo( Shortcuts::Action::SaveDrumkitToSession, Category::MainMenu,
-					  QT_TRANSLATE_NOOP( "Shortcuts",
-										 "Save current drumkit to NSM session folder" ) );
 	insertActionInfo( Shortcuts::Action::ExportDrumkit, Category::MainMenu,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export drumkit to disk" ) );
@@ -591,12 +584,6 @@ void Shortcuts::createActionInfoMap() {
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Toggle fullscreen mode" ) );
 	
-	insertActionInfo( Shortcuts::Action::InputInstrument, Category::MainMenu,
-					  QT_TRANSLATE_NOOP( "Shortcuts",
-										 "Use instrument mode for MIDI input" ) );
-	insertActionInfo( Shortcuts::Action::InputDrumkit, Category::MainMenu,
-					  QT_TRANSLATE_NOOP( "Shortcuts",
-										 "Use drumkit mode for MIDI input" ) );
 	insertActionInfo( Shortcuts::Action::ShowPreferencesDialog, Category::MainMenu,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show preferences dialog" ) );

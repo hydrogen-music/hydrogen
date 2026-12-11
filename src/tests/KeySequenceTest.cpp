@@ -181,7 +181,7 @@ void KeySequenceTest::testCorpusRoundTrip()
 		++nSequences;
 	}
 	// Exact count: editing the corpus must be a conscious change.
-	CPPUNIT_ASSERT( nSequences == 67 );
+	CPPUNIT_ASSERT( nSequences == 65 );
 
 	___INFOLOG( "passed" );
 }

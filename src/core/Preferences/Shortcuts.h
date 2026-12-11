@@ -184,7 +184,6 @@ public:
 		OpenDrumkit				 	= 517,
 		EditDrumkitProperties	 	= 518,
 		SaveDrumkitToSoundLibrary	= 519,
-		SaveDrumkitToSession		= 520,
 		ExportDrumkit			 	= 521,
 		ImportDrumkit			 	= 522,
 		ImportOnlineDrumkit		 	= 523,
@@ -201,8 +200,6 @@ public:
 		ShowPlaybackTrack		 	= 532,
 		ShowFullscreen			 	= 533,
 
-		InputInstrument			= 534,
-		InputDrumkit			 	= 535,
 		ShowPreferencesDialog	 	= 536,
 
 		ShowAudioEngineInfo		= 537,
