@@ -40,6 +40,8 @@
 #include <core/SoundLibrary/SoundLibraryDatabase.h>
 #include "Midi/Midi.h"
 
+#include <algorithm>
+
 namespace H2Core {
 
 MidiActionManager::MidiActionManager( Hydrogen* pHydrogen )
@@ -739,13 +741,15 @@ bool MidiActionManager::masterVolumeRelative( std::shared_ptr<MidiAction> pActio
 	bool ok;
 	int nVolume = pAction->getValue();
 
-	if ( nVolume != 0 ) {
-		if ( nVolume == 1 && pSong->getVolume() < 1.5 ) {
-			pSong->setVolume( pSong->getVolume() + 0.05 );
-		} else if ( pSong->getVolume() >= 0.0 ) {
-			pSong->setVolume( pSong->getVolume() - 0.05 );
-		}
-	} else {
+	// Clamped to the range of the master fader. Without, increasing at the
+	// maximum would decrease the volume and decreasing could go below 0.
+	if ( nVolume == 1 ) {
+		pSong->setVolume( std::min( pSong->getVolume() + 0.05f, 1.5f ) );
+	}
+	else if ( nVolume != 0 ) {
+		pSong->setVolume( std::max( pSong->getVolume() - 0.05f, 0.0f ) );
+	}
+	else {
 		pSong->setVolume( 0 );
 	}
 
@@ -819,13 +823,13 @@ bool MidiActionManager::stripVolumeRelative( std::shared_ptr<MidiAction> pAction
 		return false;
 	}
 
-	if( nVolume != 0 ) {
-		if ( nVolume == 1 && pInstr->getVolume() < 1.5 ) {
-			pInstr->setVolume( pInstr->getVolume() + 0.1 );
-		}
-		else if( pInstr->getVolume() >= 0.0 ){
-			pInstr->setVolume( pInstr->getVolume() - 0.1 );
-		}
+	// Clamped to the range of the strip fader. Without, increasing at the
+	// maximum would decrease the volume and decreasing could go below 0.
+	if ( nVolume == 1 ) {
+		pInstr->setVolume( std::min( pInstr->getVolume() + 0.1f, 1.5f ) );
+	}
+	else if ( nVolume != 0 ) {
+		pInstr->setVolume( std::max( pInstr->getVolume() - 0.1f, 0.0f ) );
 	}
 	else {
 		pInstr->setVolume( 0 );
