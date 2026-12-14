@@ -816,6 +816,13 @@ void Shortcuts::createActionInfoMap() {
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Create script for Playlist" ) );
 #endif
+
+	insertActionInfo(
+		Shortcuts::Action::AlignNotesToGrid,
+		Description::Common{ &CommonStrings::getActionAlignNotesToGrid } );
+	insertActionInfo(
+		Shortcuts::Action::RandomizeNoteVelocity,
+		Description::Common{ &CommonStrings::getActionRandomizeVelocity } );
 }
 
 QString Shortcuts::categoryToQString( const Category& category,

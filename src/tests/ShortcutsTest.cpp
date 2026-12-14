@@ -772,3 +772,33 @@ void ShortcutsTest::testMainMenuGapActions() {
 
 	___INFOLOG( "passed" );
 }
+
+void ShortcutsTest::testPatternEditorActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	// The descriptions are the texts of the undo macros as well.
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::AlignNotesToGrid, strings.getActionAlignNotesToGrid() },
+		{ Action::RandomizeNoteVelocity, strings.getActionRandomizeVelocity() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getActionInfo( action ).category ==
+						 Category::PatternEditor
+		);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, strings ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+
+	___INFOLOG( "passed" );
+}

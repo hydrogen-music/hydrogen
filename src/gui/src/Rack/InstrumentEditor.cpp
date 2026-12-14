@@ -274,7 +274,7 @@ font-size: 21px;" );
 			m_pRandomPitchRotary->getValue() );
 	});
 	m_pPitchRandomLbl = new ClickableLabel(
-		m_pInstrumentProp, QSize( 48, 10 ), pCommonStrings->getPitchRandomLabel() );
+		m_pInstrumentProp, QSize( 48, 10 ), pCommonStrings->getRandom() );
 	m_pPitchRandomLbl->move( 205, 235 );
 
 	// Filter

@@ -259,6 +259,10 @@ public:
 		PlaylistRemoveScript	 	= 609,
 		PlaylistCreateScript	 	= 610,
 
+		// Pattern editor
+		AlignNotesToGrid		 	= 700,
+		RandomizeNoteVelocity	 	= 701,
+
 		/** null element indicating that no action was set*/
 		Null					 	= -1
 	};
@@ -502,6 +506,10 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistAddSong ) ==
 			   Shortcuts::Category::PlaylistEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistCreateScript ) ==
 			   Shortcuts::Category::PlaylistEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::AlignNotesToGrid ) ==
+			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::RandomizeNoteVelocity ) ==
+			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );
 };

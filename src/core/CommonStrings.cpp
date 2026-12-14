@@ -227,9 +227,10 @@ CommonStrings::CommonStrings(){
 	  flexible.*/
 	m_sPitchFineLabel = tr( "Fine" );
 	/*: Text displayed below the rotary to adjust the random part of
-	  the instrument pitch in the Instrument Editor. Designed to hold
-	 six characters but flexible.*/
-	m_sPitchRandomLabel = tr( "Random" );
+	  the instrument pitch in the Instrument Editor, designed to hold six
+	  characters but flexible. Also the sample selection algorithm of the
+	  same name in the Component Editor.*/
+	m_sRandom = tr( "Random" );
 	/*: Text displayed below the rotary to adjust the instrument gain
 	 in the Instrument Editor. Designed to hold four characters but
 	 flexible.*/
@@ -876,6 +877,12 @@ CommonStrings::CommonStrings(){
 	m_sActionSavePatternAs = tr( "Save Pattern as" );
 	/*: Shown in the undo history after removing a pattern. */
 	m_sActionRemovePattern = tr( "Delete pattern from list" );
+	/*: Pattern Editor popup menu entry aligning the selected notes to the
+	 *  current grid. Also shown in the undo history afterwards. */
+	m_sActionAlignNotesToGrid = tr( "Align notes to grid" );
+	/*: Pattern Editor popup menu entry randomizing the velocity of the
+	 *  selected notes. Also shown in the undo history afterwards. */
+	m_sActionRandomizeVelocity = tr( "Randomize velocity" );
 	/*: Shown in the undo history after editing which patterns a virtual
 	 * pattern is composed of. */
 	m_sActionModifyVirtualPatterns = tr( "Modify virtual patterns" );

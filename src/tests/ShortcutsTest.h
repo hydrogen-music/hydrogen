@@ -54,6 +54,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testCategoryLabels );
 	CPPUNIT_TEST( testEditorCategoriesHaveNoDefaults );
 	CPPUNIT_TEST( testMainMenuGapActions );
+	CPPUNIT_TEST( testPatternEditorActions );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -88,6 +89,8 @@ public:
 	void testEditorCategoriesHaveNoDefaults();
 	/** Main menu entries which had no action (proposal 0007, Phase 1). */
 	void testMainMenuGapActions();
+	/** Note grid actions of the pattern editor (proposal 0007, Phase 2). */
+	void testPatternEditorActions();
 };
 
 #endif

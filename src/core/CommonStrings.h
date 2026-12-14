@@ -95,7 +95,7 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getPitchLabel() const { return m_sPitchLabel; }
 	const QString& getPitchCoarseLabel() const { return m_sPitchCoarseLabel; }
 	const QString& getPitchFineLabel() const { return m_sPitchFineLabel; }
-	const QString& getPitchRandomLabel() const { return m_sPitchRandomLabel; }
+	const QString& getRandom() const { return m_sRandom; }
 	const QString& getGainLabel() const { return m_sGainLabel; }
 	const QString& getMuteGroupLabel() const { return m_sMuteGroupLabel; }
 	const QString& getIsStopNoteLabel() const { return m_sIsStopNoteLabel; }
@@ -655,6 +655,14 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sActionRemovePattern;
 	}
+	const QString& getActionAlignNotesToGrid() const
+	{
+		return m_sActionAlignNotesToGrid;
+	}
+	const QString& getActionRandomizeVelocity() const
+	{
+		return m_sActionRandomizeVelocity;
+	}
 	const QString& getActionModifyVirtualPatterns() const
 	{
 		return m_sActionModifyVirtualPatterns;
@@ -923,7 +931,7 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sPitchLabel;
 	QString m_sPitchCoarseLabel;
 	QString m_sPitchFineLabel;
-	QString m_sPitchRandomLabel;
+	QString m_sRandom;
 	QString m_sGainLabel;
 	QString m_sMuteGroupLabel;
 	QString m_sIsStopNoteLabel;
@@ -1151,6 +1159,8 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionSavePatternAs;
 	QString m_sActionDuplicatePattern;
 	QString m_sActionRemovePattern;
+	QString m_sActionAlignNotesToGrid;
+	QString m_sActionRandomizeVelocity;
 	QString m_sActionModifyVirtualPatterns;
 	QString m_sActionCopyPatternCells;
 	QString m_sActionDeletePatternCells;

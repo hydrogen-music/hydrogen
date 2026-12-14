@@ -1622,6 +1622,6 @@ void ComponentView::setupSampleSelectionCombo() {
 	m_pSampleSelectionCombo->addItem( tr( "First in Velocity" ) );
 	/*: Sample selection algorithm available in the instrument editor */
 	m_pSampleSelectionCombo->addItem( tr( "Round Robin" ) );
-	/*: Sample selection algorithm available in the instrument editor */
-	m_pSampleSelectionCombo->addItem( tr( "Random" ) );
+	m_pSampleSelectionCombo->addItem(
+		HydrogenApp::get_instance()->getCommonStrings()->getRandom() );
 }

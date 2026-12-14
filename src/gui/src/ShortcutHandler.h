@@ -68,7 +68,9 @@ class ShortcutHandler : public QObject,
 	enum class Scope {
 		/** Menu bar entry. Qt fires it while its window is active. */
 		Window,
-		/** Entry of a context menu. The key is only shown. */
+		/** Entry of a context menu. While the menu is open, the key
+		 * triggers the entry like a click, acting on what the menu was
+		 * opened on. Elsewhere, handleKeyEvent() dispatches it. */
 		ContextMenu
 	};
 
@@ -129,6 +131,11 @@ class ShortcutHandler : public QObject,
    public slots:
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
 
+   protected:
+	/** Triggers context menu entries passed to bind() by their keys while
+	 * their menu is open. */
+	bool eventFilter( QObject* pWatched, QEvent* pEvent ) override;
+
    private:
 	struct Binding {
 		QPointer<QAction> pAction;
@@ -137,6 +144,7 @@ class ShortcutHandler : public QObject,
 
 	static void applyKeySequence( QAction* pAction,
 								  H2Core::Shortcuts::Action action );
+	static H2Core::KeySequence keySequenceOf( const QKeyEvent* pKeyEvent );
 	/** Drops bindings of deleted actions. */
 	void pruneBindings();
 
@@ -160,6 +168,9 @@ class ShortcutHandler : public QObject,
 	void executeVirtualKeyboard( H2Core::Shortcuts::Action action );
 	void executeMainMenu( H2Core::Shortcuts::Action action );
 	void executePlaylistEditor( H2Core::Shortcuts::Action action );
+	/** Acts on the selection of the visible editor or, if there is none,
+	 * on the note at its keyboard cursor. */
+	void executePatternEditor( H2Core::Shortcuts::Action action );
 
 	/**
 	 * Relocates to current position of the cursor and starts

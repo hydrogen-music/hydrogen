@@ -291,8 +291,8 @@ New strings: none. Two strings are moved into `CommonStrings`.
 
 | Action | Target | Description |
 |---|---|---|
-| `AlignNotesToGrid` | `PatternEditor::alignToGrid()` | moved: "Align notes to grid" (undo macro) |
-| `RandomizeNoteVelocity` | `PatternEditor::randomizeVelocity()` | moved: "Random velocity" (undo macro) |
+| `AlignNotesToGrid` | `PatternEditor::alignToGrid()` | moved: "Align notes to grid" (undo macro, popup) |
+| `RandomizeNoteVelocity` | `PatternEditor::randomizeVelocity()` | moved: "Randomize velocity" (undo macro, popup) |
 
 - The undo macros and the shortcut descriptions both use the moved strings.
 - Target: `PatternEditorPanel::getVisibleEditor()`. Acts on the selection. If
@@ -590,11 +590,14 @@ Settled on 2026-12-08:
      "Instrument Editor", reusing existing labels where possible
 3. **Strings moved into `CommonStrings`** with their text unchanged
    (approved):
-   - "Align notes to grid" and "Random velocity" (`PatternEditor`)
+   - "Align notes to grid" and "Randomize velocity" (`PatternEditor`)
    - "Fill/Clear cells" and "Select cells" (`SongEditorPatternList`)
 
-   The popup labels "A&lign to grid" and "Randomize velocity" stay as they
-   are.
+   Revised on 2026-12-14: the popup entries use these strings as well,
+   replacing their labels "A&lign to grid" and "Randomize velocity". The undo
+   text "Random velocity" became "Randomize velocity". The pitch rotary label
+   "Random" became the generic `CommonStrings::getRandom()`, also used by the
+   sample selection combo of `ComponentView`.
 4. **Composed format** `"<prefix>: <entry>"` (e.g. "Pattern: New") is
    approved.
 

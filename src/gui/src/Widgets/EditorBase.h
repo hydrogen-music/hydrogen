@@ -825,6 +825,34 @@ class Base : public SelectionWidget<Elem>, public QWidget
 			}
 		}
 
+		/** Prepares an action of the popup to be triggered by a shortcut
+		 * instead. It acts on the selection or, if there is none, on the
+		 * elements at the keyboard cursor, which are selected only while
+		 * doing so (see popupSetup()). Whatever a popup was opened on last
+		 * is dropped.
+		 *
+		 * @return `false` in case there is nothing to act on. */
+		bool shortcutSetup() {
+			m_elementsToSelectForPopup.clear();
+			m_elementsHoveredForPopup.clear();
+			// Elements removed since being selected, e.g. by loading
+			// another song, must not hide those at the cursor.
+			this->validateSelection();
+			if ( ! m_selection.isEmpty() ) {
+				return true;
+			}
+
+			const auto elementsAtCursor = getElementsAtPoint(
+				gridPointToPoint( getCursorPosition() ),
+				Editor::InputSource::Keyboard, 0, true );
+			if ( elementsAtCursor.size() == 0 ) {
+				return false;
+			}
+			m_elementsToSelectForPopup = elementsAtCursor;
+			m_elementsHoveredForPopup = elementsAtCursor;
+			return true;
+		}
+
 		void popupTeardown() {
 			if ( m_elementsToSelectForPopup.size() > 0 ) {
 				m_elementsToSelectForPopup.clear();

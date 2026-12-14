@@ -43,6 +43,7 @@
 #include "HydrogenApp.h"
 #include "MainForm.h"
 #include "MainToolBar/MainToolBar.h"
+#include "PatternEditor/PatternEditor.h"
 #include "PatternEditor/PatternEditorPanel.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
@@ -52,6 +53,7 @@
 
 #include <QAction>
 #include <QKeyEvent>
+#include <QMenu>
 
 #include <algorithm>
 #include <memory>
@@ -128,11 +130,22 @@ void ShortcutHandler::bind( QAction* pAction, H2Core::Shortcuts::Action action,
 	}
 
 	if ( scope == Scope::ContextMenu ) {
-		// Qt only fires the action while its popup has focus. Everywhere
-		// else the key reaches handleKeyEvent(), which stays the only place
-		// dispatching the action.
+		// Keeps Qt from firing the action outside of its menu. There, the
+		// key reaches handleKeyEvent(), which acts on the cursor or
+		// selection instead of what the menu was opened on.
 		pAction->setShortcutContext( Qt::WidgetShortcut );
 		pAction->setShortcutVisibleInContextMenu( true );
+
+		// Qt does not fire a widget shortcut of an open menu on all
+		// platforms. eventFilter() does, unless Qt already consumed the key.
+		auto pMenu = qobject_cast<QMenu*>( pAction->parent() );
+		if ( pMenu != nullptr ) {
+			pMenu->installEventFilter( this );
+		}
+		else {
+			ERRORLOG( QString( "Context menu action [%1] not owned by a menu" )
+						  .arg( pAction->text() ) );
+		}
 	}
 	applyKeySequence( pAction, action );
 
@@ -165,6 +178,60 @@ void ShortcutHandler::applyKeySequence( QAction* pAction,
 		toQKeySequence( pShortcuts->getKeySequence( action ) ) );
 }
 
+bool ShortcutHandler::eventFilter( QObject* pWatched, QEvent* pEvent ) {
+	auto pMenu = qobject_cast<QMenu*>( pWatched );
+	if ( pMenu == nullptr || pEvent->type() != QEvent::KeyPress ) {
+		return QObject::eventFilter( pWatched, pEvent );
+	}
+
+	const auto keySequence =
+		keySequenceOf( static_cast<QKeyEvent*>( pEvent ) );
+	if ( keySequence.isEmpty() ) {
+		return false;
+	}
+
+	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
+	const auto menuActions = pMenu->actions();
+	pruneBindings();
+	for ( const auto& binding : m_bindings ) {
+		QAction* pAction = binding.pAction;
+		if ( !menuActions.contains( pAction ) || !pAction->isEnabled() ) {
+			continue;
+		}
+		const auto keySequences = pShortcuts->getKeySequences( binding.action );
+		if ( std::find( keySequences.begin(), keySequences.end(),
+						keySequence ) == keySequences.end() ) {
+			continue;
+		}
+
+		// Same order as a click: the menu closes before the entry fires.
+		pMenu->hide();
+		pAction->trigger();
+		pEvent->accept();
+		return true;
+	}
+
+	return false;
+}
+
+KeySequence ShortcutHandler::keySequenceOf( const QKeyEvent* pKeyEvent ) {
+	int nKey = pKeyEvent->key();
+	const Qt::KeyboardModifiers modifiers = pKeyEvent->modifiers();
+	if ( modifiers & Qt::ShiftModifier ) {
+		nKey += Qt::SHIFT;
+	}
+	if ( modifiers & Qt::ControlModifier ) {
+		nKey += Qt::CTRL;
+	}
+	if ( modifiers & Qt::AltModifier ) {
+		nKey += Qt::ALT;
+	}
+	if ( modifiers & Qt::MetaModifier ) {
+		nKey += Qt::META;
+	}
+	return KeySequence( nKey );
+}
+
 void ShortcutHandler::pruneBindings() {
 	m_bindings.erase(
 		std::remove_if( m_bindings.begin(), m_bindings.end(),
@@ -186,21 +253,7 @@ bool ShortcutHandler::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) 
 		return false;
 	}
 
-	int nKey = pKeyEvent->key();
-	const Qt::KeyboardModifiers modifiers = pKeyEvent->modifiers();
-    if ( modifiers & Qt::ShiftModifier ) {
-        nKey += Qt::SHIFT;
-	}
-    if ( modifiers & Qt::ControlModifier ) {
-        nKey += Qt::CTRL;
-	}
-    if ( modifiers & Qt::AltModifier ) {
-        nKey += Qt::ALT;
-	}
-    if ( modifiers & Qt::MetaModifier ) {
-        nKey += Qt::META;
-	}
-	const auto keySequence = KeySequence( nKey );
+	const auto keySequence = keySequenceOf( pKeyEvent );
 	if ( keySequence.isEmpty() ) {
 		return false;
 	}
@@ -500,6 +553,9 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		break;
 	case Shortcuts::Category::PlaylistEditor:
 		executePlaylistEditor( action );
+		break;
+	case Shortcuts::Category::PatternEditor:
+		executePatternEditor( action );
 		break;
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
@@ -1073,6 +1129,36 @@ void ShortcutHandler::executeMainMenu( H2Core::Shortcuts::Action action ) {
 		break;
 	case Shortcuts::Action::ShowDonate:
 		pMainForm->action_donate();
+		break;
+
+	default:
+		WARNINGLOG( QString( "Action [%1] not properly handled" )
+					.arg( static_cast<int>(action) ) );
+	}
+}
+
+void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action ) {
+	auto pPatternEditorPanel = HydrogenApp::get_instance()->getPatternEditorPanel();
+	if ( pPatternEditorPanel == nullptr ) {
+		ERRORLOG( "no PatternEditorPanel" );
+		return;
+	}
+	auto pEditor = pPatternEditorPanel->getVisibleEditor();
+	if ( pEditor == nullptr ) {
+		ERRORLOG( "no visible pattern editor" );
+		return;
+	}
+
+	switch ( action ) {
+	case Shortcuts::Action::AlignNotesToGrid:
+		if ( pEditor->shortcutSetup() ) {
+			pEditor->alignToGrid();
+		}
+		break;
+	case Shortcuts::Action::RandomizeNoteVelocity:
+		if ( pEditor->shortcutSetup() ) {
+			pEditor->randomizeVelocity();
+		}
 		break;
 
 	default:
