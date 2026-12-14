@@ -588,7 +588,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent)
 	new IndexedTreeItem( 0x20d, pWidgetItem, tr( "Solo Text" ) );
 	new IndexedTreeItem( 0x20e, pWidgetItem, tr( "Waveform" ) );
 	
-	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, tr( "Song Editor" ) );
+	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, pCommonStrings->getSongEditorName() );
 	new IndexedTreeItem( 0x300, pTopLevelItem, tr( "Background" ) );
 	new IndexedTreeItem( 0x301, pTopLevelItem, tr( "Alternate Row" ) );
 	new IndexedTreeItem( 0x302, pTopLevelItem, tr( "Virtual Row" ) );
@@ -603,7 +603,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent)
 	new IndexedTreeItem( 0x30b, pTopLevelItem, tr( "Stacked Mode On Next" ) );
 	new IndexedTreeItem( 0x30c, pTopLevelItem, tr( "Stacked Mode Off Next" ) );
 	
-	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, tr( "Pattern Editor" ) );
+	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, pCommonStrings->getPatternEditorName() );
 	new IndexedTreeItem( 0x400, pTopLevelItem, tr( "Background" ) );
 	new IndexedTreeItem( 0x401, pTopLevelItem, tr( "Alternate Row" ) );
 	new IndexedTreeItem( 0x402, pTopLevelItem, tr( "Selected Row" ) );
@@ -630,7 +630,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent)
 	new IndexedTreeItem( 0x414, pTopLevelItem, tr( "Selected Instrument Line" ) );
 	new IndexedTreeItem( 0x415, pTopLevelItem, tr( "Selected Instrument Line Text" ) );
 
-	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, tr( "Component Editor" ) );
+	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, pCommonStrings->getComponentEditorName() );
 	new IndexedTreeItem( 0x500, pTopLevelItem, tr( "Component Background" ) );
 	new IndexedTreeItem( 0x501, pTopLevelItem, tr( "Component Text" ) );
 	new IndexedTreeItem( 0x502, pTopLevelItem, tr( "Layer Background" ) );
@@ -2804,13 +2804,18 @@ void PreferencesDialog::initializeShortcutsTab() {
 		Shortcuts::Category::MainMenu,
 		Shortcuts::Category::VirtualKeyboard,
 		Shortcuts::Category::PlaylistEditor,
+		Shortcuts::Category::PatternEditor,
+		Shortcuts::Category::SongEditor,
+		Shortcuts::Category::ComponentEditor,
+		Shortcuts::Category::InstrumentEditor,
 		Shortcuts::Category::All };
 
 	IndexedTreeItem* pItem;
 	for ( int ii = 0; ii < m_shortcutCategories.size(); ++ii ) {
 		pItem = new IndexedTreeItem(
 			ii, shortcutCategoryListView,
-			Shortcuts::categoryToQString( m_shortcutCategories[ ii ] ) );
+			Shortcuts::categoryToQString( m_shortcutCategories[ ii ],
+										  *pCommonStrings ) );
 	}
 	if ( pItem != nullptr ) {
 		shortcutCategoryListView->setCurrentItem( pItem );
@@ -2831,6 +2836,7 @@ void PreferencesDialog::initializeShortcutsTab() {
 }
 
 void PreferencesDialog::updateShortcutsTab() {
+	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
 	auto actionInfoMap = m_pShortcuts->getActionInfoMap();
 
 	// For interactions like adjusting filtering this function will
@@ -2870,18 +2876,22 @@ void PreferencesDialog::updateShortcutsTab() {
 
 			const std::vector<KeySequence> keySequences =
 				m_pShortcuts->getKeySequences( aaction );
+			const QString sDescription =
+				m_pShortcuts->describe( aaction, *pCommonStrings );
 			for ( const auto& kkeySequence : keySequences ) {
 				QString sKeySequence = kkeySequence.toPortableText();
 
 				// Filter by line edit
 				if ( ( sDescriptionFilter.isEmpty() ||
-					   aactionInfo.sDescription.contains( sDescriptionFilter,
-														  Qt::CaseInsensitive ) ) &&
+					   sDescription.contains( sDescriptionFilter,
+											  Qt::CaseInsensitive ) ) &&
 					 ( sKeyFilter.isEmpty() ||
 					   sKeySequence.contains( sKeyFilter, Qt::CaseInsensitive ) ) ) {
 
-					QStringList labels = { sKeySequence, aactionInfo.sDescription,
-										   Shortcuts::categoryToQString( aactionInfo.category ) };
+					QStringList labels = {
+						sKeySequence, sDescription,
+						Shortcuts::categoryToQString( aactionInfo.category,
+													  *pCommonStrings ) };
 					auto pItem = new IndexedTreeItem( static_cast<int>(aaction),
 													  shortcutListView, labels );
 

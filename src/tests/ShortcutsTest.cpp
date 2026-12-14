@@ -25,8 +25,14 @@
 #include <memory>
 #include <vector>
 
+#include <QCoreApplication>
+#include <QSet>
 #include <QStringList>
+#include <QTranslator>
 
+#include "utils/ShortcutsSource.h"
+
+#include <core/CommonStrings.h>
 #include <core/Helpers/Xml.h>
 #include <core/Preferences/KeySequence.h>
 #include <core/Preferences/Shortcuts.h>
@@ -34,6 +40,56 @@
 using namespace H2Core;
 
 namespace {
+using Category = Shortcuts::Category;
+using Description = Shortcuts::Description;
+
+/** All categories an action can belong to. */
+const std::vector<Category> actionCategories{
+	Category::CommandNoArgs,   Category::Command1Args,
+	Category::Command2Args,	   Category::CommandManyArgs,
+	Category::VirtualKeyboard, Category::MainMenu,
+	Category::PlaylistEditor,  Category::PatternEditor,
+	Category::SongEditor,	   Category::ComponentEditor,
+	Category::InstrumentEditor
+};
+
+/** Marks every string of the "Shortcuts" context as translated. */
+class ShortcutsTranslator : public QTranslator {
+   public:
+	static QString mark( const QString& sSource )
+	{
+		return QString( "<%1>" ).arg( sSource );
+	}
+
+	QString translate(
+		const char* sContext,
+		const char* sSourceText,
+		const char* /*sDisambiguation*/ = nullptr,
+		int /*n*/ = -1
+	) const override
+	{
+		if ( QString( sContext ) == "Shortcuts" ) {
+			return mark( QString( sSourceText ) );
+		}
+		return QString();
+	}
+
+	bool isEmpty() const override { return false; }
+};
+
+/** Installs a #ShortcutsTranslator for its lifetime. */
+class ScopedTranslator {
+   public:
+	ScopedTranslator()
+	{
+		CPPUNIT_ASSERT( QCoreApplication::installTranslator( &m_translator ) );
+	}
+	~ScopedTranslator() { QCoreApplication::removeTranslator( &m_translator ); }
+
+   private:
+	ShortcutsTranslator m_translator;
+};
+
 /** Shortcuts knowing all actions. Only loading fills in the infos. */
 std::shared_ptr<Shortcuts> createShortcuts()
 {
@@ -372,6 +428,304 @@ void ShortcutsTest::testDefaultBindingsAreUnique() {
 			.toStdString(),
 		duplicates.isEmpty()
 	);
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testActionIdsAreUnique() {
+	___INFOLOG( "" );
+
+	const auto actions = parseShortcutActions();
+	CPPUNIT_ASSERT( !actions.isEmpty() );
+
+	QStringList duplicates;
+	for ( const auto nId : actions.uniqueKeys() ) {
+		const auto names = actions.values( nId );
+		if ( names.size() > 1 ) {
+			duplicates << QString( "[%1]: %2" ).arg( nId ).arg( names.join( ", " ) );
+		}
+	}
+	CPPUNIT_ASSERT_MESSAGE(
+		QString( "Actions sharing an ID: %1" )
+			.arg( duplicates.join( "; " ) )
+			.toStdString(),
+		duplicates.isEmpty()
+	);
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testEveryActionHasInfo() {
+	___INFOLOG( "" );
+
+	const auto actions = parseShortcutActions();
+	CPPUNIT_ASSERT( !actions.isEmpty() );
+
+	// Not offered on Windows.
+	const QStringList windowsExcluded{
+		"PlaylistAddScript", "PlaylistEditScript", "PlaylistRemoveScript",
+		"PlaylistCreateScript"
+	};
+
+	const auto pShortcuts = createShortcuts();
+	const auto& infoMap = pShortcuts->getActionInfoMap();
+	int nOffered = 0;
+	for ( auto it = actions.cbegin(); it != actions.cend(); ++it ) {
+#ifdef WIN32
+		if ( windowsExcluded.contains( it.value() ) ) {
+			continue;
+		}
+#endif
+		++nOffered;
+		CPPUNIT_ASSERT_MESSAGE(
+			QString( "No info for action [%1]" ).arg( it.value() ).toStdString(),
+			infoMap.find( static_cast<Shortcuts::Action>( it.key() ) ) !=
+				infoMap.end()
+		);
+	}
+	// No info for a block marker.
+	CPPUNIT_ASSERT_EQUAL( nOffered, static_cast<int>( infoMap.size() ) );
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testCategoriesFollowActionBlocks() {
+	___INFOLOG( "" );
+
+	const auto pShortcuts = createShortcuts();
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.category != Category::None );
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, info.category == Shortcuts::categoryOf( action )
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, info.category == pShortcuts->getActionInfo( action ).category
+		);
+	}
+
+	// Each category owns exactly one block.
+	for ( int ii = 0; ii < static_cast<int>( actionCategories.size() ); ++ii ) {
+		CPPUNIT_ASSERT(
+			Shortcuts::categoryOf( static_cast<Shortcuts::Action>( ii * 100 + 1 ) ) ==
+			actionCategories[ ii ]
+		);
+		CPPUNIT_ASSERT(
+			Shortcuts::categoryOf( static_cast<Shortcuts::Action>( ii * 100 + 98 ) ) ==
+			actionCategories[ ii ]
+		);
+	}
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryOf( Shortcuts::Action::Null ) == Category::None
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryOf( static_cast<Shortcuts::Action>(
+			static_cast<int>( actionCategories.size() ) * 100
+		) ) == Category::None
+	);
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testDescriptionKinds() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+
+	CPPUNIT_ASSERT(
+		Description( Description::Common{ &CommonStrings::getPattern } )
+			.resolve( strings ) == strings.getPattern()
+	);
+	CPPUNIT_ASSERT(
+		Description( Description::Composed{
+						 &CommonStrings::getPattern,
+						 &CommonStrings::getMenuActionNew
+					 } )
+			.resolve( strings ) ==
+		strings.getPattern() + ": " + strings.getMenuActionNew()
+	);
+	CPPUNIT_ASSERT(
+		Description( Description::Stepped{
+						 &CommonStrings::getPattern,
+						 Description::Direction::Increase
+					 } )
+			.resolve( strings ) == strings.getPattern() + " (+)"
+	);
+	CPPUNIT_ASSERT(
+		Description( Description::Stepped{
+						 &CommonStrings::getPattern,
+						 Description::Direction::Decrease
+					 } )
+			.resolve( strings ) ==
+		strings.getPattern() + QString( " (" ) + QChar( 0x2212 ) + ")"
+	);
+	CPPUNIT_ASSERT(
+		Description( Description::Legacy{ "Start playback" } )
+			.resolve( strings ) == "Start playback"
+	);
+
+	// Incomplete descriptions resolve to nothing instead of crashing.
+	CPPUNIT_ASSERT( Description().resolve( strings ).isEmpty() );
+	CPPUNIT_ASSERT(
+		Description( Description::Legacy{ nullptr } ).resolve( strings ).isEmpty()
+	);
+	CPPUNIT_ASSERT(
+		Description( Description::Common{ nullptr } ).resolve( strings ).isEmpty()
+	);
+	CPPUNIT_ASSERT( Description( Description::Composed{
+									 nullptr, &CommonStrings::getMenuActionNew
+								 } )
+						.resolve( strings )
+						.isEmpty() );
+	CPPUNIT_ASSERT( Description( Description::Composed{
+									 &CommonStrings::getPattern, nullptr
+								 } )
+						.resolve( strings )
+						.isEmpty() );
+	CPPUNIT_ASSERT( Description( Description::Stepped{
+									 nullptr, Description::Direction::Increase
+								 } )
+						.resolve( strings )
+						.isEmpty() );
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testLegacyDescriptionsAreTranslated() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	const auto pShortcuts = createShortcuts();
+	ScopedTranslator translator;
+
+	CPPUNIT_ASSERT(
+		pShortcuts->describe( Shortcuts::Action::Play, strings ) ==
+		ShortcutsTranslator::mark( "Start playback" )
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::MainMenu, strings ) ==
+		ShortcutsTranslator::mark( "Main Window" )
+	);
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testEveryActionIsDescribed() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	const auto pShortcuts = createShortcuts();
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
+		CPPUNIT_ASSERT_MESSAGE(
+			QString::number( static_cast<int>( action ) ).toStdString(),
+			!pShortcuts->describe( action, strings ).trimmed().isEmpty()
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testDescriptionsAreUnique() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	const auto pShortcuts = createShortcuts();
+	QMap<QString, QStringList> actionsByDescription;
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
+		actionsByDescription[ pShortcuts->describe( action, strings ) ]
+			<< QString::number( static_cast<int>( action ) );
+	}
+
+	QStringList duplicates;
+	for ( auto it = actionsByDescription.cbegin();
+		  it != actionsByDescription.cend(); ++it ) {
+		if ( it.value().size() > 1 ) {
+			duplicates << QString( "[%1]: %2" )
+							  .arg( it.key() )
+							  .arg( it.value().join( ", " ) );
+		}
+	}
+	CPPUNIT_ASSERT_MESSAGE(
+		QString( "Actions sharing a description: %1" )
+			.arg( duplicates.join( "; " ) )
+			.toStdString(),
+		duplicates.isEmpty()
+	);
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testDescribeUnknownAction() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	const auto pShortcuts = createShortcuts();
+	for ( const auto action :
+		  { Shortcuts::Action::Null, Shortcuts::Action::LastWith0Args,
+			static_cast<Shortcuts::Action>( 4711 ) } ) {
+		CPPUNIT_ASSERT( pShortcuts->describe( action, strings ).isEmpty() );
+		CPPUNIT_ASSERT(
+			pShortcuts->getActionInfo( action ).category == Category::None
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testCategoryLabels() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	QSet<QString> labels;
+	auto categories = actionCategories;
+	categories.push_back( Category::All );
+	for ( const auto category : categories ) {
+		const auto sLabel = Shortcuts::categoryToQString( category, strings );
+		CPPUNIT_ASSERT_MESSAGE(
+			QString::number( static_cast<int>( category ) ).toStdString(),
+			!sLabel.isEmpty() && !labels.contains( sLabel )
+		);
+		labels.insert( sLabel );
+	}
+	CPPUNIT_ASSERT( Shortcuts::categoryToQString( Category::None, strings ).isEmpty() );
+
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::PatternEditor, strings ) ==
+		strings.getPatternEditorName()
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::SongEditor, strings ) ==
+		strings.getSongEditorName()
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::ComponentEditor, strings ) ==
+		strings.getComponentEditorName()
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::InstrumentEditor, strings ) ==
+		strings.getInstrumentEditorName()
+	);
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testEditorCategoriesHaveNoDefaults() {
+	___INFOLOG( "" );
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, info] : pDefaults->getActionInfoMap() ) {
+		if ( info.category != Category::PatternEditor &&
+			 info.category != Category::SongEditor &&
+			 info.category != Category::ComponentEditor &&
+			 info.category != Category::InstrumentEditor ) {
+			continue;
+		}
+		CPPUNIT_ASSERT_MESSAGE(
+			QString::number( static_cast<int>( action ) ).toStdString(),
+			pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
 
 	___INFOLOG( "passed" );
 }

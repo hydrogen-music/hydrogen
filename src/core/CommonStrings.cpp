@@ -1057,6 +1057,19 @@ CommonStrings::CommonStrings(){
 	 * plugin UI's info section song name row and song mode value. */
 	m_sSong = tr( "Song" );
 
+	/*: Name of an editor of the main window. Also a category in
+	 *  Preferences > Shortcuts. */
+	m_sPatternEditorName = tr( "Pattern Editor" );
+	/*: Name of an editor of the main window. Also a category in
+	 *  Preferences > Shortcuts. */
+	m_sSongEditorName = tr( "Song Editor" );
+	/*: Name of the editor of an instrument's components and their
+	 *  layers. Also a category in Preferences > Shortcuts. */
+	m_sComponentEditorName = tr( "Component Editor" );
+	/*: Name of the editor of an instrument's general parameters. Also a
+	 *  category in Preferences > Shortcuts. */
+	m_sInstrumentEditorName = tr( "Instrument Editor" );
+
 	/*: Presented as an option to always e.g. perform an action. */
 	m_sOptionAlways = tr( "Always" );
 	/*: Presented as an option to never e.g. perform an action. */

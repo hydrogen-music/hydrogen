@@ -768,7 +768,7 @@ void HydrogenApp::setupSinglePanedInterface()
 	setWindowProperties( m_pSongEditorPanel, songEditorProp, SetWidth + SetHeight );
 
 	if( layout == InterfaceTheme::Layout::Tabbed ) {
-		m_pTab->addTab( m_pSongEditorPanel, tr("Song Editor") );
+		m_pTab->addTab( m_pSongEditorPanel, m_pCommonStrings->getSongEditorName() );
 	}
 
 	// this HBox will contain the Rack and the Pattern editor

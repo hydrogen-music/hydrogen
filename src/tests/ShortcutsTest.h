@@ -43,6 +43,16 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testEveryActionRoundTrips );
 	CPPUNIT_TEST( testDefaultsRoundTrip );
 	CPPUNIT_TEST( testDefaultBindingsAreUnique );
+	CPPUNIT_TEST( testActionIdsAreUnique );
+	CPPUNIT_TEST( testEveryActionHasInfo );
+	CPPUNIT_TEST( testCategoriesFollowActionBlocks );
+	CPPUNIT_TEST( testDescriptionKinds );
+	CPPUNIT_TEST( testLegacyDescriptionsAreTranslated );
+	CPPUNIT_TEST( testEveryActionIsDescribed );
+	CPPUNIT_TEST( testDescriptionsAreUnique );
+	CPPUNIT_TEST( testDescribeUnknownAction );
+	CPPUNIT_TEST( testCategoryLabels );
+	CPPUNIT_TEST( testEditorCategoriesHaveNoDefaults );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -57,6 +67,24 @@ public:
 	/** A key sequence triggering several actions by default can not do
 	 * what the user expects for all of them. */
 	void testDefaultBindingsAreUnique();
+	/** Two actions sharing an ID would be stored and dispatched as one. */
+	void testActionIdsAreUnique();
+	/** Every action can be bound in Preferences > Shortcuts. */
+	void testEveryActionHasInfo();
+	/** Dispatch relies on the category, which follows from the block of
+	 * 100 IDs an action belongs to. */
+	void testCategoriesFollowActionBlocks();
+	void testDescriptionKinds();
+	void testLegacyDescriptionsAreTranslated();
+	void testEveryActionIsDescribed();
+	/** Catches ambiguous composed descriptions. */
+	void testDescriptionsAreUnique();
+	void testDescribeUnknownAction();
+	void testCategoryLabels();
+	/** The defaults are meant to be unique throughout Hydrogen and the
+	 * plain keys are taken by the virtual keyboard. Editor actions are
+	 * bound by the user. */
+	void testEditorCategoriesHaveNoDefaults();
 };
 
 #endif

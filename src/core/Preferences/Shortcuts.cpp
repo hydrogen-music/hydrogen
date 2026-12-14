@@ -19,10 +19,12 @@
  * along with this program. If not, see https://www.gnu.org/licenses
  *
  */
+#include <QCoreApplication>
 #include <QtGlobal>
 
 #include <core/Preferences/Shortcuts.h>
 
+#include <core/CommonStrings.h>
 #include <core/config.h>
 #include <core/Helpers/Xml.h>
 
@@ -298,8 +300,71 @@ Shortcuts::ActionInfo Shortcuts::getActionInfo( const Action& action ) const {
 		return it->second;
 	}
 	else {
-		return (ActionInfo){ Category::None, "" };
+		return ActionInfo{ Category::None, Description() };
 	}
+}
+
+QString Shortcuts::describe( const Action& action,
+							 const CommonStrings& commonStrings ) const {
+	const auto it = m_actionInfoMap.find( action );
+	if ( it == m_actionInfoMap.end() ) {
+		return QString();
+	}
+	return it->second.description.resolve( commonStrings );
+}
+
+namespace {
+QString resolveGetter( const CommonStrings& commonStrings,
+					   Shortcuts::Description::Getter getter ) {
+	if ( getter == nullptr ) {
+		return QString();
+	}
+	return ( commonStrings.*getter )();
+}
+}	// namespace
+
+QString Shortcuts::Description::Legacy::resolve(
+	const CommonStrings& /*commonStrings*/ ) const {
+	if ( sText == nullptr ) {
+		return QString();
+	}
+	return QCoreApplication::translate( "Shortcuts", sText );
+}
+
+QString Shortcuts::Description::Common::resolve(
+	const CommonStrings& commonStrings ) const {
+	return resolveGetter( commonStrings, getter );
+}
+
+QString Shortcuts::Description::Composed::resolve(
+	const CommonStrings& commonStrings ) const {
+	const auto sPrefix = resolveGetter( commonStrings, prefix );
+	const auto sEntry = resolveGetter( commonStrings, getter );
+	if ( sPrefix.isEmpty() || sEntry.isEmpty() ) {
+		return QString();
+	}
+	return QString( "%1: %2" ).arg( sPrefix ).arg( sEntry );
+}
+
+QString Shortcuts::Description::Stepped::resolve(
+	const CommonStrings& commonStrings ) const {
+	const auto sText = resolveGetter( commonStrings, getter );
+	if ( sText.isEmpty() ) {
+		return QString();
+	}
+	const QChar sign = direction == Direction::Increase
+						   ? QChar( '+' )
+						   : QChar( 0x2212 );	// minus sign
+	return QString( "%1 (%2)" ).arg( sText ).arg( sign );
+}
+
+QString Shortcuts::Description::resolve(
+	const CommonStrings& commonStrings ) const {
+	return std::visit(
+		[&commonStrings]( const auto& kind ) {
+			return kind.resolve( commonStrings );
+		},
+		m_kind );
 }
 
 KeySequence Shortcuts::getKeySequence( const Action& action ) const {
@@ -335,435 +400,446 @@ void Shortcuts::createActionInfoMap() {
 	m_actionInfoMap.clear();
 
 	// Core commands
-	insertActionInfo( Shortcuts::Action::Panic, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::Panic,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Pause transport and stop all playing notes" ) );
-	insertActionInfo( Shortcuts::Action::Play, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::Play,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Start playback" ) );
-	insertActionInfo( Shortcuts::Action::Pause, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::Pause,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Pause playback" ) );
-	insertActionInfo( Shortcuts::Action::Stop, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::Stop,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Stop playback" ) );
-	insertActionInfo( Shortcuts::Action::PlayPauseToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::PlayPauseToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Start/Pause playback" ) );
-	insertActionInfo( Shortcuts::Action::PlayStopToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::PlayStopToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Start/Stop playback" ) );
-	insertActionInfo( Shortcuts::Action::PlayPauseToggleAtCursor, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::PlayPauseToggleAtCursor,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Start playback at keyboard cursor" ) );
 	
-	insertActionInfo( Shortcuts::Action::RecordReady, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::RecordReady,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Record toggling (if playback isn't running)" ) );
-	insertActionInfo( Shortcuts::Action::RecordStrobe, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::RecordStrobe,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Record activation" ) );
-	insertActionInfo( Shortcuts::Action::RecordStrobeToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::RecordStrobeToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Record toggling" ) );
-	insertActionInfo( Shortcuts::Action::RecordExit, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::RecordExit,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Record deactivation" ) );
 	
-	insertActionInfo( Shortcuts::Action::MasterMute, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::MasterMute,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Mute master output" ) );
-	insertActionInfo( Shortcuts::Action::MasterUnmute, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::MasterUnmute,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Unmute master output" ) );
-	insertActionInfo( Shortcuts::Action::MasterMuteToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::MasterMuteToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Mute toggling of master output" ) );
-	insertActionInfo( Shortcuts::Action::MasterVolumeIncrease, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::MasterVolumeIncrease,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Increase volume of master output" ) );
-	insertActionInfo( Shortcuts::Action::MasterVolumeDecrease, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::MasterVolumeDecrease,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Decrease volume of master output" ) );
 	
-	insertActionInfo( Shortcuts::Action::JumpToStart, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::JumpToStart,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Move playhead to the beginnning of the song" ) );
-	insertActionInfo( Shortcuts::Action::JumpBarForward, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::JumpBarForward,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Move playhead one bar forward" ) );
-	insertActionInfo( Shortcuts::Action::JumpBarBackward, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::JumpBarBackward,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Move playhead one bar backward" ) );
 	
-	insertActionInfo( Shortcuts::Action::BPMIncreaseCoarse, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::BPMIncreaseCoarse,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "BPM increase (coarse)" ) );
-	insertActionInfo( Shortcuts::Action::BPMDecreaseCoarse, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::BPMDecreaseCoarse,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "BPM decrease (coarse)" ) );
-	insertActionInfo( Shortcuts::Action::BPMIncreaseFine, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::BPMIncreaseFine,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "BPM increase (fine)" ) );
-	insertActionInfo( Shortcuts::Action::BPMDecreaseFine, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::BPMDecreaseFine,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "BPM decrease (fine)" ) );
 	
-	insertActionInfo( Shortcuts::Action::BeatCounter, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::BeatCounter,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "BeatCounter trigger" ) );
-	insertActionInfo( Shortcuts::Action::TapTempo, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::TapTempo,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Tap Tempo trigger" ) );
 	
-	insertActionInfo( Shortcuts::Action::PlaylistNextSong, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::PlaylistNextSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Playlist: select next song" ) );
-	insertActionInfo( Shortcuts::Action::PlaylistPrevSong, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::PlaylistPrevSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Playlist: select previous song" ) );
 	
-	insertActionInfo( Shortcuts::Action::TimelineToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::TimelineToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle Timeline" ) );
-	insertActionInfo( Shortcuts::Action::MetronomeToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::MetronomeToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle Metronome" ) );
-	insertActionInfo( Shortcuts::Action::JackTransportToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::JackTransportToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle JACK Transport" ) );
-	insertActionInfo( Shortcuts::Action::JackTimebaseToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::JackTimebaseToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle JACK Timebase support" ) );
-	insertActionInfo( Shortcuts::Action::SongModeToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::SongModeToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle song/pattern mode" ) );
-	insertActionInfo( Shortcuts::Action::LoopModeToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::LoopModeToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle loop mode" ) );
 
-	insertActionInfo( Shortcuts::Action::LoadNextDrumkit, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::LoadNextDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Switch to next drumkit of soundlibrary" ) );
-	insertActionInfo( Shortcuts::Action::LoadPrevDrumkit, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::LoadPrevDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Switch to previous drumkit of soundlibrary" ) );
 
-	insertActionInfo( Shortcuts::Action::CountIn, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::CountIn,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Count in and start playback" ) );
-	insertActionInfo( Shortcuts::Action::CountInPauseToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::CountInPauseToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Count in and start/pause playback" ) );
-	insertActionInfo( Shortcuts::Action::CountInStopToggle, Category::CommandNoArgs,
+	insertActionInfo( Shortcuts::Action::CountInStopToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Count in and start/stop playback" ) );
 
 	// commands with 1 argument
-	insertActionInfo( Shortcuts::Action::BPM, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::BPM,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set BPM" ) );
-	insertActionInfo( Shortcuts::Action::MasterVolume, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::MasterVolume,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set volume of master output" ) );
-	insertActionInfo( Shortcuts::Action::JumpToBar, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::JumpToBar,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set playhead position" ) );
 	
-	insertActionInfo( Shortcuts::Action::SelectNextPattern, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::SelectNextPattern,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Select next pattern" ) );
-	insertActionInfo( Shortcuts::Action::SelectOnlyNextPattern, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::SelectOnlyNextPattern,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Select only next pattern" ) );
-	insertActionInfo( Shortcuts::Action::SelectAndPlayPattern, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::SelectAndPlayPattern,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Select next pattern and start playback" ) );
 
-	insertActionInfo( Shortcuts::Action::PlaylistSong, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::PlaylistSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Select Playlist song" ) );
 	
-	insertActionInfo( Shortcuts::Action::TimelineDeleteMarker, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::TimelineDeleteMarker,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: delete tempo marker" ) );
-	insertActionInfo( Shortcuts::Action::TimelineDeleteTag, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::TimelineDeleteTag,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: delete tag" ) );
 
-	insertActionInfo( Shortcuts::Action::SelectInstrument, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::SelectInstrument,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set current instrument" ) );
-	insertActionInfo( Shortcuts::Action::StripVolumeIncrease, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::StripVolumeIncrease,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Increase volume of instrument" ) );
-	insertActionInfo( Shortcuts::Action::StripVolumeDecrease, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::StripVolumeDecrease,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Decrease volume of instrument" ) );
-	insertActionInfo( Shortcuts::Action::StripMuteToggle, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::StripMuteToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle instrument mute" ) );
-	insertActionInfo( Shortcuts::Action::StripSoloToggle, Category::Command1Args,
+	insertActionInfo( Shortcuts::Action::StripSoloToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle instrument solo" ) );
 	
 	// commands with 2 argument
-	insertActionInfo( Shortcuts::Action::StripVolume, Category::Command2Args,
+	insertActionInfo( Shortcuts::Action::StripVolume,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument volume" ) );
-	insertActionInfo( Shortcuts::Action::StripPan, Category::Command2Args,
+	insertActionInfo( Shortcuts::Action::StripPan,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument pan" ) );
-	insertActionInfo( Shortcuts::Action::StripFilterCutoff, Category::Command2Args,
+	insertActionInfo( Shortcuts::Action::StripFilterCutoff,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument filter cutoff" ) );
 
-	insertActionInfo( Shortcuts::Action::TimelineAddMarker, Category::Command2Args,
+	insertActionInfo( Shortcuts::Action::TimelineAddMarker,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: add tempo marker" ) );
-	insertActionInfo( Shortcuts::Action::TimelineAddTag, Category::Command2Args,
+	insertActionInfo( Shortcuts::Action::TimelineAddTag,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: add tag" ) );
 
-	insertActionInfo( Shortcuts::Action::ToggleGridCell, Category::Command2Args,
+	insertActionInfo( Shortcuts::Action::ToggleGridCell,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle cell in song editor grid" ) );
 
 	// commands with many argument
-	insertActionInfo( Shortcuts::Action::LayerPitch, Category::CommandManyArgs,
+	insertActionInfo( Shortcuts::Action::LayerPitch,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument layer pitch" ) );
-	insertActionInfo( Shortcuts::Action::LayerGain, Category::CommandManyArgs,
+	insertActionInfo( Shortcuts::Action::LayerGain,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument layer gain" ) );
 
 	// MainMenu
-	insertActionInfo( Shortcuts::Action::NewSong, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::NewSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Create empty song" ) );
-	insertActionInfo( Shortcuts::Action::OpenSong, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::OpenSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Open song from disk" ) );
-	insertActionInfo( Shortcuts::Action::EditSongProperties, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::EditSongProperties,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Edit song properties" ) );
-	insertActionInfo( Shortcuts::Action::OpenDemoSong, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::OpenDemoSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Open demo song" ) );
-	insertActionInfo( Shortcuts::Action::SaveSong, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::SaveSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Save all modifications to the current song" ) );
-	insertActionInfo( Shortcuts::Action::SaveAsSong, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::SaveAsSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Save all modifications to a new song" ) );
-	insertActionInfo( Shortcuts::Action::OpenPattern, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::OpenPattern,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Open pattern from disk" ) );
-	insertActionInfo( Shortcuts::Action::ExportPattern, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ExportPattern,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Write pattern to disk" ) );
-	insertActionInfo( Shortcuts::Action::ExportSong, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ExportSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export song to audio file" ) );
-	insertActionInfo( Shortcuts::Action::ExportProject, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ExportProject,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export song as self-contained .h2project bundle" ) );
-	insertActionInfo( Shortcuts::Action::ExportMIDI, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ExportMIDI,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export song to MIDI file" ) );
-	insertActionInfo( Shortcuts::Action::ExportLilyPond, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ExportLilyPond,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export song to LilyPond file" ) );
-	insertActionInfo( Shortcuts::Action::Quit, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::Quit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Quit Hydrogen" ) );
 	
-	insertActionInfo( Shortcuts::Action::Undo, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::Undo,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Undo the last modification" ) );
-	insertActionInfo( Shortcuts::Action::Redo, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::Redo,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Redo the last modification" ) );
-	insertActionInfo( Shortcuts::Action::ShowUndoHistory, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowUndoHistory,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show modification history" ) );
 
-	insertActionInfo( Shortcuts::Action::NewDrumkit, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::NewDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Create empty drumkit" ) );
-	insertActionInfo( Shortcuts::Action::OpenDrumkit, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::OpenDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Open drumkit from soundlibrary" ) );
-	insertActionInfo( Shortcuts::Action::EditDrumkitProperties, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::EditDrumkitProperties,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Edit drumkit properties" ) );
-	insertActionInfo( Shortcuts::Action::SaveDrumkitToSoundLibrary, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::SaveDrumkitToSoundLibrary,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Save current drumkit to Sound Library" ) );
-	insertActionInfo( Shortcuts::Action::ExportDrumkit, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ExportDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export drumkit to disk" ) );
-	insertActionInfo( Shortcuts::Action::ImportDrumkit, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ImportDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Import drumkit from disk" ) );
-	insertActionInfo( Shortcuts::Action::ImportOnlineDrumkit, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ImportOnlineDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Import drumkit from server" ) );
 
-	insertActionInfo( Shortcuts::Action::AddInstrument, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::AddInstrument,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Add instrument to current drumkit" ) );
-	insertActionInfo( Shortcuts::Action::ClearAllInstruments, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ClearAllInstruments,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Clear all instruments in current drumkit" ) );
-	insertActionInfo( Shortcuts::Action::AddComponent, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::AddComponent,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Add component to current instrument" ) );
 
-	insertActionInfo( Shortcuts::Action::ShowPlaylist, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowPlaylist,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show playlist editor" ) );
-	insertActionInfo( Shortcuts::Action::ShowDirector, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowDirector,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show director" ) );
-	insertActionInfo( Shortcuts::Action::ShowMixer, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowMixer,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show mixer" ) );
-	insertActionInfo( Shortcuts::Action::ShowRack, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowRack,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show instrument rack" ) );
-	insertActionInfo( Shortcuts::Action::ShowAutomation, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowAutomation,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show automation path" ) );
-	insertActionInfo( Shortcuts::Action::ShowPlaybackTrack, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowPlaybackTrack,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show playback track" ) );
-	insertActionInfo( Shortcuts::Action::ShowFullscreen, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowFullscreen,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Toggle fullscreen mode" ) );
 	
-	insertActionInfo( Shortcuts::Action::ShowPreferencesDialog, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowPreferencesDialog,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show preferences dialog" ) );
 
-	insertActionInfo( Shortcuts::Action::ShowAudioEngineInfo, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowAudioEngineInfo,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show audio engine info dialog" ) );
-	insertActionInfo( Shortcuts::Action::ShowFilesystemInfo, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowFilesystemInfo,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show filesystem info dialog" ) );
-	insertActionInfo( Shortcuts::Action::LogLevelNone, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::LogLevelNone,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Log Level = None" ) );
-	insertActionInfo( Shortcuts::Action::LogLevelError, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::LogLevelError,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Log Level = Error" ) );
-	insertActionInfo( Shortcuts::Action::LogLevelWarning, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::LogLevelWarning,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Log Level = Warning" ) );
-	insertActionInfo( Shortcuts::Action::LogLevelInfo, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::LogLevelInfo,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Log Level = Info" ) );
-	insertActionInfo( Shortcuts::Action::LogLevelDebug, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::LogLevelDebug,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Log Level = Debug" ) );
-	insertActionInfo( Shortcuts::Action::OpenLogFile, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::OpenLogFile,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Open log file" ) );
-	insertActionInfo( Shortcuts::Action::DebugPrintObjects, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::DebugPrintObjects,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Print object debug count to log" ) );
 
-	insertActionInfo( Shortcuts::Action::OpenManual, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::OpenManual,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Open user manual" ) );
-	insertActionInfo( Shortcuts::Action::ShowAbout, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowAbout,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show about dialog" ) );
-	insertActionInfo( Shortcuts::Action::ShowReportBug, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowReportBug,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Report bug in web browser" ) );
-	insertActionInfo( Shortcuts::Action::ShowDonate, Category::MainMenu,
+	insertActionInfo( Shortcuts::Action::ShowDonate,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show donate dialog" ) );
 
 	// Virtual VK keyboard
-	insertActionInfo( Shortcuts::Action::VK_36_C2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_36_C2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 36 (C2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_37_C_sharp2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_37_C_sharp2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 37 (C#2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_38_D2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_38_D2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 38 (D2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_39_D_sharp2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_39_D_sharp2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 39 (D#2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_40_E2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_40_E2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 40 (E2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_41_F2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_41_F2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 41 (F2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_42_F_sharp2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_42_F_sharp2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 42 (F#2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_43_G2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_43_G2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 43 (G2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_44_G_sharp2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_44_G_sharp2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 44 (G#2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_45_A2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_45_A2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 45 (A2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_46_A_sharp2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_46_A_sharp2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 46 (A#2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_47_B2, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_47_B2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 47 (B2)" ) );
-	insertActionInfo( Shortcuts::Action::VK_48_C3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_48_C3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 48 (C3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_49_C_sharp3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_49_C_sharp3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 49 (C#3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_50_D3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_50_D3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 50 (D3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_51_D_sharp3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_51_D_sharp3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 51 (D#3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_52_E3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_52_E3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 52 (E3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_53_F3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_53_F3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 53 (F3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_54_F_sharp3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_54_F_sharp3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 54 (F#3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_55_G3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_55_G3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 55 (G3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_56_G_sharp3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_56_G_sharp3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 56 (G#3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_57_A3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_57_A3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 57 (A3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_58_A_sharp3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_58_A_sharp3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 58 (A#3)" ) );
-	insertActionInfo( Shortcuts::Action::VK_59_B3, Category::VirtualKeyboard,
+	insertActionInfo( Shortcuts::Action::VK_59_B3,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 59 (B3)" ) );
 
 	// Playlist Editor
-	insertActionInfo( Shortcuts::Action::PlaylistAddSong, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::PlaylistAddSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Add song to Playlist" ) );
-	insertActionInfo( Shortcuts::Action::PlaylistAddCurrentSong, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::PlaylistAddCurrentSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Add current song to Playlist" ) );
-	insertActionInfo( Shortcuts::Action::PlaylistRemoveSong, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::PlaylistRemoveSong,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Remove song from Playlist" ) );
-	insertActionInfo( Shortcuts::Action::NewPlaylist, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::NewPlaylist,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Create new Playlist" ) );
-	insertActionInfo( Shortcuts::Action::OpenPlaylist, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::OpenPlaylist,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Open Playlist from disk" ) );
-	insertActionInfo( Shortcuts::Action::SavePlaylist, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::SavePlaylist,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Save modifications to Playlist" ) );
-	insertActionInfo( Shortcuts::Action::SaveAsPlaylist, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::SaveAsPlaylist,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Save modifications to new Playlist" ) );
 
 #ifndef WIN32
-	insertActionInfo( Shortcuts::Action::PlaylistAddScript, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::PlaylistAddScript,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Add script to Playlist" ) );
-	insertActionInfo( Shortcuts::Action::PlaylistEditScript, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::PlaylistEditScript,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Edit script" ) );
-	insertActionInfo( Shortcuts::Action::PlaylistRemoveScript, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::PlaylistRemoveScript,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Remove script from Playlist" ) );
-	insertActionInfo( Shortcuts::Action::PlaylistCreateScript, Category::PlaylistEditor,
+	insertActionInfo( Shortcuts::Action::PlaylistCreateScript,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Create script for Playlist" ) );
 #endif
 }
 
-QString Shortcuts::categoryToQString( const Category& category ) {
-	QString s;
+QString Shortcuts::categoryToQString( const Category& category,
+									  const CommonStrings& commonStrings ) {
+	const char* sLegacy = nullptr;
 
 	switch ( category ) {
 	case Category::None:
-		s = "";
-		break;
+		return QString();
 	case Category::CommandNoArgs:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (0 args)" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (0 args)" );
 		break;
 	case Category::Command1Args:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (1 arg)" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (1 arg)" );
 		break;
 	case Category::Command2Args:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (2 args)" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (2 args)" );
 		break;
 	case Category::CommandManyArgs:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (many args)" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (many args)" );
 		break;
 	case Category::MainMenu:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "Main Window" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Main Window" );
 		break;
 	case Category::VirtualKeyboard:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "Virtual Keyboard" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Virtual Keyboard" );
 		break;
 	case Category::PlaylistEditor:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "PlaylistEditor" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "PlaylistEditor" );
 		break;
+	case Category::PatternEditor:
+		return commonStrings.getPatternEditorName();
+	case Category::SongEditor:
+		return commonStrings.getSongEditorName();
+	case Category::ComponentEditor:
+		return commonStrings.getComponentEditorName();
+	case Category::InstrumentEditor:
+		return commonStrings.getInstrumentEditorName();
 	case Category::All:
-		s = QT_TRANSLATE_NOOP( "Shortcuts", "All Categories" );
+		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "All Categories" );
 		break;
-	};
+	}
 
-	return std::move( s );
-};
+	if ( sLegacy == nullptr ) {
+		return QString();
+	}
+	return QCoreApplication::translate( "Shortcuts", sLegacy );
+}
 
 void Shortcuts::insertShortcut( Qt::Key key, const Action& action ) {
 	insertShortcut( KeySequence( int( key ) ), action );
@@ -817,9 +893,18 @@ void Shortcuts::insertShortcut( const KeySequence& keySequence,
 }
 
 void Shortcuts::insertActionInfo( const Action& action,
-								  const Category& category,
-								  const QString& sDescription ) {
-	m_actionInfoMap[ action ] = { category, sDescription };
+								  const Description& description ) {
+	const auto category = categoryOf( action );
+	if ( category == Category::None ) {
+		ERRORLOG( QString( "Action [%1] is outside of all category blocks" )
+					  .arg( static_cast<int>( action ) ) );
+		return;
+	}
+	m_actionInfoMap[ action ] = { category, description };
+}
+
+void Shortcuts::insertActionInfo( const Action& action, const char* sLegacy ) {
+	insertActionInfo( action, Description( Description::Legacy{ sLegacy } ) );
 }
 
 QString Shortcuts::toQString( const QString& sPrefix, bool bShort ) const {
@@ -830,11 +915,10 @@ QString Shortcuts::toQString( const QString& sPrefix, bool bShort ) const {
 		sOutput = QString( "%1[Shortcuts]\n" ).arg( sPrefix )
 			.append( QString( "%1%2m_actionInfoMap: \n" ).arg( sPrefix ).arg( s ) );
 		for ( const auto& it : m_actionInfoMap ) {
-			sOutput.append( QString( "%1%2%2Action: %3 : [category: %4, sDescription: %5]\n" )
+			sOutput.append( QString( "%1%2%2Action: %3 : [category: %4]\n" )
 							.arg( sPrefix ).arg( s )
 							.arg( static_cast<int>(it.first) )
-							.arg( static_cast<int>(it.second.category) )
-							.arg( it.second.sDescription) );
+							.arg( static_cast<int>(it.second.category) ) );
 		}
 		sOutput.append( QString( "%1%2m_actionsMap: \n" ).arg( sPrefix ).arg( s ) );
 		for ( const auto& it : m_actionsMap ) {
@@ -852,10 +936,9 @@ QString Shortcuts::toQString( const QString& sPrefix, bool bShort ) const {
 		sOutput = QString( "[Shortcuts]" )
 			.append( QString( " m_actionInfoMap: [" ) );
 		for ( const auto& it : m_actionInfoMap ) {
-			sOutput.append( QString( " , Action: %1 : [category: %2, sDescription: %3]" )
+			sOutput.append( QString( " , Action: %1 : [category: %2]" )
 							.arg( static_cast<int>(it.first) )
-							.arg( static_cast<int>(it.second.category) )
-							.arg( it.second.sDescription) );
+							.arg( static_cast<int>(it.second.category) ) );
 		}
 		sOutput.append( QString( "], m_actionsMap: [" ) );
 		for ( const auto& it : m_actionsMap ) {

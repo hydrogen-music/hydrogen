@@ -70,7 +70,7 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 
 	assert( pSong );
 
-	setWindowTitle( tr( "Song Editor" ) );
+	setWindowTitle( pCommonStrings->getSongEditorName() );
 
 	auto createButton = [&]( QToolBar* pParent, const QString& sText,
 							 bool bCheckable ) {

@@ -119,33 +119,12 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::PlaylistAddCurrentSong,
 	};
 
-	// Iterate all action enum values from FirstWith0Args to the last main menu
-	// action. We use the actionInfoMap to determine valid actions.
+	// The info map holds exactly the actions offered to the user, ordered
+	// by ID.
 	const auto pPref = HydrogenApp::pPreferences();
 	const auto pShortcuts = pPref->getShortcuts();
-	const auto& actionInfoMap = pShortcuts->getActionInfoMap();
 
-	for ( int n = static_cast<int>( Shortcuts::Action::FirstWith0Args );
-		  n < static_cast<int>( Shortcuts::Action::Null ); ++n ) {
-		const auto action = static_cast<Shortcuts::Action>( n );
-
-		// Skip sentinel/boundary values
-		if ( action == Shortcuts::Action::FirstWith0Args ||
-			 action == Shortcuts::Action::LastWith0Args ||
-			 action == Shortcuts::Action::FirstWith1Args ||
-			 action == Shortcuts::Action::LastWith1Args ||
-			 action == Shortcuts::Action::FirstWith2Args ||
-			 action == Shortcuts::Action::LastWith2Args ||
-			 action == Shortcuts::Action::FirstWithManyArgs ||
-			 action == Shortcuts::Action::LastWithManyArgs ) {
-			continue;
-		}
-
-		// Skip actions not in the actionInfoMap (gaps in the enum)
-		if ( actionInfoMap.find( action ) == actionInfoMap.end() ) {
-			continue;
-		}
-
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
 		// Skip unsafe actions
 		if ( skipSet.count( action ) > 0 ) {
 			continue;
@@ -226,10 +205,10 @@ QString EditorPathExerciser::actionName( Shortcuts::Action action )
 {
 	const auto pPref = HydrogenApp::pPreferences();
 	const auto pShortcuts = pPref->getShortcuts();
-	const auto& actionInfoMap = pShortcuts->getActionInfoMap();
-	auto it = actionInfoMap.find( action );
-	if ( it != actionInfoMap.end() ) {
-		return it->second.sDescription;
+	const auto sDescription = pShortcuts->describe(
+		action, *HydrogenApp::get_instance()->getCommonStrings() );
+	if ( !sDescription.isEmpty() ) {
+		return sDescription;
 	}
 	return QString::number( static_cast<int>( action ) );
 }

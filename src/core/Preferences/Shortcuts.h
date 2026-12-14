@@ -27,18 +27,38 @@
 #include <map>
 #include <vector>
 #include <memory>
+#include <variant>
 
 #include <core/Preferences/KeySequence.h>
 #include <core/Object.h>
 
 namespace H2Core {
 
+class CommonStrings;
 class XMLNode;
 
 class Shortcuts : public H2Core::Object<Shortcuts> {
 	H2_OBJECT(Shortcuts)
 
 public:
+	/**
+	 * Each #Category owns one block of 100 IDs, see categoryOf():
+	 *
+	 *    0 –   99  #Category::CommandNoArgs
+	 *  100 –  199  #Category::Command1Args
+	 *  200 –  299  #Category::Command2Args
+	 *  300 –  399  #Category::CommandManyArgs
+	 *  400 –  499  #Category::VirtualKeyboard
+	 *  500 –  599  #Category::MainMenu
+	 *  600 –  699  #Category::PlaylistEditor
+	 *  700 –  799  #Category::PatternEditor
+	 *  800 –  899  #Category::SongEditor
+	 *  900 –  999  #Category::ComponentEditor
+	 * 1000 – 1099  #Category::InstrumentEditor
+	 *
+	 * The IDs are stored in the preferences. Removed actions leave a gap
+	 * and their IDs must not be reused.
+	 */
 	enum class Action {
 		// Command-based shortcuts with 0 arguments
 		FirstWith0Args			 	=   0,
@@ -232,7 +252,7 @@ public:
 		PlaylistCreateScript	 	= 610,
 
 		/** null element indicating that no action was set*/
-		Null					 	= 1000
+		Null					 	= -1
 	};
 
 	/** Scope the shortcut is applicable to*/
@@ -248,16 +268,111 @@ public:
 		VirtualKeyboard = 4,
 		MainMenu = 5,
 		PlaylistEditor = 6,
+		PatternEditor = 7,
+		SongEditor = 8,
+		ComponentEditor = 9,
+		InstrumentEditor = 10,
 		/** Not intended to be assigned to a shortcut but used for
 			filtering instead.*/
 		All = 100
 	};
-	static QString categoryToQString( const Category& category );
-	
+	/** Translated label of @a category. */
+	static QString categoryToQString( const Category& category,
+									  const CommonStrings& commonStrings );
+
+	/** The category owning the block of IDs @a action is in. */
+	static constexpr Category categoryOf( const Action& action ) {
+		const int nAction = static_cast<int>( action );
+		if ( nAction < 0 ) {
+			return Category::None;
+		}
+		switch ( nAction / 100 ) {
+		case 0:
+			return Category::CommandNoArgs;
+		case 1:
+			return Category::Command1Args;
+		case 2:
+			return Category::Command2Args;
+		case 3:
+			return Category::CommandManyArgs;
+		case 4:
+			return Category::VirtualKeyboard;
+		case 5:
+			return Category::MainMenu;
+		case 6:
+			return Category::PlaylistEditor;
+		case 7:
+			return Category::PatternEditor;
+		case 8:
+			return Category::SongEditor;
+		case 9:
+			return Category::ComponentEditor;
+		case 10:
+			return Category::InstrumentEditor;
+		default:
+			return Category::None;
+		}
+	}
+
+	/**
+	 * Text shown for an #Action in Preferences > Shortcuts and as title
+	 * of the dialogs asking for its arguments.
+	 *
+	 * It refers to translatable strings instead of holding a translated
+	 * one: the actions are set up in the core before any translator is
+	 * installed, and most descriptions reuse #CommonStrings, which only
+	 * the GUI holds an instance of.
+	 */
+	class Description {
+	   public:
+		using Getter = const QString& ( CommonStrings::* )() const;
+
+		enum class Direction { Increase, Decrease };
+
+		/** A text of the "Shortcuts" context, marked with
+		 * QT_TRANSLATE_NOOP. */
+		struct Legacy {
+			const char* sText;
+			QString resolve( const CommonStrings& commonStrings ) const;
+		};
+		struct Common {
+			Getter getter;
+			QString resolve( const CommonStrings& commonStrings ) const;
+		};
+		/** "<prefix>: <entry>", for menu entries ambiguous on their own,
+		 * e.g. "Pattern: New". */
+		struct Composed {
+			Getter prefix;
+			Getter getter;
+			QString resolve( const CommonStrings& commonStrings ) const;
+		};
+		/** "<text> (+)" or "<text> (−)", for increase/decrease pairs
+		 * reusing an existing "Set …" string. */
+		struct Stepped {
+			Getter getter;
+			Direction direction;
+			QString resolve( const CommonStrings& commonStrings ) const;
+		};
+
+		/** Resolves to the empty string. */
+		Description() = default;
+		Description( const Legacy& legacy ) : m_kind( legacy ) {}
+		Description( const Common& common ) : m_kind( common ) {}
+		Description( const Composed& composed ) : m_kind( composed ) {}
+		Description( const Stepped& stepped ) : m_kind( stepped ) {}
+
+		/** The translated text. Empty if a part is missing. */
+		QString resolve( const CommonStrings& commonStrings ) const;
+
+	   private:
+		std::variant<Legacy, Common, Composed, Stepped> m_kind{
+			Legacy{ nullptr } };
+	};
+
 	/** Some context for an #Action */
 	struct ActionInfo {
 		Category category;
-		QString sDescription;
+		Description description;
 	};
 	
 	Shortcuts();
@@ -298,6 +413,9 @@ public:
 						 Qt::KeyboardModifier modifier3, Qt::Key key,
 						 const Action& action );
 	ActionInfo getActionInfo( const Action& action ) const;
+	/** Translated description of @a action. Empty for unknown ones. */
+	QString describe( const Action& action,
+					  const CommonStrings& commonStrings ) const;
 
 	/**
 	 * Returns the first (or primary) key sequence mapped to an @a
@@ -324,9 +442,12 @@ public:
 private:
 
 	void createActionInfoMap();
+	/** The category follows from the ID of @a action. */
 	void insertActionInfo( const Action& action,
-						   const Category& category,
-						   const QString& sDescription );
+						   const Description& description );
+	/** @a sLegacy is a text marked with QT_TRANSLATE_NOOP in the
+	 * "Shortcuts" context. */
+	void insertActionInfo( const Action& action, const char* sLegacy );
 
 	std::map<Action, ActionInfo> m_actionInfoMap;
 	std::map<KeySequence, std::vector<Action>> m_actionsMap;
@@ -343,6 +464,38 @@ inline const std::map<Shortcuts::Action, Shortcuts::ActionInfo>& Shortcuts::getA
 inline bool Shortcuts::requiresDefaults() const {
 	return m_bRequiresDefaults;
 }
+
+// The first and last action of each block must stay in it.
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::Panic ) ==
+			   Shortcuts::Category::CommandNoArgs );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::CountInStopToggle ) ==
+			   Shortcuts::Category::CommandNoArgs );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::BPM ) ==
+			   Shortcuts::Category::Command1Args );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::StripSoloToggle ) ==
+			   Shortcuts::Category::Command1Args );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::StripVolume ) ==
+			   Shortcuts::Category::Command2Args );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::ToggleGridCell ) ==
+			   Shortcuts::Category::Command2Args );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::LayerPitch ) ==
+			   Shortcuts::Category::CommandManyArgs );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::LayerGain ) ==
+			   Shortcuts::Category::CommandManyArgs );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::VK_36_C2 ) ==
+			   Shortcuts::Category::VirtualKeyboard );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::VK_59_B3 ) ==
+			   Shortcuts::Category::VirtualKeyboard );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::NewSong ) ==
+			   Shortcuts::Category::MainMenu );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::ShowDonate ) ==
+			   Shortcuts::Category::MainMenu );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistAddSong ) ==
+			   Shortcuts::Category::PlaylistEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistCreateScript ) ==
+			   Shortcuts::Category::PlaylistEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
+			   Shortcuts::Category::None );
 };
 
 #endif

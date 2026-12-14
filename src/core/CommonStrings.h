@@ -776,6 +776,16 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getSettings() const { return m_sSettings; }
 	const QString& getPattern() const { return m_sPattern; }
 	const QString& getSong() const { return m_sSong; }
+	const QString& getPatternEditorName() const {
+		return m_sPatternEditorName;
+	}
+	const QString& getSongEditorName() const { return m_sSongEditorName; }
+	const QString& getComponentEditorName() const {
+		return m_sComponentEditorName;
+	}
+	const QString& getInstrumentEditorName() const {
+		return m_sInstrumentEditorName;
+	}
 
 	const QString& getOptionAlways() const { return m_sOptionAlways; }
 	const QString& getOptionNever() const { return m_sOptionNever; }
@@ -1220,6 +1230,10 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sSettings;
 	QString m_sPattern;
 	QString m_sSong;
+	QString m_sPatternEditorName;
+	QString m_sSongEditorName;
+	QString m_sComponentEditorName;
+	QString m_sInstrumentEditorName;
 
 	QString m_sOptionAlways;
 	QString m_sOptionNever;

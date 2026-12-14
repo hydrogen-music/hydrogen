@@ -239,7 +239,8 @@ bool ShortcutHandler::captureArgs( H2Core::Shortcuts::Action action,
 	auto pHydrogenApp = HydrogenApp::get_instance();
 	auto pCommonStrings = pHydrogenApp->getCommonStrings();
 	auto pParent = pHydrogenApp->getMainForm();
-	const QString sTitle = info.sDescription;
+	const QString sTitle =
+		pPref->getShortcuts()->describe( action, *pCommonStrings );
 
 	if ( info.category == Shortcuts::Category::Command1Args ) {
 		// Core actions with a single input argument

@@ -22,6 +22,8 @@
 
 #include "GuiShortcutsCoverageTest.h"
 
+#include "utils/ShortcutsSource.h"
+
 #include <core/Helpers/Xml.h>
 #include <core/Object.h>
 #include <core/Preferences/Shortcuts.h>
@@ -49,26 +51,12 @@ QString readFile( const QString& sPath )
 /** Names and values of Shortcuts::Action, without the range markers. */
 QMap<QString, int> parseActions()
 {
-	const QString sHeader = readFile(
-		QString( CMAKE_SOURCE_DIR ) + "/src/core/Preferences/Shortcuts.h"
-	);
-	const int nStart = sHeader.indexOf( "enum class Action {" );
-	CPPUNIT_ASSERT( nStart != -1 );
-	const int nEnd = sHeader.indexOf( "};", nStart );
-	CPPUNIT_ASSERT( nEnd != -1 );
+	const auto parsed = parseShortcutActions();
+	CPPUNIT_ASSERT( !parsed.isEmpty() );
 
 	QMap<QString, int> actions;
-	const QRegularExpression entry(
-		R"(^\s*(\w+)\s*=\s*(\d+)\s*,)", QRegularExpression::MultilineOption
-	);
-	auto it = entry.globalMatch( sHeader.mid( nStart, nEnd - nStart ) );
-	while ( it.hasNext() ) {
-		const auto match = it.next();
-		const auto sName = match.captured( 1 );
-		if ( sName.startsWith( "First" ) || sName.startsWith( "Last" ) ) {
-			continue;
-		}
-		actions.insert( sName, match.captured( 2 ).toInt() );
+	for ( auto it = parsed.cbegin(); it != parsed.cend(); ++it ) {
+		actions.insert( it.value(), it.key() );
 	}
 	return actions;
 }

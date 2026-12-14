@@ -159,11 +159,11 @@ bool PluginTransportGatingVerifier::verifyShortcutGating()
 	const auto actionLabel = []( Shortcuts::Action action ) -> QString {
 		const auto pPref = HydrogenApp::pPreferences();
 		const auto pShortcuts = pPref->getShortcuts();
-		const auto& actionInfoMap = pShortcuts->getActionInfoMap();
-		const auto it = actionInfoMap.find( action );
-		if ( it != actionInfoMap.end() ) {
+		const auto sDescription = pShortcuts->describe(
+			action, *HydrogenApp::get_instance()->getCommonStrings() );
+		if ( !sDescription.isEmpty() ) {
 			return QString( "%1 [%2]" )
-				.arg( it->second.sDescription )
+				.arg( sDescription )
 				.arg( static_cast<int>( action ) );
 		}
 		return QString::number( static_cast<int>( action ) );
