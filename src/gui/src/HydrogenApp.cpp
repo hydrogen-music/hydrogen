@@ -67,6 +67,7 @@
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "SampleEditor/SampleEditor.h"
+#include "ShortcutHandler.h"
 #include "UndoActions.h"
 #include "Widgets/AutomationPathView.h"
 #include "Widgets/EditorDefs.h"
@@ -102,6 +103,7 @@ HydrogenApp::HydrogenApp( MainForm *pMainForm, QUndoStack* pUndoStack )
  , m_pPlaylistEditor( nullptr )
  , m_pSampleEditor( nullptr )
  , m_pDirector( nullptr )
+ , m_pShortcutHandler( nullptr )
  , m_nPreferencesUpdateTimeout( 100 )
  , m_bufferedChanges( H2Core::Preferences::Changes::None )
  , m_pMainScrollArea( new QScrollArea )
@@ -138,6 +140,11 @@ HydrogenApp::HydrogenApp( MainForm *pMainForm, QUndoStack* pUndoStack )
 			 this, SLOT( onSongModifiedResyncTimeout() ) );
 
 	m_pCommonStrings = std::make_shared<CommonStrings>();
+
+	// Menus bind their entries to it while being created.
+	m_pShortcutHandler = new ShortcutHandler( this );
+	connect( this, &HydrogenApp::preferencesChanged,
+			 m_pShortcutHandler, &ShortcutHandler::onPreferencesChanged );
 
 	updateWindowTitle();
 

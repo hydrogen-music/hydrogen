@@ -27,14 +27,14 @@
 #include <QTimer>
 
 #include <core/Preferences/Shortcuts.h>
-#include "MainForm.h"
+#include "ShortcutHandler.h"
 
 /**
  * \ingroup docGUI
  *
  * EditorPathExerciser (ADR 0033)
  *
- * Drives every safe Shortcuts::Action through MainForm::executeShortcut in
+ * Drives every safe Shortcuts::Action through ShortcutHandler::executeShortcut in
  * editor (mirror) mode. The goal is to surface any code path that reaches an
  * ASSERT_NO_EDITOR_MODE site — which calls assert(false) and SIGABRTs the
  * process. Because the assert kills the process, the test is out-of-process:

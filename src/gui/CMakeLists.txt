@@ -142,6 +142,24 @@ endif()
 
 install(TARGETS hydrogen RUNTIME DESTINATION ${H2_BIN_PATH} BUNDLE DESTINATION ${H2_BIN_PATH})
 
+# Environment of the tests below, each of which starts at least one GUI
+# process: headless, with HOME pointing at _home so no user config
+# interferes, and with a temp dir of its own. Every GUI process removes
+# Hydrogen's temp dir when quitting (HydrogenApp::cleanupTemporaryFiles). With
+# a shared one, tests running in parallel pull it from under each other, and a
+# GUI starting without it blocks in a modal warning till the test times out.
+# Like for the in-process GUI tests (tests/CMakeLists.txt), the temp dir is set
+# via TMPDIR, so only for Unix targets.
+function(h2_set_gui_test_environment _test _home)
+	set(_environment "QT_QPA_PLATFORM=offscreen;HOME=${_home}")
+	if(NOT WIN32)
+		set(_tmp ${CMAKE_BINARY_DIR}/gui-test-tmp/${_test})
+		file(MAKE_DIRECTORY ${_tmp})
+		set(_environment "${_environment};TMPDIR=${_tmp}")
+	endif()
+	set_tests_properties(${_test} PROPERTIES ENVIRONMENT "${_environment}")
+endfunction()
+
 # GUI startup smoke test (ADR 0015/0016): launch the full GUI headless (Qt
 # offscreen platform), let it construct MainForm/HydrogenApp and tear down via
 # --quit-after-startup, and require a clean (zero) exit. Catches startup/teardown
@@ -155,10 +173,8 @@ add_test(
 	COMMAND hydrogen --nosplash --child --quit-after-startup
 			-P ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( GuiStartup PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/gui-startup-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( GuiStartup PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( GuiStartup ${CMAKE_BINARY_DIR}/gui-startup-test-home )
 
 # Splash startup verification: launch the full GUI headless WITHOUT
 # --nosplash and require that the splash screen receives an event pass
@@ -177,10 +193,8 @@ add_test(
 	COMMAND hydrogen --verify-splash-shown --child
 			-P ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( SplashStartup PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/splash-startup-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( SplashStartup PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( SplashStartup ${CMAKE_BINARY_DIR}/splash-startup-test-home )
 
 # Connect-via-IPC mode abort smoke test (ADR 0016): `hydrogen --connect-via-ipc
 # <endpoint>` against an endpoint with no engine must abort cleanly (exit 1),
@@ -196,10 +210,8 @@ if ( UNIX )
 		COMMAND ${CMAKE_SOURCE_DIR}/tools/test_editor_bad_endpoint.sh
 				$<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data 3
 	)
-	set_tests_properties( EditorBadEndpoint PROPERTIES
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/gui-startup-test-home"
-		TIMEOUT 120
-	)
+	set_tests_properties( EditorBadEndpoint PROPERTIES TIMEOUT 120 )
+	h2_set_gui_test_environment( EditorBadEndpoint ${CMAKE_BINARY_DIR}/gui-startup-test-home )
 
 	# The crash Reporter must treat that clean failed-connect as a normal exit
 	# (propagate the code, no crash dialog), not a crash. Runs the full command
@@ -209,10 +221,8 @@ if ( UNIX )
 		COMMAND ${CMAKE_SOURCE_DIR}/tools/test_editor_reporter.sh
 				$<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data 3
 	)
-	set_tests_properties( EditorReporterCleanFailure PROPERTIES
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/gui-startup-test-home"
-		TIMEOUT 120
-	)
+	set_tests_properties( EditorReporterCleanFailure PROPERTIES TIMEOUT 120 )
+	h2_set_gui_test_environment( EditorReporterCleanFailure ${CMAKE_BINARY_DIR}/gui-startup-test-home )
 endif()
 
 # Connect-via-IPC attach integration test (ADR 0016/0018): the success counterpart
@@ -239,10 +249,8 @@ add_test(
 	NAME EditorAttach
 	COMMAND plugin_editor_smoke $<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( EditorAttach PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-attach-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( EditorAttach PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( EditorAttach ${CMAKE_BINARY_DIR}/editor-attach-test-home )
 
 # Plugin-host transport gating integration test (ADR 0026): the same live
 # plugin-host engine as EditorAttach, but the spawned editor runs
@@ -257,10 +265,8 @@ add_test(
 	COMMAND plugin_editor_smoke $<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 			--verify-transport-gating
 )
-set_tests_properties( EditorTransportGating PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-transport-gating-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( EditorTransportGating PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( EditorTransportGating ${CMAKE_BINARY_DIR}/editor-transport-gating-test-home )
 
 # Version-gate integration test (ADR 0018): the refusal counterpart to
 # EditorAttach. A minimal host harness serves a *fake* engine whose hello
@@ -285,10 +291,8 @@ add_test(
 	NAME EditorVersionMismatch
 	COMMAND editor_version_mismatch $<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( EditorVersionMismatch PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-version-mismatch-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( EditorVersionMismatch PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( EditorVersionMismatch ${CMAKE_BINARY_DIR}/editor-version-mismatch-test-home )
 
 # Editor-mode assert guard integration test (ADR 0033): spawns the GUI in
 # editor mode with --exercise-editor-paths, which dispatches every safe
@@ -311,10 +315,8 @@ if ( H2CORE_HAVE_DEBUG AND NOT NDEBUG )
 		COMMAND plugin_editor_assert_guard
 				$<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 	)
-	set_tests_properties( EditorModeAssertGuard PROPERTIES
-		TIMEOUT 120
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-assert-guard-test-home"
-	)
+	set_tests_properties( EditorModeAssertGuard PROPERTIES TIMEOUT 120 )
+	h2_set_gui_test_environment( EditorModeAssertGuard ${CMAKE_BINARY_DIR}/editor-assert-guard-test-home )
 endif()
 
 # Write-surface guard (ADR 0027, Phase 4.5 step 7): static source check that the

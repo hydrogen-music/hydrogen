@@ -50,18 +50,6 @@ namespace H2Core {
 	class Instrument;
 }
 
-/** Pre-supplied arguments for a shortcut action (ADR 0033).
- *
- * Empty strings for 0-arg actions. The production path fills these from
- * InputCaptureDialog; the test path (EditorPathExerciser) fills them from
- * predefined safe values. */
-struct ShortcutArgs {
-	QString sArg1;
-	QString sArg2;
-	QString sArg3;
-	QString sArg4;
-};
-
 ///
 /// Main window
 ///
