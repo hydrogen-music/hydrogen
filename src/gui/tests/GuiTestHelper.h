@@ -124,6 +124,10 @@ class GuiTestHelper {
 		const QKeySequence& keySequence
 	);
 
+	/** Announces changes made to the shortcuts of the Preferences, the way
+	 * the Preferences dialog does, so the GUI picks them up. */
+	void applyShortcutChanges();
+
 	/** Sends @a keySequence to @a pTarget (the main window by default) the
 	 * way a user would type it, so it passes the same event filters and
 	 * shortcut handling as a real key press, and calls waitForEvents()
@@ -190,8 +194,6 @@ class GuiTestHelper {
 
 	GuiSession* m_pSession;
 	QString m_sTestSongPath;
-	/** Lets the GUI pick up changed shortcuts. */
-	void applyShortcutChanges();
 	/** Hides all windows a test may have shown. */
 	void hideWindows();
 

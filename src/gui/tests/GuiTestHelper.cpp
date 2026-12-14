@@ -43,7 +43,7 @@
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/Rack.h"
 #include "ScriptedDialogProvider.h"
-#include "Skin.h"
+#include "ShortcutHandler.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "UrlCatcher.h"
 #include "Widgets/InputCaptureDialog.h"
@@ -305,7 +305,7 @@ void GuiTestHelper::bindShortcut(
 )
 {
 	auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
-	const auto coreKeySequence = Skin::fromQKeySequence( keySequence );
+	const auto coreKeySequence = ShortcutHandler::fromQKeySequence( keySequence );
 	CPPUNIT_ASSERT( !coreKeySequence.isEmpty() );
 
 	for ( const auto& otherAction :

@@ -26,7 +26,7 @@
 #include <core/Preferences/KeySequence.h>
 #include <core/Object.h>
 
-#include "Skin.h"
+#include "ShortcutHandler.h"
 
 #include <QFile>
 #include <QKeySequence>
@@ -205,8 +205,8 @@ void KeySequenceTest::testQKeySequenceConversion()
 			H2Core::KeySequence::fromPortableText( sPin );
 		const QKeySequence qt =
 			QKeySequence::fromString( sPin, QKeySequence::PortableText );
-		CPPUNIT_ASSERT( Skin::toQKeySequence( core ) == qt );
-		CPPUNIT_ASSERT( Skin::fromQKeySequence( qt ) == core );
+		CPPUNIT_ASSERT( ShortcutHandler::toQKeySequence( core ) == qt );
+		CPPUNIT_ASSERT( ShortcutHandler::fromQKeySequence( qt ) == core );
 	}
 
 	// Deliberately no QKeySequence( StandardKey ) round-trip here: on

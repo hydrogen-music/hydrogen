@@ -45,8 +45,7 @@ void StartupTestModes::applyNonInteractivePreferences(
 }
 
 void StartupTestModes::schedulePostStartupWork( const Parser& parser,
-												QApplication* pApp,
-												MainForm* pMainForm )
+												QApplication* pApp )
 {
 	// Startup smoke test (ADR 0015/0016): once the GUI has fully
 	// constructed and shown, schedule an immediate quit so the event loop
@@ -63,7 +62,7 @@ void StartupTestModes::schedulePostStartupWork( const Parser& parser,
 	// action per timer tick, then quits the application. A crash (SIGABRT
 	// from assert(false)) shows up as a non-zero/signal exit.
 	if ( parser.getExerciseEditorPaths() ) {
-		auto* pExerciser = new EditorPathExerciser( pMainForm, pApp );
+		auto* pExerciser = new EditorPathExerciser( pApp );
 		QTimer::singleShot( 500, pExerciser, &EditorPathExerciser::start );
 	}
 

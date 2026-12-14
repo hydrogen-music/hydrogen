@@ -296,7 +296,7 @@ h2_set_gui_test_environment( EditorVersionMismatch ${CMAKE_BINARY_DIR}/editor-ve
 
 # Editor-mode assert guard integration test (ADR 0033): spawns the GUI in
 # editor mode with --exercise-editor-paths, which dispatches every safe
-# Shortcuts::Action through MainForm::executeShortcut. If any action reaches
+# Shortcuts::Action through ShortcutHandler::executeShortcut. If any action reaches
 # an ASSERT_NO_EDITOR_MODE site, the macro calls assert(false) → SIGABRT,
 # killing the process — the test detects this as a crash and fails.
 # Debug-only: ASSERT_NO_EDITOR_MODE is a no-op in release builds.

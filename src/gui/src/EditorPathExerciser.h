@@ -52,7 +52,7 @@ class EditorPathExerciser : public QObject {
 	Q_OBJECT
 
 public:
-	explicit EditorPathExerciser( MainForm* pMainForm, QObject* pParent = nullptr );
+	explicit EditorPathExerciser( QObject* pParent = nullptr );
 	~EditorPathExerciser() override = default;
 
 	void start();
@@ -70,7 +70,6 @@ private:
 	/** Human-readable name for logging. */
 	static QString actionName( H2Core::Shortcuts::Action action );
 
-	MainForm* m_pMainForm;
 	QTimer m_timer;
 	std::vector<H2Core::Shortcuts::Action> m_actions;
 	std::size_t m_nIndex = 0;

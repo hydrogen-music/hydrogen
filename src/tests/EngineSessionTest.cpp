@@ -612,7 +612,7 @@ void EngineSessionTest::testSetDefaultMidiOutNotesCrossesSplit() {
 }
 
 // ADR 0030 batch 2w — MIDI actions triggered from the GUI (keyboard
-// shortcuts in MainForm::executeShortcut) used to run only on the
+// shortcuts in ShortcutHandler::executeShortcut) used to run only on the
 // editor's mirror; they have to reach the authoritative engine's song
 // and drumkit too.
 void EngineSessionTest::testMidiActionCrossesSplit() {

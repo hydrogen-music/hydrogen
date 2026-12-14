@@ -27,6 +27,7 @@
 
 #include "GuiDialogCallSitesTest.h"
 #include "GuiDialogProviderTest.h"
+#include "GuiShortcutHandlerTest.h"
 #include "GuiShortcutsCommandsTest.h"
 #include "GuiShortcutsCoverageTest.h"
 #include "GuiShortcutsMainMenuTest.h"
@@ -36,6 +37,7 @@
 
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiDialogCallSitesTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiDialogProviderTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutHandlerTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsCommandsTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsCoverageTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMainMenuTest );

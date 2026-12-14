@@ -22,7 +22,7 @@
 #include "PluginTransportGatingVerifier.h"
 
 #include "HydrogenApp.h"
-#include "MainForm.h"
+#include "ShortcutHandler.h"
 #include "MainToolBar/MainToolBar.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 
@@ -133,9 +133,9 @@ bool PluginTransportGatingVerifier::verifyPlaylistEditor()
 
 bool PluginTransportGatingVerifier::verifyShortcutGating()
 {
-	auto pMainForm = HydrogenApp::get_instance()->getMainForm();
-	if ( pMainForm == nullptr ) {
-		___ERRORLOG( "Transport gating verification: no MainForm" );
+	auto pShortcutHandler = HydrogenApp::get_instance()->getShortcutHandler();
+	if ( pShortcutHandler == nullptr ) {
+		___ERRORLOG( "Transport gating verification: no ShortcutHandler" );
 		return false;
 	}
 	const auto pHydrogen = HydrogenApp::pHydrogen();
@@ -201,7 +201,7 @@ bool PluginTransportGatingVerifier::verifyShortcutGating()
 	// taps are no-ops with a remote tempo source), need a valid focus
 	// QObject (PlayPauseToggleAtCursor), or only toggle deactivated
 	// features (timeline, JACK, loop) — the gate in
-	// MainForm::executeShortcut covers them all the same. Count-in
+	// ShortcutHandler::executeShortcut covers them all the same. Count-in
 	// actions get a longer pump since their effect may only surface
 	// after the count-in lead-in.
 	struct GatedDispatch {
@@ -232,7 +232,7 @@ bool PluginTransportGatingVerifier::verifyShortcutGating()
 	for ( const auto& dispatch : dispatches ) {
 		ShortcutArgs args;
 		args.sArg1 = dispatch.sArg1;
-		pMainForm->executeShortcut( dispatch.action, args );
+		pShortcutHandler->executeShortcut( dispatch.action, args );
 		if ( ! checkUnchanged( actionLabel( dispatch.action ),
 							   dispatch.nPumpMs ) ) {
 			return false;

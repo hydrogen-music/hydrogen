@@ -32,7 +32,7 @@
 
 #include "HydrogenApp.h"
 #include "MainForm.h"
-#include "Skin.h"
+#include "ShortcutHandler.h"
 
 #include <QUndoStack>
 
@@ -129,7 +129,7 @@ void GuiSmokeTest::testResetStateRevertsChanges()
 	CPPUNIT_ASSERT(
 		HydrogenApp::pPreferences()
 			->getShortcuts()
-			->getActions( Skin::fromQKeySequence( addInstrumentKey ) )
+			->getActions( ShortcutHandler::fromQKeySequence( addInstrumentKey ) )
 			.empty()
 	);
 

@@ -46,6 +46,7 @@
 #include "../HydrogenApp.h"
 #include "../MainForm.h"
 #include "../MainToolBar/MainToolBar.h"
+#include "../ShortcutHandler.h"
 #include "../Skin.h"
 #include "../SongEditor/SongEditor.h"
 #include "../SongEditor/SongEditorPanel.h"
@@ -2775,9 +2776,9 @@ void PreferencesDialog::initializeShortcutsTab() {
 		// (QKeySequence::keyBindings() requires a QGuiApplication)
 		// and are injected from the GUI side.
 		m_pShortcuts->createDefaultShortcuts(
-			Skin::fromQKeySequence(
+			ShortcutHandler::fromQKeySequence(
 				QKeySequence( QKeySequence::StandardKey::Undo ) ),
-			Skin::fromQKeySequence(
+			ShortcutHandler::fromQKeySequence(
 				QKeySequence( QKeySequence::StandardKey::Redo ) ) );
 		// Reset selection as it would be too expensive to check for
 		// all currently selected items that would change and we do

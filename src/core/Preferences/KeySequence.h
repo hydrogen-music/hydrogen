@@ -61,7 +61,7 @@ namespace H2Core
  * Deliberately no NativeText, no StandardKey resolution, no
  * QKeySequence::matches(): the core must stay free of Qt::Gui, and the
  * GUI converts to QKeySequence at its boundary
- * (Skin::toQKeySequence/Skin::fromQKeySequence) whenever it needs
+ * (ShortcutHandler::toQKeySequence/fromQKeySequence) whenever it needs
  * those.
  */
 class KeySequence

@@ -38,17 +38,15 @@
 #include <core/SoundLibrary/SoundLibraryDatabase.h>
 
 #include "HydrogenApp.h"
-#include "MainForm.h"
+#include "ShortcutHandler.h"
 
 #include <QCoreApplication>
 #include <QMetaEnum>
 
 using namespace H2Core;
 
-EditorPathExerciser::EditorPathExerciser( MainForm* pMainForm,
-										  QObject* pParent )
+EditorPathExerciser::EditorPathExerciser( QObject* pParent )
 	: QObject( pParent )
-	, m_pMainForm( pMainForm )
 {
 	m_timer.setSingleShot( true );
 	m_timer.setInterval( 50 );
@@ -121,7 +119,7 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::PlaylistAddCurrentSong,
 	};
 
-	// Iterate all action enum values from FirstWith0Args to the last MainForm
+	// Iterate all action enum values from FirstWith0Args to the last main menu
 	// action. We use the actionInfoMap to determine valid actions.
 	const auto pPref = HydrogenApp::pPreferences();
 	const auto pShortcuts = pPref->getShortcuts();
@@ -365,7 +363,8 @@ void EditorPathExerciser::exerciseNextAction()
 		}
 
 		default:
-			m_pMainForm->executeShortcut( action, args );
+			HydrogenApp::get_instance()->getShortcutHandler()->executeShortcut(
+				action, args );
 	}
 
 	++m_nIndex;

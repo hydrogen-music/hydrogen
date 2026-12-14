@@ -29,6 +29,7 @@
 #include "../Compatibility/MouseEvent.h"
 #include "../HydrogenApp.h"
 #include "../MainForm.h"
+#include "../ShortcutHandler.h"
 #include "../Skin.h"
 #include "../UndoActions.h"
 #include "../Widgets/Button.h"
@@ -210,7 +211,7 @@ PlaylistEditor::~PlaylistEditor()
 void PlaylistEditor::populateMenuBar() {
 	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
 	const auto pPref = HydrogenApp::pPreferences();
-	const auto pShortcuts = pPref->getShortcuts();
+	auto pShortcutHandler = HydrogenApp::get_instance()->getShortcutHandler();
 	const QFont font( pPref->getFontTheme()->m_sApplicationFontFamily,
 					 getPointSize( pPref->getFontTheme()->m_fontSize ) );
 	
@@ -224,37 +225,30 @@ void PlaylistEditor::populateMenuBar() {
 
 	auto pActionNew = m_pPlaylistMenu->addAction(
 		tr( "&New Playlist" ), this, SLOT( newPlaylist() ) );
-	pActionNew->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::NewPlaylist ) ) );
+	pShortcutHandler->bind( pActionNew, Shortcuts::Action::NewPlaylist );
 	auto pActionOpen = m_pPlaylistMenu->addAction(
 		tr( "&Open Playlist" ), this, SLOT( openPlaylist() ) );
-	pActionOpen->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenPlaylist ) ) );
+	pShortcutHandler->bind( pActionOpen, Shortcuts::Action::OpenPlaylist );
 	m_pPlaylistMenu->addSeparator();
 	auto pActionSave = m_pPlaylistMenu->addAction(
 		tr( "&Save Playlist" ), this, SLOT( savePlaylist() ) );
-	pActionSave->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SavePlaylist ) ) );
+	pShortcutHandler->bind( pActionSave, Shortcuts::Action::SavePlaylist );
 	auto pActionSaveAs = m_pPlaylistMenu->addAction(
 		tr( "Save Playlist &as" ), this, SLOT( savePlaylistAs() ) );
-	pActionSaveAs->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveAsPlaylist ) ) );
+	pShortcutHandler->bind( pActionSaveAs, Shortcuts::Action::SaveAsPlaylist );
 	m_pPlaylistMenu->addSeparator();				// -----
 	auto pActionAddSong = m_pPlaylistMenu->addAction(
 		tr( "Add song to Play&list" ), this, SLOT( addSong() ) );
-	pActionAddSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistAddSong ) ) );
+	pShortcutHandler->bind( pActionAddSong, Shortcuts::Action::PlaylistAddSong );
 	auto pActionAddCurrentSong = m_pPlaylistMenu->addAction(
 		tr( "Add &current song to Playlist" ), this, SLOT( addCurrentSong() ) );
-	pActionAddCurrentSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistAddCurrentSong ) ) );
+	pShortcutHandler->bind( pActionAddCurrentSong, Shortcuts::Action::PlaylistAddCurrentSong );
 
 	m_pPlaylistMenu->addSeparator();				// -----
 
 	auto pActionRemoveSong = m_pPlaylistMenu->addAction(
 		tr( "&Remove selected song from Playlist" ), this, SLOT( removeSong() ) );
-	pActionRemoveSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistRemoveSong ) ) );
+	pShortcutHandler->bind( pActionRemoveSong, Shortcuts::Action::PlaylistRemoveSong );
 	m_actionsSelected.push_back( pActionRemoveSong );
 	m_pPlaylistMenu->setFont( font );
 
@@ -262,8 +256,7 @@ void PlaylistEditor::populateMenuBar() {
 	m_pUndoMenu = m_pMenubar->addMenu( pCommonStrings->getUndoMenuUndo() );
 	auto pUndoAction = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuUndo(), this, SLOT( undo() ) );
-	pUndoAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::Undo ) ) );
+	pShortcutHandler->bind( pUndoAction, Shortcuts::Action::Undo );
 	pUndoAction->setEnabled( false );
 	connect( m_pUndoStack, &QUndoStack::canUndoChanged,
 			 [=]( bool bCanUndo ) {
@@ -273,8 +266,7 @@ void PlaylistEditor::populateMenuBar() {
 			 } );
 	auto pRedoAction = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuRedo(), this, SLOT( redo() ) );
-	pRedoAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::Redo ) ) );
+	pShortcutHandler->bind( pRedoAction, Shortcuts::Action::Redo );
 	pRedoAction->setEnabled( false );
 	connect( m_pUndoStack, &QUndoStack::canRedoChanged,
 			 [=]( bool bCanRedo ) {
@@ -284,8 +276,7 @@ void PlaylistEditor::populateMenuBar() {
 			 } );
 	auto pActionUndoHistory = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuHistory(), this, SLOT( showUndoHistory() ) );
-	pActionUndoHistory->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowUndoHistory ) ) );
+	pShortcutHandler->bind( pActionUndoHistory, Shortcuts::Action::ShowUndoHistory );
 
 #ifndef WIN32
 	// Script menu
@@ -293,20 +284,17 @@ void PlaylistEditor::populateMenuBar() {
 
 	auto pActionNewScript = m_pScriptMenu->addAction(
 		tr( "&Create a new Script" ), this, SLOT( newScript() ) );
-	pActionNewScript->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistCreateScript ) ) );
+	pShortcutHandler->bind( pActionNewScript, Shortcuts::Action::PlaylistCreateScript );
 	m_actionsSelected.push_back( pActionNewScript );
 
 	auto pActionAddScript = m_pScriptMenu->addAction(
 		tr( "&Add Script to selected song" ), this, SLOT( loadScript() ) );
-	pActionAddScript->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistAddScript ) ) );
+	pShortcutHandler->bind( pActionAddScript, Shortcuts::Action::PlaylistAddScript );
 	m_actionsSelected.push_back( pActionAddScript );
 
 	auto pScriptEditAction = m_pScriptMenu->addAction(
 		tr( "&Edit selected Script" ), this, SLOT( editScript() ) );
-	pScriptEditAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistEditScript ) ) );
+	pShortcutHandler->bind( pScriptEditAction, Shortcuts::Action::PlaylistEditScript );
 	m_actionsSelected.push_back( pScriptEditAction );
 	m_actionsSelectedScript.push_back( pScriptEditAction );
 
@@ -314,8 +302,7 @@ void PlaylistEditor::populateMenuBar() {
 
 	auto pScriptRemoveAction = m_pScriptMenu->addAction(
 		tr( "&Remove selected Script" ), this, SLOT( removeScript() ) );
-	pScriptRemoveAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistRemoveScript ) ) );
+	pShortcutHandler->bind( pScriptRemoveAction, Shortcuts::Action::PlaylistRemoveScript );
 	m_actionsSelected.push_back( pScriptRemoveAction );
 	m_actionsSelectedScript.push_back( pScriptRemoveAction );
 
@@ -1165,9 +1152,6 @@ void PlaylistEditor::onPreferencesChanged( const H2Core::Preferences::Changes& c
 		updateIcons();
 	}
 	
-	if ( changes & H2Core::Preferences::Changes::ShortcutTab ) {
-		populateMenuBar();
-	}
 }
 
 PlaylistTableWidget::PlaylistTableWidget( QWidget* pParent )

@@ -40,6 +40,7 @@
 #include "HydrogenApp.h"
 #include "MainForm.h"
 #include "MainToolBar/MainToolBar.h"
+#include "ShortcutHandler.h"
 #include "Skin.h"
 
 #include <QApplication>
@@ -85,10 +86,10 @@ void GuiSession::setUpApplication(
 	// therefore injected from the GUI side.
 	if ( pPref->getShortcuts()->requiresDefaults() ) {
 		pPref->getShortcuts()->createDefaultShortcuts(
-			Skin::fromQKeySequence(
+			ShortcutHandler::fromQKeySequence(
 				QKeySequence( QKeySequence::StandardKey::Undo )
 			),
-			Skin::fromQKeySequence(
+			ShortcutHandler::fromQKeySequence(
 				QKeySequence( QKeySequence::StandardKey::Redo )
 			)
 		);

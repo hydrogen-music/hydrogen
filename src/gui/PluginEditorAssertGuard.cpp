@@ -27,7 +27,7 @@
 // EngineSession — and then launches the real Hydrogen GUI out-of-process
 // with --exercise-editor-paths. In that mode the GUI connects via IPC,
 // enters ProcessMode::Editor, and the EditorPathExerciser dispatches every
-// safe Shortcuts::Action through MainForm::executeShortcut.
+// safe Shortcuts::Action through ShortcutHandler::executeShortcut.
 //
 // If any action reaches an ASSERT_NO_EDITOR_MODE site, the macro calls
 // assert(false) → SIGABRT, killing the GUI process. The test detects this as

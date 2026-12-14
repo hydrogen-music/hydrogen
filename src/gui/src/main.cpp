@@ -547,7 +547,7 @@ int main(int argc, char *argv[])
 		// Hidden test-mode options (ADR 0015/0016, 0033, 0026): schedule the
 		// smoke-test quit, the editor-path exerciser, or the transport-gating
 		// verifier. The mode logic lives in StartupTestModes.
-		StartupTestModes::schedulePostStartupWork( parser, pQApp, pMainForm );
+		StartupTestModes::schedulePostStartupWork( parser, pQApp );
 
 		nExecResult = pQApp->exec();
 

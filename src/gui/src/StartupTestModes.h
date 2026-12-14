@@ -28,7 +28,6 @@
 #include <QtGlobal>
 
 class Parser;
-class MainForm;
 
 // Only used as pointer/reference arguments of declarations (defined in
 // StartupTestModes.cpp); a namespace-enclosed forward declaration keeps
@@ -69,8 +68,7 @@ namespace StartupTestModes {
 	 * the smoke-test quit (one event-loop pass, then clean teardown), the
 	 * editor-path exerciser (ADR 0033), and the transport-gating verifier
 	 * (ADR 0026). Call once the GUI is fully constructed and shown. */
-	void schedulePostStartupWork( const Parser& parser, QApplication* pApp,
-								  MainForm* pMainForm );
+	void schedulePostStartupWork( const Parser& parser, QApplication* pApp );
 }
 
 #endif // H2C_STARTUP_TEST_MODES_H

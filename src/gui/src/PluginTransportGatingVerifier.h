@@ -37,7 +37,7 @@
  * selects without starting playback).
  *
  * The same ownership applies to the keyboard shortcuts dispatched
- * through MainForm::executeShortcut: the ones backed by host-owned state
+ * through ShortcutHandler::executeShortcut: the ones backed by host-owned state
  * (transport, tempo, playhead, timeline, loop, JACK, playlist transport)
  * or by deactivated features (beat counter, tap tempo, count-in) must
  * not reach the engine either.
@@ -66,7 +66,7 @@ private:
 	bool verifyMainToolBar();
 	bool verifyPlaylistEditor();
 
-	/** Dispatch the gated shortcuts through MainForm::executeShortcut
+	/** Dispatch the gated shortcuts through ShortcutHandler::executeShortcut
 	 * and assert the mirrored engine state (transport state, tempo,
 	 * playhead) stays untouched. Only the observable subset is
 	 * dispatched; gated shortcuts that are inert engine-side under a
