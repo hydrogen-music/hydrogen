@@ -30,6 +30,7 @@
 #include "GuiShortcutHandlerTest.h"
 #include "GuiShortcutsCommandsTest.h"
 #include "GuiShortcutsCoverageTest.h"
+#include "GuiShortcutsMainMenuGapsTest.h"
 #include "GuiShortcutsMainMenuTest.h"
 #include "GuiShortcutsPlaylistEditorTest.h"
 #include "GuiShortcutsVirtualKeyboardTest.h"
@@ -40,6 +41,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION( GuiDialogProviderTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutHandlerTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsCommandsTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsCoverageTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMainMenuGapsTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMainMenuTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPlaylistEditorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsVirtualKeyboardTest );

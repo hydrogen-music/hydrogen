@@ -75,11 +75,17 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::SaveSong,
 		Shortcuts::Action::SaveAsSong,
 		Shortcuts::Action::OpenPattern,
+		Shortcuts::Action::NewPattern,
+		Shortcuts::Action::EditPatternProperties,
+		Shortcuts::Action::SavePattern,
+		Shortcuts::Action::DuplicatePattern,
+		Shortcuts::Action::ImportOnlinePattern,
 		// Drumkit dialogs
 		Shortcuts::Action::NewDrumkit,
 		Shortcuts::Action::OpenDrumkit,
 		Shortcuts::Action::EditDrumkitProperties,
 		Shortcuts::Action::SaveDrumkitToSoundLibrary,
+		Shortcuts::Action::SaveAsDrumkit,
 		Shortcuts::Action::ImportDrumkit,
 		Shortcuts::Action::ImportOnlineDrumkit,
 		Shortcuts::Action::AddComponent,
@@ -112,6 +118,7 @@ void EditorPathExerciser::buildActionList()
 		// that may persist; safe but noisy in headless, skip for cleanliness
 		Shortcuts::Action::ShowAudioEngineInfo,
 		Shortcuts::Action::ShowFilesystemInfo,
+		Shortcuts::Action::ShowMidiControlDialog,
 		// SaveDrumkitToSoundLibrary is already skipped above
 		// ClearAllInstruments calls action_drumkit_new() which may prompt
 		Shortcuts::Action::ClearAllInstruments,

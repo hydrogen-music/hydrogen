@@ -39,6 +39,8 @@
 #include "GuiSession.h"
 #include "HydrogenApp.h"
 #include "MainForm.h"
+#include "MainToolBar/MainToolBar.h"
+#include "MainToolBar/MidiControlDialog.h"
 #include "Mixer/Mixer.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/Rack.h"
@@ -516,6 +518,11 @@ void GuiTestHelper::hideWindows()
 	}
 	if ( pHydrogenApp->getRack()->isVisible() ) {
 		pHydrogenApp->showRack( false );
+	}
+	// Through the toolbar, which keeps its button in sync.
+	auto pMainToolBar = pHydrogenApp->getMainToolBar();
+	if ( pMainToolBar->getMidiControlDialog()->isVisible() ) {
+		pMainToolBar->setMidiControlDialogVisible( false );
 	}
 	// Info windows and undo histories have no toggle.
 	for ( auto* pWidget : QApplication::topLevelWidgets() ) {

@@ -28,6 +28,7 @@
 #include <core/CommonStrings.h>
 #include "../HydrogenApp.h"
 #include "../PatternPropertiesDialog.h"
+#include "../DialogProvider.h"
 #include "../MainToolBar/MainToolBar.h"
 #include "../Skin.h"
 #include "../UndoActions.h"
@@ -872,7 +873,7 @@ void SongEditorPanel::addNewPattern()
 		nullptr, pNewPattern, 0, PatternPropertiesDialog::Action::None
 	);
 
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 	int nRow;

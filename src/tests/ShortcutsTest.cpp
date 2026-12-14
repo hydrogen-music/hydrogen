@@ -40,6 +40,7 @@
 using namespace H2Core;
 
 namespace {
+using Action = Shortcuts::Action;
 using Category = Shortcuts::Category;
 using Description = Shortcuts::Description;
 
@@ -724,6 +725,48 @@ void ShortcutsTest::testEditorCategoriesHaveNoDefaults() {
 		CPPUNIT_ASSERT_MESSAGE(
 			QString::number( static_cast<int>( action ) ).toStdString(),
 			pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testMainMenuGapActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	auto composed = [&]( const QString& sPrefix, const QString& sEntry ) {
+		return QString( "%1: %2" ).arg( sPrefix ).arg( sEntry );
+	};
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::NewPattern,
+		  composed( strings.getPattern(), strings.getMenuActionNew() ) },
+		{ Action::EditPatternProperties,
+		  composed( strings.getPattern(), strings.getMenuActionProperties() ) },
+		{ Action::SavePattern,
+		  composed( strings.getPattern(), strings.getMenuActionSave() ) },
+		{ Action::DuplicatePattern, strings.getActionDuplicatePattern() },
+		{ Action::ImportOnlinePattern,
+		  composed( strings.getPattern(), strings.getMenuActionOnlineImport() ) },
+		{ Action::SaveAsDrumkit,
+		  composed( strings.getDrumkitLabel(), strings.getMenuActionSaveAs() ) },
+		{ Action::ShowMidiControlDialog, strings.getMidiControl() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getActionInfo( action ).category ==
+						 Category::MainMenu
+		);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, strings ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
 		);
 	}
 

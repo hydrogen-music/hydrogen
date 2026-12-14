@@ -705,6 +705,30 @@ void Shortcuts::createActionInfoMap() {
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Show donate dialog" ) );
 
+	insertActionInfo( Shortcuts::Action::NewPattern,
+					  Description::Composed{ &CommonStrings::getPattern,
+											 &CommonStrings::getMenuActionNew } );
+	insertActionInfo(
+		Shortcuts::Action::EditPatternProperties,
+		Description::Composed{ &CommonStrings::getPattern,
+							   &CommonStrings::getMenuActionProperties } );
+	insertActionInfo( Shortcuts::Action::SavePattern,
+					  Description::Composed{ &CommonStrings::getPattern,
+											 &CommonStrings::getMenuActionSave } );
+	insertActionInfo(
+		Shortcuts::Action::DuplicatePattern,
+		Description::Common{ &CommonStrings::getActionDuplicatePattern } );
+	insertActionInfo(
+		Shortcuts::Action::ImportOnlinePattern,
+		Description::Composed{ &CommonStrings::getPattern,
+							   &CommonStrings::getMenuActionOnlineImport } );
+	insertActionInfo(
+		Shortcuts::Action::SaveAsDrumkit,
+		Description::Composed{ &CommonStrings::getDrumkitLabel,
+							   &CommonStrings::getMenuActionSaveAs } );
+	insertActionInfo( Shortcuts::Action::ShowMidiControlDialog,
+					  Description::Common{ &CommonStrings::getMidiControl } );
+
 	// Virtual VK keyboard
 	insertActionInfo( Shortcuts::Action::VK_36_C2,
 					  QT_TRANSLATE_NOOP( "Shortcuts", "VK Note-on Pitch 36 (C2)" ) );

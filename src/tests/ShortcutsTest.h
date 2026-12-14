@@ -53,6 +53,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testDescribeUnknownAction );
 	CPPUNIT_TEST( testCategoryLabels );
 	CPPUNIT_TEST( testEditorCategoriesHaveNoDefaults );
+	CPPUNIT_TEST( testMainMenuGapActions );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -85,6 +86,8 @@ public:
 	 * plain keys are taken by the virtual keyboard. Editor actions are
 	 * bound by the user. */
 	void testEditorCategoriesHaveNoDefaults();
+	/** Main menu entries which had no action (proposal 0007, Phase 1). */
+	void testMainMenuGapActions();
 };
 
 #endif

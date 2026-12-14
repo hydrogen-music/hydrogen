@@ -42,6 +42,7 @@
 #include "DialogProvider.h"
 #include "HydrogenApp.h"
 #include "MainForm.h"
+#include "MainToolBar/MainToolBar.h"
 #include "PatternEditor/PatternEditorPanel.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
@@ -915,11 +916,26 @@ void ShortcutHandler::executeMainMenu( H2Core::Shortcuts::Action action ) {
 	case Shortcuts::Action::SaveAsSong:
 		pMainForm->action_file_save_as();
 		break;
+	case Shortcuts::Action::NewPattern:
+		pMainForm->action_pattern_new();
+		break;
 	case Shortcuts::Action::OpenPattern:
 		pMainForm->action_pattern_open();
 		break;
+	case Shortcuts::Action::EditPatternProperties:
+		pMainForm->action_pattern_properties();
+		break;
+	case Shortcuts::Action::SavePattern:
+		pMainForm->action_pattern_save();
+		break;
 	case Shortcuts::Action::ExportPattern:
 		pMainForm->action_pattern_save_as();
+		break;
+	case Shortcuts::Action::DuplicatePattern:
+		pMainForm->action_pattern_duplicate();
+		break;
+	case Shortcuts::Action::ImportOnlinePattern:
+		pMainForm->action_pattern_onlineImport();
 		break;
 	case Shortcuts::Action::ExportSong:
 		pMainForm->action_file_export();
@@ -958,6 +974,9 @@ void ShortcutHandler::executeMainMenu( H2Core::Shortcuts::Action action ) {
 		break;
 	case Shortcuts::Action::SaveDrumkitToSoundLibrary:
 		pMainForm->action_drumkit_save();
+		break;
+	case Shortcuts::Action::SaveAsDrumkit:
+		pMainForm->action_drumkit_save_as();
 		break;
 	case Shortcuts::Action::ExportDrumkit:
 		pMainForm->action_drumkit_export();
@@ -1007,6 +1026,13 @@ void ShortcutHandler::executeMainMenu( H2Core::Shortcuts::Action action ) {
 	case Shortcuts::Action::ShowPreferencesDialog:
 		pMainForm->showPreferencesDialog();
 		break;
+	case Shortcuts::Action::ShowMidiControlDialog: {
+		auto pMainToolBar = pHydrogenApp->getMainToolBar();
+		if ( pMainToolBar != nullptr ) {
+			pMainToolBar->setMidiControlDialogVisible( true );
+		}
+		break;
+	}
 
 	case Shortcuts::Action::ShowAudioEngineInfo:
 		pMainForm->action_debug_showAudioEngineInfo();

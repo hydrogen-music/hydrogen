@@ -49,6 +49,7 @@ set(GUI_TEST_SUITES
 	GuiShortcutHandlerTest
 	GuiShortcutsCommandsTest
 	GuiShortcutsCoverageTest
+	GuiShortcutsMainMenuGapsTest
 	GuiShortcutsMainMenuTest
 	GuiShortcutsPlaylistEditorTest
 	GuiShortcutsVirtualKeyboardTest

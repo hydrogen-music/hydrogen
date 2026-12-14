@@ -237,6 +237,14 @@ public:
 		ShowReportBug			 	= 548,
 		ShowDonate				 	= 549,
 
+		NewPattern				 	= 550,
+		EditPatternProperties	 	= 551,
+		SavePattern				 	= 552,
+		DuplicatePattern		 	= 553,
+		ImportOnlinePattern		 	= 554,
+		SaveAsDrumkit			 	= 555,
+		ShowMidiControlDialog	 	= 556,
+
 		// Playlist editor
 		PlaylistAddSong			 	= 600,
 		PlaylistAddCurrentSong	 	= 601,
@@ -488,7 +496,7 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::VK_59_B3 ) ==
 			   Shortcuts::Category::VirtualKeyboard );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::NewSong ) ==
 			   Shortcuts::Category::MainMenu );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::ShowDonate ) ==
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::ShowMidiControlDialog ) ==
 			   Shortcuts::Category::MainMenu );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistAddSong ) ==
 			   Shortcuts::Category::PlaylistEditor );

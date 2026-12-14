@@ -423,35 +423,42 @@ void MainForm::createMenuBar()
 	m_pPatternMenu = pMenubar->addMenu( tr( "Pa&ttern" ) );
 	auto pActionPatternNew = m_pPatternMenu->addAction(
 		tr( "&New" ), this, SLOT( action_pattern_new() ) );
-	// pShortcutHandler->bind( pActionPatternNew, Shortcuts::Action::NewPattern );
+	pShortcutHandler->bind( pActionPatternNew, Shortcuts::Action::NewPattern );
 
 	auto pActionPatternOpen = m_pPatternMenu->addAction(
 		tr( "&Open" ), this, SLOT( action_pattern_open() ) );
-	// pShortcutHandler->bind( pActionPatternOpen, Shortcuts::Action::OpenPattern );
+	pShortcutHandler->bind( pActionPatternOpen, Shortcuts::Action::OpenPattern );
 
 	m_pPatternMenu->addSeparator();				// -----
 
 	m_pPatternPropertiesAction = m_pPatternMenu->addAction(
 		tr( "&Properties" ), this, SLOT( action_pattern_properties() ) );
-	// pShortcutHandler->bind( pActionPatternProperties, Shortcuts::Action::EditPatternProperties );
+	pShortcutHandler->bind(
+		m_pPatternPropertiesAction, Shortcuts::Action::EditPatternProperties
+	);
 	m_pSavePatternAction = m_pPatternMenu->addAction(
 		tr( "&Save" ), this, SLOT( action_pattern_save() ) );
-	// pShortcutHandler->bind( pActionPatternSave, Shortcuts::Action::SavePatternToSoundLibrary );
+	pShortcutHandler->bind( m_pSavePatternAction, Shortcuts::Action::SavePattern );
 
 	m_pSavePatternAsAction = m_pPatternMenu->addAction(
 		sLabelSaveAs, this, SLOT( action_pattern_save_as() ) );
-	// pShortcutHandler->bind( pActionPatternSaveAs, Shortcuts::Action::SaveAsPattern );
+	pShortcutHandler->bind( m_pSavePatternAsAction, Shortcuts::Action::ExportPattern );
 
 	m_pPatternMenu->addSeparator();				// -----
 
 	m_pDuplicatePatternAction = m_pPatternMenu->addAction(
 		tr( "&Duplicate" ), this, SLOT( action_pattern_duplicate() ) );
-	// pShortcutHandler->bind( pActionDuplicatePattern, Shortcuts::Action::DuplicatePattern );
+	pShortcutHandler->bind(
+		m_pDuplicatePatternAction, Shortcuts::Action::DuplicatePattern
+	);
 
 	m_pPatternMenu->addSeparator();				// -----
 
-	m_pPatternMenu->addAction(
+	auto pActionPatternOnlineImport = m_pPatternMenu->addAction(
 		tr( "On&line Import" ), this, SLOT( action_pattern_onlineImport() ) );
+	pShortcutHandler->bind(
+		pActionPatternOnlineImport, Shortcuts::Action::ImportOnlinePattern
+	);
 
 	// DRUMKITS MENU
 	m_pDrumkitMenu = pMenubar->addMenu( tr( "Drum&kit" ) );
@@ -471,11 +478,13 @@ void MainForm::createMenuBar()
 
 	auto pActionDrumkitSave = m_pDrumkitMenu->addAction(
 		tr( "&Save" ), this, SLOT( action_drumkit_save() ) );
-	// pShortcutHandler->bind( pActionDrumkitSave, Shortcuts::Action::SaveDrumkitToSoundLibrary );
+	pShortcutHandler->bind(
+		pActionDrumkitSave, Shortcuts::Action::SaveDrumkitToSoundLibrary
+	);
 
 	auto pActionDrumkitSaveAs = m_pDrumkitMenu->addAction(
 		sLabelSaveAs, this, SLOT( action_drumkit_save_as() ) );
-	// pShortcutHandler->bind( pActionDrumkitSaveAs, Shortcuts::Action::SaveDrumkitToSoundLibrary );
+	pShortcutHandler->bind( pActionDrumkitSaveAs, Shortcuts::Action::SaveAsDrumkit );
 
 	if ( bUnderSessionManagement ) {
 		m_pDrumkitMenu->addAction( tr( "Save &To Session" ), this,
@@ -552,6 +561,9 @@ void MainForm::createMenuBar()
 		HydrogenApp::get_instance()->getMainToolBar()
 			->setMidiControlDialogVisible( true );
 	} );
+	pShortcutHandler->bind(
+		pActionMidiControlDialog, Shortcuts::Action::ShowMidiControlDialog
+	);
 	auto pActionPreferences = m_pOptionsMenu->addAction(
 		tr("&Preferences"), this, SLOT( showPreferencesDialog() ) );
 	pShortcutHandler->bind( pActionPreferences, Shortcuts::Action::ShowPreferencesDialog );
