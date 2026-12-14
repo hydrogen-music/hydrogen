@@ -277,6 +277,10 @@ MainForm::~MainForm()
 	delete m_pUndoView;
 
 	if (h2app != nullptr) {
+		// The undo stack is deleted along with this widget after the
+		// HydrogenApp. Clearing it then must not reach the handlers above,
+		// which look up the MainForm via the HydrogenApp.
+		disconnect( h2app->m_pUndoStack, nullptr, nullptr, nullptr );
 		delete h2app;
 		h2app = nullptr;
 	}
