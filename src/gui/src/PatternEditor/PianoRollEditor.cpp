@@ -262,107 +262,84 @@ PitchSidebar::PitchSidebar( QWidget *parent, int nHeight, int nGridHeight )
 	}
 
 	// Popup menu
-	m_pFunctionPopup = new QMenu( this );
-	auto clearAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionClearAllNotesInRow() );
-	connect( clearAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->clearNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			pPatternEditorPanel->getPatternNumber(),
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
+	auto addRowAction = [&]( QMenu* pMenu, const QString& sText,
+							 PatternEditorPanel::RowAction action ) {
+		auto pAction = pMenu->addAction( sText );
+		PatternEditorPanel::bindRowAction( pAction, action );
+		connect( pAction, &QAction::triggered, this, [=]() {
+			pPatternEditorPanel->applyRowAction(
+				action, pPatternEditorPanel->getSelectedRowDB(),
+				Note::Pitch::fromLine( m_nRowClicked )
+			);
+		} );
+		return pAction;
+	};
+	using RowAction = PatternEditorPanel::RowAction;
 
-	m_pFunctionPopupSub = new QMenu(
-		pCommonStrings->getActionFillNotes(), m_pFunctionPopup );
-	auto fillAllAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillAllNotes() );
-	connect( fillAllAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::All,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto fillEverySecondAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEverySecondNote() );
-	connect( fillEverySecondAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::EverySecond,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto fillEveryThirdAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryThirdNote() );
-	connect( fillEveryThirdAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::EveryThird,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto fillEveryFourthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryFourthNote() );
-	connect( fillEveryFourthAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::EveryFourth,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto fillEverySixthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEverySixthNote() );
-	connect( fillEverySixthAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::EverySixth,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto fillEveryEighthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryEighthNote() );
-	connect( fillEveryEighthAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::EveryEighth,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto fillEveryTwelfthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryTwelfthNote() );
-	connect( fillEveryTwelfthAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::EveryTwelfth,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto fillEverySixteenthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEverySixteenthNote() );
-	connect( fillEverySixteenthAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->fillNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			PatternEditorPanel::FillNotes::EverySixteenth,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
+	m_pFunctionPopup = new QMenu( this );
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionClearAllNotesInRow(),
+		RowAction::ClearNotes
+	);
+
+	m_pFunctionPopupSub =
+		new QMenu( pCommonStrings->getActionFillNotes(), m_pFunctionPopup );
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillAllNotes(),
+		RowAction::FillAllNotes
+	);
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEverySecondNote(),
+		RowAction::FillEverySecondNote
+	);
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryThirdNote(),
+		RowAction::FillEveryThirdNote
+	);
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryFourthNote(),
+		RowAction::FillEveryFourthNote
+	);
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEverySixthNote(),
+		RowAction::FillEverySixthNote
+	);
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryEighthNote(),
+		RowAction::FillEveryEighthNote
+	);
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryTwelfthNote(),
+		RowAction::FillEveryTwelfthNote
+	);
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEverySixteenthNote(),
+		RowAction::FillEverySixteenthNote
+	);
 	m_pFunctionPopup->addMenu( m_pFunctionPopupSub );
 
-	auto selectNotesAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionSelectNotes() );
-	connect( selectNotesAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->getVisibleEditor()->selectAllNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(),
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionSelectNotes(),
+		RowAction::SelectNotes
+	);
 
 	m_pFunctionPopup->addSection( pCommonStrings->getActionEditAllPatterns() );
-	auto cutNotesAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionCutAllNotes() );
-	connect( cutNotesAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->cutNotesFromRowOfAllPatterns(
-			pPatternEditorPanel->getSelectedRowDB(),
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto copyNotesAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionCopyNotes() );
-	connect( copyNotesAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->copyNotesFromRowOfAllPatterns(
-			pPatternEditorPanel->getSelectedRowDB(),
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto pasteNotesAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionPasteAllNotes() );
-	connect( pasteNotesAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->pasteNotesToRowOfAllPatterns(
-			pPatternEditorPanel->getSelectedRowDB(),
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
-	auto clearAllAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionClearAllNotes() );
-	connect( clearAllAction, &QAction::triggered, this, [=](){
-		pPatternEditorPanel->clearNotesInRow(
-			pPatternEditorPanel->getSelectedRowDB(), -1,
-			Note::Pitch::fromLine( m_nRowClicked ) ); } );
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionCutAllNotes(),
+		RowAction::CutNotesAllPatterns
+	);
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionCopyNotes(),
+		RowAction::CopyNotesAllPatterns
+	);
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionPasteAllNotes(),
+		RowAction::PasteNotesAllPatterns
+	);
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionClearAllNotes(),
+		RowAction::ClearNotesAllPatterns
+	);
 
 	m_pFunctionPopup->setObjectName( "PianoRollFunctionPopup" );
 }

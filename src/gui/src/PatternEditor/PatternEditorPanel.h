@@ -390,6 +390,43 @@ class PatternEditorPanel : public QWidget,
 		H2Core::Note::Pitch = H2Core::Note::Pitch::Invalid
 	);
 
+	/** Functions of the popup menus of #PatternEditorSidebar and
+	 * #PitchSidebar. Each acts on a single row. */
+	enum class RowAction {
+		/** In the current pattern. */
+		ClearNotes,
+		FillAllNotes,
+		FillEverySecondNote,
+		FillEveryThirdNote,
+		FillEveryFourthNote,
+		FillEverySixthNote,
+		FillEveryEighthNote,
+		FillEveryTwelfthNote,
+		FillEverySixteenthNote,
+		SelectNotes,
+		CutNotesAllPatterns,
+		CopyNotesAllPatterns,
+		PasteNotesAllPatterns,
+		ClearNotesAllPatterns,
+		DuplicateInstrument,
+		/** Opens the inline editor of the instrument name. */
+		RenameInstrument,
+		DeleteInstrument
+	};
+	/** Applies @a action to row @a nRow.
+	 *
+	 * @param pitch In the #PianoRollEditor, the line of the row to act on.
+	 *   #H2Core::Note::Pitch::Invalid stands for all lines. The instrument
+	 *   actions ignore it. */
+	void applyRowAction(
+		RowAction action,
+		int nRow,
+		H2Core::Note::Pitch pitch = H2Core::Note::Pitch::Invalid
+	);
+	/** Shows the key of the shortcut of @a action in the popup entry
+	 * @a pEntry. */
+	static void bindRowAction( QAction* pEntry, RowAction action );
+
 	int getResolution() const;
 	bool isQuantized() const;
 	bool isUsingTriplets() const;

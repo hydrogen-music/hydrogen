@@ -55,6 +55,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testEditorCategoriesHaveNoDefaults );
 	CPPUNIT_TEST( testMainMenuGapActions );
 	CPPUNIT_TEST( testPatternEditorActions );
+	CPPUNIT_TEST( testPatternEditorRowActions );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -91,6 +92,8 @@ public:
 	void testMainMenuGapActions();
 	/** Note grid actions of the pattern editor (proposal 0007, Phase 2). */
 	void testPatternEditorActions();
+	/** Entries of the popup menus of the pattern editor sidebars. */
+	void testPatternEditorRowActions();
 };
 
 #endif

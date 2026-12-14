@@ -30,6 +30,7 @@ class PatternTest : public CppUnit::TestCase {
 	CPPUNIT_TEST( testCustomLegacyImport );
 	CPPUNIT_TEST( testPatternPathStorage );
 	CPPUNIT_TEST( testPurgeInstrument );
+	CPPUNIT_TEST( testFindFreePositions );
 	CPPUNIT_TEST_SUITE_END();
 
 	public:
@@ -41,6 +42,8 @@ class PatternTest : public CppUnit::TestCase {
 		void testCustomLegacyImport();
 		void testPatternPathStorage();
 		void testPurgeInstrument();
+		/** Used to fill a row of the pattern editor with notes. */
+		void testFindFreePositions();
 };
 
 

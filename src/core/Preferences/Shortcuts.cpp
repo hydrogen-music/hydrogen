@@ -823,6 +823,61 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo(
 		Shortcuts::Action::RandomizeNoteVelocity,
 		Description::Common{ &CommonStrings::getActionRandomizeVelocity } );
+	insertActionInfo(
+		Shortcuts::Action::ClearNotesInRow,
+		Description::Common{ &CommonStrings::getActionClearAllNotesInRow } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowAll,
+		Description::Common{ &CommonStrings::getActionFillAllNotes } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowEvery2nd,
+		Description::Common{ &CommonStrings::getActionFillEverySecondNote } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowEvery3rd,
+		Description::Common{ &CommonStrings::getActionFillEveryThirdNote } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowEvery4th,
+		Description::Common{ &CommonStrings::getActionFillEveryFourthNote } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowEvery6th,
+		Description::Common{ &CommonStrings::getActionFillEverySixthNote } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowEvery8th,
+		Description::Common{ &CommonStrings::getActionFillEveryEighthNote } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowEvery12th,
+		Description::Common{ &CommonStrings::getActionFillEveryTwelfthNote } );
+	insertActionInfo(
+		Shortcuts::Action::FillNotesInRowEvery16th,
+		Description::Common{ &CommonStrings::getActionFillEverySixteenthNote } );
+	insertActionInfo(
+		Shortcuts::Action::SelectNotesInRow,
+		Description::Common{ &CommonStrings::getActionSelectNotes } );
+	insertActionInfo(
+		Shortcuts::Action::DuplicateInstrument,
+		Description::Common{ &CommonStrings::getActionDuplicateInstrument } );
+	insertActionInfo(
+		Shortcuts::Action::RenameInstrument,
+		Description::Common{ &CommonStrings::getActionRenameInstrument } );
+	insertActionInfo(
+		Shortcuts::Action::DeleteInstrument,
+		Description::Common{ &CommonStrings::getActionDeleteInstrument } );
+	insertActionInfo(
+		Shortcuts::Action::CutNotesInRowAllPatterns,
+		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
+							   &CommonStrings::getActionCutAllNotes } );
+	insertActionInfo(
+		Shortcuts::Action::CopyNotesInRowAllPatterns,
+		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
+							   &CommonStrings::getActionCopyNotes } );
+	insertActionInfo(
+		Shortcuts::Action::PasteNotesInRowAllPatterns,
+		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
+							   &CommonStrings::getActionPasteAllNotes } );
+	insertActionInfo(
+		Shortcuts::Action::ClearNotesInRowAllPatterns,
+		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
+							   &CommonStrings::getActionClearAllNotes } );
 }
 
 QString Shortcuts::categoryToQString( const Category& category,

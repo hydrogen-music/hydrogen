@@ -1149,6 +1149,17 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action ) {
 		return;
 	}
 
+	// Like the popup of the row, acting on the selected row. In the piano
+	// roll, the line of the cursor takes the place of the line clicked.
+	auto applyRowAction = [&]( PatternEditorPanel::RowAction rowAction ) {
+		pPatternEditorPanel->applyRowAction(
+			rowAction, pPatternEditorPanel->getSelectedRowDB(),
+			pPatternEditorPanel->getInstance() == Editor::Instance::PianoRoll
+				? pEditor->getCursorPitch()
+				: Note::Pitch::Invalid
+		);
+	};
+
 	switch ( action ) {
 	case Shortcuts::Action::AlignNotesToGrid:
 		if ( pEditor->shortcutSetup() ) {
@@ -1159,6 +1170,57 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action ) {
 		if ( pEditor->shortcutSetup() ) {
 			pEditor->randomizeVelocity();
 		}
+		break;
+	case Shortcuts::Action::ClearNotesInRow:
+		applyRowAction( PatternEditorPanel::RowAction::ClearNotes );
+		break;
+	case Shortcuts::Action::FillNotesInRowAll:
+		applyRowAction( PatternEditorPanel::RowAction::FillAllNotes );
+		break;
+	case Shortcuts::Action::FillNotesInRowEvery2nd:
+		applyRowAction( PatternEditorPanel::RowAction::FillEverySecondNote );
+		break;
+	case Shortcuts::Action::FillNotesInRowEvery3rd:
+		applyRowAction( PatternEditorPanel::RowAction::FillEveryThirdNote );
+		break;
+	case Shortcuts::Action::FillNotesInRowEvery4th:
+		applyRowAction( PatternEditorPanel::RowAction::FillEveryFourthNote );
+		break;
+	case Shortcuts::Action::FillNotesInRowEvery6th:
+		applyRowAction( PatternEditorPanel::RowAction::FillEverySixthNote );
+		break;
+	case Shortcuts::Action::FillNotesInRowEvery8th:
+		applyRowAction( PatternEditorPanel::RowAction::FillEveryEighthNote );
+		break;
+	case Shortcuts::Action::FillNotesInRowEvery12th:
+		applyRowAction( PatternEditorPanel::RowAction::FillEveryTwelfthNote );
+		break;
+	case Shortcuts::Action::FillNotesInRowEvery16th:
+		applyRowAction( PatternEditorPanel::RowAction::FillEverySixteenthNote );
+		break;
+	case Shortcuts::Action::SelectNotesInRow:
+		applyRowAction( PatternEditorPanel::RowAction::SelectNotes );
+		break;
+	case Shortcuts::Action::CutNotesInRowAllPatterns:
+		applyRowAction( PatternEditorPanel::RowAction::CutNotesAllPatterns );
+		break;
+	case Shortcuts::Action::CopyNotesInRowAllPatterns:
+		applyRowAction( PatternEditorPanel::RowAction::CopyNotesAllPatterns );
+		break;
+	case Shortcuts::Action::PasteNotesInRowAllPatterns:
+		applyRowAction( PatternEditorPanel::RowAction::PasteNotesAllPatterns );
+		break;
+	case Shortcuts::Action::ClearNotesInRowAllPatterns:
+		applyRowAction( PatternEditorPanel::RowAction::ClearNotesAllPatterns );
+		break;
+	case Shortcuts::Action::DuplicateInstrument:
+		applyRowAction( PatternEditorPanel::RowAction::DuplicateInstrument );
+		break;
+	case Shortcuts::Action::RenameInstrument:
+		applyRowAction( PatternEditorPanel::RowAction::RenameInstrument );
+		break;
+	case Shortcuts::Action::DeleteInstrument:
+		applyRowAction( PatternEditorPanel::RowAction::DeleteInstrument );
 		break;
 
 	default:

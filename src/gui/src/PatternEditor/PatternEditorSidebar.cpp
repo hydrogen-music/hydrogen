@@ -678,130 +678,83 @@ SidebarRow::SidebarRow( QWidget* pParent, const DrumPatternRow& row )
 	}
 
 	// Popup menu
+	auto addRowAction = [&]( QMenu* pMenu, const QString& sText,
+							 PatternEditorPanel::RowAction action ) {
+		auto pAction = pMenu->addAction( sText );
+		PatternEditorPanel::bindRowAction( pAction, action );
+		connect( pAction, &QAction::triggered, this, [=]() {
+			m_pPatternEditorPanel->applyRowAction(
+				action, m_pPatternEditorPanel->getRowIndexDB( m_row )
+			);
+		} );
+		return pAction;
+	};
+	using RowAction = PatternEditorPanel::RowAction;
+
 	m_pFunctionPopup = new QMenu( this );
-	auto clearAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionClearAllNotesInRow()
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionClearAllNotesInRow(),
+		RowAction::ClearNotes
 	);
-	connect( clearAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->clearNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			m_pPatternEditorPanel->getPatternNumber()
-		);
-	} );
 
 	m_pFunctionPopupSub =
 		new QMenu( pCommonStrings->getActionFillNotes(), m_pFunctionPopup );
-	auto fillAllAction =
-		m_pFunctionPopupSub->addAction( pCommonStrings->getActionFillAllNotes()
-		);
-	connect( fillAllAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::All
-		);
-	} );
-	auto fillEverySecondAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEverySecondNote()
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillAllNotes(),
+		RowAction::FillAllNotes
 	);
-	connect( fillEverySecondAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::EverySecond
-		);
-	} );
-	auto fillEveryThirdAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryThirdNote()
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEverySecondNote(),
+		RowAction::FillEverySecondNote
 	);
-	connect( fillEveryThirdAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::EveryThird
-		);
-	} );
-	auto fillEveryFourthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryFourthNote()
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryThirdNote(),
+		RowAction::FillEveryThirdNote
 	);
-	connect( fillEveryFourthAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::EveryFourth
-		);
-	} );
-	auto fillEverySixthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEverySixthNote()
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryFourthNote(),
+		RowAction::FillEveryFourthNote
 	);
-	connect( fillEverySixthAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::EverySixth
-		);
-	} );
-	auto fillEveryEighthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryEighthNote()
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEverySixthNote(),
+		RowAction::FillEverySixthNote
 	);
-	connect( fillEveryEighthAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::EveryEighth
-		);
-	} );
-	auto fillEveryTwelfthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEveryTwelfthNote()
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryEighthNote(),
+		RowAction::FillEveryEighthNote
 	);
-	connect( fillEveryTwelfthAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::EveryTwelfth
-		);
-	} );
-	auto fillEverySixteenthAction = m_pFunctionPopupSub->addAction(
-		pCommonStrings->getActionFillEverySixteenthNote()
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEveryTwelfthNote(),
+		RowAction::FillEveryTwelfthNote
 	);
-	connect( fillEverySixteenthAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->fillNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ),
-			PatternEditorPanel::FillNotes::EverySixteenth
-		);
-	} );
+	addRowAction(
+		m_pFunctionPopupSub, pCommonStrings->getActionFillEverySixteenthNote(),
+		RowAction::FillEverySixteenthNote
+	);
 	m_pFunctionPopup->addMenu( m_pFunctionPopupSub );
 
-	auto selectNotesAction =
-		m_pFunctionPopup->addAction( pCommonStrings->getActionSelectNotes() );
-	connect( selectNotesAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->getVisibleEditor()->selectAllNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row )
-		);
-	} );
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionSelectNotes(),
+		RowAction::SelectNotes
+	);
 
 	m_pFunctionPopup->addSection( pCommonStrings->getActionEditAllPatterns() );
-	auto cutNotesAction =
-		m_pFunctionPopup->addAction( pCommonStrings->getActionCutAllNotes() );
-	connect( cutNotesAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->cutNotesFromRowOfAllPatterns(
-			m_pPatternEditorPanel->getRowIndexDB( m_row )
-		);
-	} );
-	auto copyNotesAction =
-		m_pFunctionPopup->addAction( pCommonStrings->getActionCopyNotes() );
-	connect( copyNotesAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->copyNotesFromRowOfAllPatterns(
-			m_pPatternEditorPanel->getRowIndexDB( m_row )
-		);
-	} );
-	auto pasteNotesAction =
-		m_pFunctionPopup->addAction( pCommonStrings->getActionPasteAllNotes() );
-	connect( pasteNotesAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->pasteNotesToRowOfAllPatterns(
-			m_pPatternEditorPanel->getRowIndexDB( m_row )
-		);
-	} );
-	auto clearAllAction =
-		m_pFunctionPopup->addAction( pCommonStrings->getActionClearAllNotes() );
-	connect( clearAllAction, &QAction::triggered, this, [=]() {
-		m_pPatternEditorPanel->clearNotesInRow(
-			m_pPatternEditorPanel->getRowIndexDB( m_row ), -1
-		);
-	} );
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionCutAllNotes(),
+		RowAction::CutNotesAllPatterns
+	);
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionCopyNotes(),
+		RowAction::CopyNotesAllPatterns
+	);
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionPasteAllNotes(),
+		RowAction::PasteNotesAllPatterns
+	);
+	addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionClearAllNotes(),
+		RowAction::ClearNotesAllPatterns
+	);
 
 	m_pFunctionPopup->addSection( tr( "Instrument" ) );
 	m_pFunctionPopup->addAction(
@@ -809,30 +762,18 @@ SidebarRow::SidebarRow( QWidget* pParent, const DrumPatternRow& row )
 		HydrogenApp::get_instance()->getMainForm(),
 		SLOT( action_drumkit_addInstrument() )
 	);
-	m_pDuplicateInstrumentAction = m_pFunctionPopup->addAction(
-		pCommonStrings->getActionDuplicateInstrument()
+	m_pDuplicateInstrumentAction = addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionDuplicateInstrument(),
+		RowAction::DuplicateInstrument
 	);
-	connect( m_pDuplicateInstrumentAction, &QAction::triggered, this, [=]() {
-		MainForm::action_drumkit_duplicateInstrument(
-			m_pPatternEditorPanel->getRowIndexDB( m_row )
-		);
-	} );
-	m_pRenameInstrumentAction =
-		m_pFunctionPopup->addAction( pCommonStrings->getActionRenameInstrument()
-		);
-	connect( m_pRenameInstrumentAction, &QAction::triggered, this, [=]() {
-		m_pInstrumentNameLbl->setReadOnly( false );
-		m_pInstrumentNameLbl->selectAll();
-		m_pInstrumentNameLbl->setFocus();
-	} );
-	m_pDeleteInstrumentAction =
-		m_pFunctionPopup->addAction( pCommonStrings->getActionDeleteInstrument()
-		);
-	connect( m_pDeleteInstrumentAction, &QAction::triggered, this, [=]() {
-		MainForm::action_drumkit_deleteInstrument(
-			m_pPatternEditorPanel->getRowIndexDB( m_row )
-		);
-	} );
+	m_pRenameInstrumentAction = addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionRenameInstrument(),
+		RowAction::RenameInstrument
+	);
+	m_pDeleteInstrumentAction = addRowAction(
+		m_pFunctionPopup, pCommonStrings->getActionDeleteInstrument(),
+		RowAction::DeleteInstrument
+	);
 	if ( m_row.id == Instrument::EmptyId ) {
 		m_pRenameInstrumentAction->setEnabled( false );
 		m_pDeleteInstrumentAction->setEnabled( false );
@@ -855,6 +796,13 @@ SidebarRow::SidebarRow( QWidget* pParent, const DrumPatternRow& row )
 	updateColors();
 
 	set( row );
+}
+
+void SidebarRow::editInstrumentName()
+{
+	m_pInstrumentNameLbl->setReadOnly( false );
+	m_pInstrumentNameLbl->selectAll();
+	m_pInstrumentNameLbl->setFocus();
 }
 
 void SidebarRow::set( const DrumPatternRow& row )
@@ -1444,6 +1392,16 @@ void PatternEditorSidebar::updateTypeLabelVisibility( bool bVisible )
 	for ( auto& rrow : m_rows ) {
 		rrow->updateTypeLabelVisibility( bVisible );
 	}
+}
+
+void PatternEditorSidebar::editInstrumentName( int nRow )
+{
+	if ( nRow < 0 || nRow >= static_cast<int>( m_rows.size() ) ||
+		 m_rows[nRow] == nullptr ) {
+		ERRORLOG( QString( "Invalid row [%1]" ).arg( nRow ) );
+		return;
+	}
+	m_rows[nRow]->editInstrumentName();
 }
 
 void PatternEditorSidebar::dimRows( bool bDim )

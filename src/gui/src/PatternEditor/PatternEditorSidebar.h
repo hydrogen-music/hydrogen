@@ -149,6 +149,8 @@ class SidebarRow : public QWidget,
 	explicit SidebarRow( QWidget* pParent, const DrumPatternRow& row );
 
 	void set( const DrumPatternRow& row );
+	/** Opens the inline editor of the instrument name. */
+	void editInstrumentName();
 	void setBelowSelection( bool bBelowSelection );
 	void setBorder( Border border );
 	void setDimed( bool bDimed );
@@ -244,6 +246,8 @@ class PatternEditorSidebar : public QWidget,
 	void updateTypeLabelVisibility( bool bVisible );
 
 	void dimRows( bool bDim );
+	/** Opens the inline editor of the instrument name in row @a nRow. */
+	void editInstrumentName( int nRow );
 
 	// EventListener
 	void instrumentMuteSoloChangedEvent( int ) override;

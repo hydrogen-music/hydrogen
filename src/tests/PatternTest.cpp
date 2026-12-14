@@ -160,3 +160,35 @@ void PatternTest::testPurgeInstrument()
 
 	___INFOLOG( "passed" );
 }
+
+void PatternTest::testFindFreePositions() {
+	___INFOLOG( "" );
+
+	auto pPattern = std::make_shared<Pattern>();
+	pPattern->setLength( 192 );
+
+	// Notes "in the row" are told apart from others by their velocity.
+	const float fTarget = 0.8;
+	auto isTarget = [&]( std::shared_ptr<Note> pNote ) {
+		return std::abs( pNote->getVelocity() - fTarget ) < 1e-6;
+	};
+	pPattern->insertNote( std::make_shared<Note>( nullptr, 0, fTarget ) );
+	pPattern->insertNote( std::make_shared<Note>( nullptr, 48, fTarget ) );
+	// A note of another row does not occupy its position.
+	pPattern->insertNote( std::make_shared<Note>( nullptr, 96, 0.5 ) );
+	// Notes past the end of the pattern are not accessible.
+	pPattern->insertNote( std::make_shared<Note>( nullptr, 200, fTarget ) );
+
+	CPPUNIT_ASSERT( pPattern->findFreePositions( 48, isTarget ) ==
+					std::vector<int>( { 96, 144 } ) );
+	// Steps not dividing the length end before it.
+	CPPUNIT_ASSERT( pPattern->findFreePositions( 50, isTarget ) ==
+					std::vector<int>( { 50, 100, 150 } ) );
+	// A position is occupied only by a note exactly on it.
+	CPPUNIT_ASSERT( pPattern->findFreePositions( 47, isTarget ).front() == 47 );
+
+	CPPUNIT_ASSERT( pPattern->findFreePositions( 0, isTarget ).empty() );
+	CPPUNIT_ASSERT( pPattern->findFreePositions( -48, isTarget ).empty() );
+
+	___INFOLOG( "passed" );
+}

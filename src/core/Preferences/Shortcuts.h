@@ -262,6 +262,24 @@ public:
 		// Pattern editor
 		AlignNotesToGrid		 	= 700,
 		RandomizeNoteVelocity	 	= 701,
+		// Pattern editor sidebars, acting on the selected row
+		ClearNotesInRow			 	= 702,
+		FillNotesInRowAll		 	= 703,
+		FillNotesInRowEvery2nd	 	= 704,
+		FillNotesInRowEvery3rd	 	= 705,
+		FillNotesInRowEvery4th	 	= 706,
+		FillNotesInRowEvery6th	 	= 707,
+		FillNotesInRowEvery8th	 	= 708,
+		FillNotesInRowEvery12th	 	= 709,
+		FillNotesInRowEvery16th	 	= 710,
+		SelectNotesInRow		 	= 711,
+		CutNotesInRowAllPatterns = 712,
+		CopyNotesInRowAllPatterns = 713,
+		PasteNotesInRowAllPatterns = 714,
+		ClearNotesInRowAllPatterns = 715,
+		DuplicateInstrument		 	= 716,
+		RenameInstrument		 	= 717,
+		DeleteInstrument		 	= 718,
 
 		/** null element indicating that no action was set*/
 		Null					 	= -1
@@ -509,6 +527,10 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistCreateScript ) 
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::AlignNotesToGrid ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::RandomizeNoteVelocity ) ==
+			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::ClearNotesInRow ) ==
+			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::DeleteInstrument ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );

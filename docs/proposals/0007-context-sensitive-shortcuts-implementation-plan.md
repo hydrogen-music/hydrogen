@@ -337,6 +337,22 @@ New strings: none.
    move it into core or `CoreActionController` and cover it with CppUnit tests,
    red first.
 
+Implemented on 2026-12-14:
+
+- `PatternEditorPanel::RowAction` and `applyRowAction( action, nRow, pitch )`
+  replace the lambdas of both popups. `bindRowAction()` binds each popup
+  entry with `Scope::ContextMenu`, as in Phase 2, so the entries show their
+  keys.
+- IDs 702–718 in the `PatternEditor` block. The four "all patterns" actions
+  use `Composed{ getActionEditAllPatterns, … }`, e.g. "Edit all patterns:
+  Cut notes".
+- In the piano roll the shortcuts act on `PatternEditor::getCursorPitch()`.
+- Of the note logic, only the search for free positions when filling is pure
+  note manipulation. It moved to `Pattern::findFreePositions()`. Clear,
+  cut, copy and paste build undo commands and stay in the GUI.
+- Duplicate, like Rename and Delete, does nothing for type-only rows. Before,
+  the popup entry logged an error.
+
 ## Phase 4: `SongEditorPatternList`
 
 New strings: 2 (navigation). Two strings are moved into `CommonStrings`.

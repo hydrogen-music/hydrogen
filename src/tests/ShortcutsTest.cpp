@@ -773,6 +773,60 @@ void ShortcutsTest::testMainMenuGapActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testPatternEditorRowActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	auto allPatterns = [&]( const QString& sEntry ) {
+		return QString( "%1: %2" )
+			.arg( s.getActionEditAllPatterns() )
+			.arg( sEntry );
+	};
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::ClearNotesInRow, s.getActionClearAllNotesInRow() },
+		{ Action::FillNotesInRowAll, s.getActionFillAllNotes() },
+		{ Action::FillNotesInRowEvery2nd, s.getActionFillEverySecondNote() },
+		{ Action::FillNotesInRowEvery3rd, s.getActionFillEveryThirdNote() },
+		{ Action::FillNotesInRowEvery4th, s.getActionFillEveryFourthNote() },
+		{ Action::FillNotesInRowEvery6th, s.getActionFillEverySixthNote() },
+		{ Action::FillNotesInRowEvery8th, s.getActionFillEveryEighthNote() },
+		{ Action::FillNotesInRowEvery12th, s.getActionFillEveryTwelfthNote() },
+		{ Action::FillNotesInRowEvery16th,
+		  s.getActionFillEverySixteenthNote() },
+		{ Action::SelectNotesInRow, s.getActionSelectNotes() },
+		{ Action::CutNotesInRowAllPatterns,
+		  allPatterns( s.getActionCutAllNotes() ) },
+		{ Action::CopyNotesInRowAllPatterns,
+		  allPatterns( s.getActionCopyNotes() ) },
+		{ Action::PasteNotesInRowAllPatterns,
+		  allPatterns( s.getActionPasteAllNotes() ) },
+		{ Action::ClearNotesInRowAllPatterns,
+		  allPatterns( s.getActionClearAllNotes() ) },
+		{ Action::DuplicateInstrument, s.getActionDuplicateInstrument() },
+		{ Action::RenameInstrument, s.getActionRenameInstrument() },
+		{ Action::DeleteInstrument, s.getActionDeleteInstrument() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getActionInfo( action ).category ==
+						 Category::PatternEditor
+		);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testPatternEditorActions() {
 	___INFOLOG( "" );
 

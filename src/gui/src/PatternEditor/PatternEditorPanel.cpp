@@ -45,6 +45,7 @@
 #include <core/CommonStrings.h>
 #include "../HydrogenApp.h"
 #include "../MainForm.h"
+#include "../ShortcutHandler.h"
 #include "../MainToolBar/MainToolBar.h"
 #include "../PatternPropertiesDialog.h"
 #include "../SongEditor/SongEditorPanel.h"
@@ -2937,25 +2938,14 @@ void PatternEditorPanel::fillNotesInRow(
 
 	const auto row = getRowDB( nRow );
 
-	std::vector<int> notePositions;
-	const auto notes = m_pPattern->getNotes();
-	for ( int ii = 0; ii < m_pPattern->getLength(); ii += nResolution ) {
-		bool bNoteAlreadyPresent = false;
-		FOREACH_NOTE_CST_IT_BOUND_LENGTH( notes, it, ii, m_pPattern )
-		{
-			auto ppNote = it->second;
-			if ( ppNote != nullptr && row.contains( ppNote ) &&
-				 ( pitch == Note::Pitch::Invalid || ppNote->toPitch() == pitch
-				 ) ) {
-				bNoteAlreadyPresent = true;
-				break;
-			}
+	const auto notePositions = m_pPattern->findFreePositions(
+		nResolution,
+		[&]( std::shared_ptr<Note> pNote ) {
+			return row.contains( pNote ) &&
+				   ( pitch == Note::Pitch::Invalid ||
+					 pNote->toPitch() == pitch );
 		}
-
-		if ( !bNoteAlreadyPresent ) {
-			notePositions.push_back( ii );
-		}
-	}
+	);
 
 	if ( notePositions.size() > 0 ) {
 		auto pHydrogenApp = HydrogenApp::get_instance();
@@ -3106,6 +3096,137 @@ void PatternEditorPanel::cutNotesFromRowOfAllPatterns(
 	copyNotesFromRowOfAllPatterns( nRow, pitch );
 
 	clearNotesInRow( nRow, -1, pitch, true );
+}
+
+void PatternEditorPanel::applyRowAction(
+	RowAction action,
+	int nRow,
+	Note::Pitch pitch
+)
+{
+	if ( HydrogenApp::pEngine()->getSong() == nullptr ||
+		 m_pPattern == nullptr ) {
+		return;
+	}
+	const auto row = getRowDB( nRow );
+	if ( nRow < 0 || nRow >= getRowNumberDB() ||
+		 ( row.id == Instrument::EmptyId && row.sType.isEmpty() ) ) {
+		ERRORLOG( QString( "Invalid row [%1]" ).arg( nRow ) );
+		return;
+	}
+	// Rows of notes whose type is not part of the drumkit hold no instrument
+	// to act on. The popup disables these entries for them.
+	const bool bHasInstrument = row.id != Instrument::EmptyId;
+
+	auto fill = [&]( FillNotes every ) {
+		fillNotesInRow( nRow, every, pitch );
+	};
+
+	switch ( action ) {
+	case RowAction::ClearNotes:
+		clearNotesInRow( nRow, getPatternNumber(), pitch );
+		break;
+	case RowAction::FillAllNotes:
+		fill( FillNotes::All );
+		break;
+	case RowAction::FillEverySecondNote:
+		fill( FillNotes::EverySecond );
+		break;
+	case RowAction::FillEveryThirdNote:
+		fill( FillNotes::EveryThird );
+		break;
+	case RowAction::FillEveryFourthNote:
+		fill( FillNotes::EveryFourth );
+		break;
+	case RowAction::FillEverySixthNote:
+		fill( FillNotes::EverySixth );
+		break;
+	case RowAction::FillEveryEighthNote:
+		fill( FillNotes::EveryEighth );
+		break;
+	case RowAction::FillEveryTwelfthNote:
+		fill( FillNotes::EveryTwelfth );
+		break;
+	case RowAction::FillEverySixteenthNote:
+		fill( FillNotes::EverySixteenth );
+		break;
+	case RowAction::SelectNotes:
+		getVisibleEditor()->selectAllNotesInRow( nRow, pitch );
+		break;
+	case RowAction::CutNotesAllPatterns:
+		cutNotesFromRowOfAllPatterns( nRow, pitch );
+		break;
+	case RowAction::CopyNotesAllPatterns:
+		copyNotesFromRowOfAllPatterns( nRow, pitch );
+		break;
+	case RowAction::PasteNotesAllPatterns:
+		pasteNotesToRowOfAllPatterns( nRow, pitch );
+		break;
+	case RowAction::ClearNotesAllPatterns:
+		clearNotesInRow( nRow, -1, pitch );
+		break;
+	case RowAction::DuplicateInstrument:
+		if ( bHasInstrument ) {
+			MainForm::action_drumkit_duplicateInstrument( nRow );
+		}
+		break;
+	case RowAction::RenameInstrument:
+		if ( bHasInstrument ) {
+			m_pSidebar->editInstrumentName( nRow );
+		}
+		break;
+	case RowAction::DeleteInstrument:
+		if ( bHasInstrument ) {
+			MainForm::action_drumkit_deleteInstrument( nRow );
+		}
+		break;
+	}
+}
+
+void PatternEditorPanel::bindRowAction( QAction* pEntry, RowAction action )
+{
+	auto toShortcut = []( RowAction action ) {
+		switch ( action ) {
+		case RowAction::ClearNotes:
+			return Shortcuts::Action::ClearNotesInRow;
+		case RowAction::FillAllNotes:
+			return Shortcuts::Action::FillNotesInRowAll;
+		case RowAction::FillEverySecondNote:
+			return Shortcuts::Action::FillNotesInRowEvery2nd;
+		case RowAction::FillEveryThirdNote:
+			return Shortcuts::Action::FillNotesInRowEvery3rd;
+		case RowAction::FillEveryFourthNote:
+			return Shortcuts::Action::FillNotesInRowEvery4th;
+		case RowAction::FillEverySixthNote:
+			return Shortcuts::Action::FillNotesInRowEvery6th;
+		case RowAction::FillEveryEighthNote:
+			return Shortcuts::Action::FillNotesInRowEvery8th;
+		case RowAction::FillEveryTwelfthNote:
+			return Shortcuts::Action::FillNotesInRowEvery12th;
+		case RowAction::FillEverySixteenthNote:
+			return Shortcuts::Action::FillNotesInRowEvery16th;
+		case RowAction::SelectNotes:
+			return Shortcuts::Action::SelectNotesInRow;
+		case RowAction::CutNotesAllPatterns:
+			return Shortcuts::Action::CutNotesInRowAllPatterns;
+		case RowAction::CopyNotesAllPatterns:
+			return Shortcuts::Action::CopyNotesInRowAllPatterns;
+		case RowAction::PasteNotesAllPatterns:
+			return Shortcuts::Action::PasteNotesInRowAllPatterns;
+		case RowAction::ClearNotesAllPatterns:
+			return Shortcuts::Action::ClearNotesInRowAllPatterns;
+		case RowAction::DuplicateInstrument:
+			return Shortcuts::Action::DuplicateInstrument;
+		case RowAction::RenameInstrument:
+			return Shortcuts::Action::RenameInstrument;
+		case RowAction::DeleteInstrument:
+			return Shortcuts::Action::DeleteInstrument;
+		}
+		return Shortcuts::Action::Null;
+	};
+	HydrogenApp::get_instance()->getShortcutHandler()->bind(
+		pEntry, toShortcut( action ), ShortcutHandler::Scope::ContextMenu
+	);
 }
 
 void PatternEditorPanel::pasteNotesToRowOfAllPatterns(
