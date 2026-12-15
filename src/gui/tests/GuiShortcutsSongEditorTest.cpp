@@ -27,6 +27,7 @@
 #include <core/Basics/Song.h>
 #include <core/CommonStrings.h>
 #include <core/CoreActionController.h>
+#include <core/Helpers/Filesystem.h>
 #include <core/Hydrogen.h>
 #include <core/Logger.h>
 
@@ -41,10 +42,14 @@
 #include "Widgets/LCDSpinBox.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QFileInfo>
 #include <QMenu>
 #include <QPushButton>
 #include <QTest>
 #include <QUndoStack>
+
+#include <algorithm>
 
 using namespace H2Core;
 using Action = Shortcuts::Action;
@@ -263,10 +268,12 @@ void GuiShortcutsSongEditorTest::testReplacePattern()
 	const auto sOld = patterns()->get( nRow )->getName();
 	const auto pBefore = helper()->snapshotSong();
 
-	helper()->expectFile(
-		QString( CMAKE_SOURCE_DIR ) +
-		"/src/tests/data/pattern/pattern.h2pattern"
-	);
+	// A shipped pattern, since paths into the source tree do not resolve
+	// in the file dialog on Windows.
+	const QString sPattern =
+		Filesystem::systemPatternsDir() + "/afro-cuban/afro-cuban-1.h2pattern";
+	CPPUNIT_ASSERT( QFileInfo::exists( sPattern ) );
+	helper()->expectFile( sPattern );
 	helper()->trigger( Action::ReplacePattern );
 
 	CPPUNIT_ASSERT_EQUAL( nPatterns, static_cast<int>( patterns()->size() ) );
@@ -424,5 +431,106 @@ void GuiShortcutsSongEditorTest::testSelectPatternBelowAndAbove()
 	GuiTestHelper::assertSavedSongEqual(
 		helper()->snapshotSong(), pBefore, "after navigating"
 	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testCursorRowSelectsPattern()
+{
+	___INFOLOG( "" );
+	const int nLast = static_cast<int>( patterns()->size() ) - 1;
+	CPPUNIT_ASSERT( nLast >= 2 );
+	auto pSongEditor = songEditorPanel()->getSongEditor();
+	selectPattern( 0 );
+	pSongEditor->setCursorTo( GridPoint( 0, 0 ) );
+
+	helper()->press( QKeySequence( Qt::Key_Down ), pSongEditor );
+	CPPUNIT_ASSERT_EQUAL( 1, pSongEditor->getCursorPosition().getRow() );
+	CPPUNIT_ASSERT_EQUAL( 1, selectedPattern() );
+
+	helper()->press( QKeySequence( Qt::Key_Down ), pSongEditor );
+	helper()->press( QKeySequence( Qt::Key_Up ), pSongEditor );
+	CPPUNIT_ASSERT_EQUAL( 1, pSongEditor->getCursorPosition().getRow() );
+	CPPUNIT_ASSERT_EQUAL( 1, selectedPattern() );
+
+	helper()->press(
+		QKeySequence( QKeySequence::MoveToEndOfDocument ), pSongEditor
+	);
+	CPPUNIT_ASSERT_EQUAL( nLast, pSongEditor->getCursorPosition().getRow() );
+	CPPUNIT_ASSERT_EQUAL( nLast, selectedPattern() );
+
+	// Moving within the row keeps the selection.
+	helper()->press( QKeySequence( Qt::Key_Right ), pSongEditor );
+	CPPUNIT_ASSERT_EQUAL( nLast, selectedPattern() );
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testMouseClickSelectsPattern()
+{
+	___INFOLOG( "" );
+	const int nLast = static_cast<int>( patterns()->size() ) - 1;
+	CPPUNIT_ASSERT( nLast >= 2 );
+	auto pSongEditor = songEditorPanel()->getSongEditor();
+	// A left click with selected cells only clears the selection.
+	pSongEditor->clearSelection();
+	selectPattern( 0 );
+	pSongEditor->setCursorTo( GridPoint( 0, 0 ) );
+	const QPoint cellCenter(
+		pSongEditor->getGridWidth() / 2, pSongEditor->getGridHeight() / 2
+	);
+
+	// An empty cell, so the click moves the cursor.
+	int nColumn = 0;
+	const auto columns = activeColumns( nLast );
+	while ( std::find( columns.begin(), columns.end(), nColumn ) !=
+			columns.end() ) {
+		++nColumn;
+	}
+	QTest::mouseClick(
+		pSongEditor, Qt::LeftButton, Qt::NoModifier,
+		pSongEditor->gridPointToPoint( GridPoint( nColumn, nLast ) ) +
+			cellCenter
+	);
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( nLast, pSongEditor->getCursorPosition().getRow() );
+	CPPUNIT_ASSERT_EQUAL( nLast, selectedPattern() );
+
+	QTest::mouseClick(
+		pSongEditor, Qt::RightButton, Qt::NoModifier,
+		pSongEditor->gridPointToPoint( GridPoint( nColumn, 1 ) ) + cellCenter
+	);
+	helper()->waitForEvents();
+	auto pPopup = QApplication::activePopupWidget();
+	if ( pPopup != nullptr ) {
+		pPopup->close();
+		helper()->waitForEvents();
+	}
+	CPPUNIT_ASSERT_EQUAL( 1, pSongEditor->getCursorPosition().getRow() );
+	CPPUNIT_ASSERT_EQUAL( 1, selectedPattern() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testSelectedCellsAreShownAtOnce()
+{
+	___INFOLOG( "" );
+	const int nRow = 1;
+	selectPattern( nRow );
+	expectFillDialog( 1, 3, true );
+	helper()->trigger( Action::FillClearPatternRowCells );
+	auto pSongEditor = songEditorPanel()->getSongEditor();
+	pSongEditor->m_selection.clearSelection();
+	pSongEditor->updateEditor( Editor::Update::Content );
+	helper()->waitForEvents();
+	const QImage unselected = pSongEditor->grab().toImage();
+
+	helper()->trigger( Action::SelectPatternRowCells );
+	CPPUNIT_ASSERT( !pSongEditor->m_selection.isEmpty() );
+	const QImage shown = pSongEditor->grab().toImage();
+
+	// Repainting all cells shows what the editor should have shown.
+	pSongEditor->updateEditor( Editor::Update::Content );
+	const QImage expected = pSongEditor->grab().toImage();
+	CPPUNIT_ASSERT( expected != unselected );
+	CPPUNIT_ASSERT( shown == expected );
 	___INFOLOG( "passed" );
 }

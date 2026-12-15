@@ -1255,15 +1255,14 @@ void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action ) {
 	}
 
 	auto selectRow = [&]( int nRow ) {
-		const int nClamped = std::clamp( nRow, 0, nPatterns - 1 );
-		if ( nClamped != nSelected ) {
-			HydrogenApp::pEngine()->getCoreActionController()->selectPattern(
-				nClamped );
+		pSongEditor->setCursorTo( GridPoint(
+			pSongEditor->getCursorPosition().getColumn(),
+			std::clamp( nRow, 0, nPatterns - 1 ) ) );
+		pSongEditor->updateKeyboardHoveredElements();
+		if ( ! HydrogenApp::get_instance()->hideKeyboardCursor() ) {
+			pSongEditor->ensureCursorIsVisible();
 		}
-		// The pattern may stay selected, e.g. while the pattern editor is
-		// locked. The cursor follows the actual selection.
-		pSongEditor->setCursorRow(
-			HydrogenApp::pEngine()->getSelectedPatternNumber() );
+		pSongEditor->updateAllComponents( Editor::Update::Transient );
 	};
 
 	switch ( action ) {

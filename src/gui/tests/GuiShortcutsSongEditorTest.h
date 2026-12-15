@@ -38,6 +38,9 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testToggleVirtualPattern );
 	CPPUNIT_TEST( testCanceledDialogsChangeNothing );
 	CPPUNIT_TEST( testSelectPatternBelowAndAbove );
+	CPPUNIT_TEST( testCursorRowSelectsPattern );
+	CPPUNIT_TEST( testMouseClickSelectsPattern );
+	CPPUNIT_TEST( testSelectedCellsAreShownAtOnce );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -52,6 +55,14 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	/** Moves the selected pattern and the cursor of the song editor and
 	 * stops at the first and last pattern. */
 	void testSelectPatternBelowAndAbove();
+	/** Moving the keyboard cursor of the song editor to another row selects
+	 * the pattern of that row. */
+	void testCursorRowSelectsPattern();
+	/** Clicking a cell of the song editor moves the cursor to its row and
+	 * selects the pattern of that row. */
+	void testMouseClickSelectsPattern();
+	/** Cells selected via shortcut are painted as selected right away. */
+	void testSelectedCellsAreShownAtOnce();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_SONG_EDITOR_TEST_H
