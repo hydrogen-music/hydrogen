@@ -883,6 +883,20 @@ CommonStrings::CommonStrings(){
 	/*: Pattern Editor popup menu entry randomizing the velocity of the
 	 *  selected notes. Also shown in the undo history afterwards. */
 	m_sActionRandomizeVelocity = tr( "Randomize velocity" );
+	/*: Song Editor pattern list popup menu entry opening a dialog to fill or
+	 *  clear a range of cells in the row of the pattern. Also used as the
+	 *  description of the corresponding keyboard shortcut. */
+	m_sActionFillClearCells = tr( "Fill/Clear cells" );
+	/*: Song Editor pattern list popup menu entry selecting all cells in the
+	 *  row of the pattern. Also used as the description of the
+	 *  corresponding keyboard shortcut. */
+	m_sActionSelectCells = tr( "Select cells" );
+	/*: Description of the keyboard shortcut selecting the pattern in the row
+	 *  below the selected one in the Song Editor. */
+	m_sActionSelectPatternBelow = tr( "Select pattern below" );
+	/*: Description of the keyboard shortcut selecting the pattern in the row
+	 *  above the selected one in the Song Editor. */
+	m_sActionSelectPatternAbove = tr( "Select pattern above" );
 	/*: Shown in the undo history after editing which patterns a virtual
 	 * pattern is composed of. */
 	m_sActionModifyVirtualPatterns = tr( "Modify virtual patterns" );

@@ -83,6 +83,8 @@ class SongEditor : public Editor::Base<std::shared_ptr<GridCell>>
 		int getGridHeight() { return m_nGridHeight; }
 
 		void selectAllCellsInRow( int nRow );
+		/** Moves the keyboard cursor to row @a nRow, keeping its column. */
+		void setCursorRow( int nRow );
 
 		int yScrollTarget( QScrollArea *pScrollArea, int *pnPatternInView );
 

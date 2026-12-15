@@ -171,6 +171,9 @@ class ShortcutHandler : public QObject,
 	/** Acts on the selection of the visible editor or, if there is none,
 	 * on the note at its keyboard cursor. */
 	void executePatternEditor( H2Core::Shortcuts::Action action );
+	/** Acts on the selected pattern, as the popup of the pattern list does
+	 * on the pattern it was opened on. */
+	void executeSongEditor( H2Core::Shortcuts::Action action );
 
 	/**
 	 * Relocates to current position of the cursor and starts

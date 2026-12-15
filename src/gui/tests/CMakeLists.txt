@@ -54,6 +54,7 @@ set(GUI_TEST_SUITES
 	GuiShortcutsPatternEditorRowTest
 	GuiShortcutsPatternEditorTest
 	GuiShortcutsPlaylistEditorTest
+	GuiShortcutsSongEditorTest
 	GuiShortcutsVirtualKeyboardTest
 	GuiSmokeTest
 )

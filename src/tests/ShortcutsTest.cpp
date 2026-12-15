@@ -773,6 +773,50 @@ void ShortcutsTest::testMainMenuGapActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testSongEditorPatternListActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::FillClearPatternRowCells, s.getActionFillClearCells() },
+		{ Action::SelectPatternRowCells, s.getActionSelectCells() },
+		{ Action::ReplacePattern, s.getActionReplacePattern() },
+		{ Action::DeletePattern, s.getActionRemovePattern() },
+		{ Action::RenamePattern,
+		  QString( "%1: %2" )
+			  .arg( s.getPattern() )
+			  .arg( s.getMenuActionRename() ) },
+		{ Action::ToggleVirtualPattern, s.getActionModifyVirtualPatterns() },
+		{ Action::SelectNextPatternRow, s.getActionSelectPatternBelow() },
+		{ Action::SelectPreviousPatternRow, s.getActionSelectPatternAbove() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getActionInfo( action ).category ==
+						 Category::SongEditor
+		);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+	// Not to be confused with the MIDI action selecting a pattern by its
+	// number.
+	CPPUNIT_ASSERT(
+		pDefaults->describe( Action::SelectNextPatternRow, s ) !=
+		pDefaults->describe( Action::SelectNextPattern, s )
+	);
+
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testPatternEditorRowActions() {
 	___INFOLOG( "" );
 

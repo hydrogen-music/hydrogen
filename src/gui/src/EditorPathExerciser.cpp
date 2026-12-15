@@ -80,6 +80,10 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::SavePattern,
 		Shortcuts::Action::DuplicatePattern,
 		Shortcuts::Action::ImportOnlinePattern,
+		// Song editor pattern list dialogs
+		Shortcuts::Action::FillClearPatternRowCells,
+		Shortcuts::Action::ReplacePattern,
+		Shortcuts::Action::ToggleVirtualPattern,
 		// Drumkit dialogs
 		Shortcuts::Action::NewDrumkit,
 		Shortcuts::Action::OpenDrumkit,

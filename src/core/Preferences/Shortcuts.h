@@ -281,6 +281,16 @@ public:
 		RenameInstrument		 	= 717,
 		DeleteInstrument		 	= 718,
 
+		// Song editor pattern list, acting on the selected pattern
+		FillClearPatternRowCells = 800,
+		SelectPatternRowCells	 	= 801,
+		ReplacePattern			 	= 802,
+		DeletePattern			 	= 803,
+		RenamePattern			 	= 804,
+		ToggleVirtualPattern	 	= 805,
+		SelectNextPatternRow	 	= 806,
+		SelectPreviousPatternRow = 807,
+
 		/** null element indicating that no action was set*/
 		Null					 	= -1
 	};
@@ -532,6 +542,12 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::ClearNotesInRow ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::DeleteInstrument ) ==
 			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::FillClearPatternRowCells ) ==
+			   Shortcuts::Category::SongEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::SelectPreviousPatternRow ) ==
+			   Shortcuts::Category::SongEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );
 };

@@ -1429,6 +1429,18 @@ QRect SongEditor::getKeyboardCursorRect() {
 				  QSize( m_nGridWidth, m_nGridHeight -1 ) );
 }
 
+void SongEditor::setCursorRow( int nRow ) {
+	if ( nRow == m_cursor.getRow() ) {
+		return;
+	}
+	m_cursor.setRow( nRow );
+	updateKeyboardHoveredElements();
+	if ( ! HydrogenApp::get_instance()->hideKeyboardCursor() ) {
+		ensureCursorIsVisible();
+	}
+	updateAllComponents( Editor::Update::Transient );
+}
+
 void SongEditor::selectAllCellsInRow( int nRow ) {
 	m_selection.clearSelection();
 

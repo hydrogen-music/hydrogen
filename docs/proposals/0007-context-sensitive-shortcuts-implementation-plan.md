@@ -365,13 +365,26 @@ New strings: 2 (navigation). Two strings are moved into `CommonStrings`.
 | `DeletePattern` | `patternPopup_delete()` | `getActionRemovePattern()` |
 | `RenamePattern` | `inlineEditPatternName()` | `getPattern()` + `getMenuActionRename()` |
 | `ToggleVirtualPattern` | `patternPopup_virtualPattern()` | `getActionModifyVirtualPatterns()` |
-| `SelectNextPatternRow` | moves the selected pattern and the song editor cursor row | **new**: "Select next pattern" |
-| `SelectPreviousPatternRow` | same | **new**: "Select previous pattern" |
+| `SelectNextPatternRow` | moves the selected pattern and the song editor cursor row | **new**: "Select pattern below" |
+| `SelectPreviousPatternRow` | same | **new**: "Select pattern above" |
 
 - Refactor the `patternPopup_*` slots to take a row instead of reading
   `m_nRowClicked`.
 - Navigation clamps at the first and last pattern. It does nothing when the
   pattern list is empty.
+
+Implemented on 2026-12-14:
+
+- "Select next pattern" already describes the MIDI action `SelectNextPattern`,
+  which selects a pattern by number. To keep the two apart in the shortcut
+  list, the navigation uses "Select pattern below" / "Select pattern above"
+  instead of the strings approved on 2026-12-08 (decided 2026-12-14).
+- IDs 800–807 in the `SongEditor` block. The actions act on the selected
+  pattern; right-clicking a pattern selects it, so this is the row the popup
+  acts on as well.
+- The popup entries are bound with `Scope::ContextMenu` and show their keys.
+- The dialogs of the popup (fill range, file dialog, virtual patterns, load
+  error) are shown through `DialogProvider`.
 
 ## Phase 5: `ComponentEditor`: current component and navigation
 
@@ -601,7 +614,8 @@ Settled on 2026-12-08:
 2. **New strings** (approved):
    - navigation: "Select next pattern", "Select previous pattern", "Select next
      component", "Select previous component", "Select next layer", "Select
-     previous layer"
+     previous layer" (the pattern ones became "Select pattern below" / "Select
+     pattern above" on 2026-12-14, see Phase 4)
    - category labels: "Pattern Editor", "Song Editor", "Component Editor",
      "Instrument Editor", reusing existing labels where possible
 3. **Strings moved into `CommonStrings`** with their text unchanged

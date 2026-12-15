@@ -58,7 +58,6 @@ const QMap<QString, int> allowList = {
 	{ "SampleEditor/SampleEditor.cpp", 1 },
 	{ "SongEditor/SongEditorPanel.cpp", 2 },
 	{ "SongEditor/SongEditorPanelBpmWidget.cpp", 2 },
-	{ "SongEditor/SongEditorPatternList.cpp", 4 },
 	{ "SongEditor/SongEditorPositionRuler.cpp", 2 },
 	{ "SongPropertiesDialog.cpp", 4 },
 	{ "Widgets/Button.cpp", 1 },

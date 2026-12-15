@@ -49,6 +49,7 @@
 #include "Rack/ComponentEditor/ComponentEditor.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
+#include "SongEditor/SongEditorPatternList.h"
 #include "Widgets/InputCaptureDialog.h"
 
 #include <QAction>
@@ -556,6 +557,9 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		break;
 	case Shortcuts::Category::PatternEditor:
 		executePatternEditor( action );
+		break;
+	case Shortcuts::Category::SongEditor:
+		executeSongEditor( action );
 		break;
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
@@ -1221,6 +1225,71 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action ) {
 		break;
 	case Shortcuts::Action::DeleteInstrument:
 		applyRowAction( PatternEditorPanel::RowAction::DeleteInstrument );
+		break;
+
+	default:
+		WARNINGLOG( QString( "Action [%1] not properly handled" )
+					.arg( static_cast<int>(action) ) );
+	}
+}
+
+void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action ) {
+	auto pSongEditorPanel = HydrogenApp::get_instance()->getSongEditorPanel();
+	if ( pSongEditorPanel == nullptr ) {
+		ERRORLOG( "no SongEditorPanel" );
+		return;
+	}
+	auto pPatternList = pSongEditorPanel->getSongEditorPatternList();
+	auto pSongEditor = pSongEditorPanel->getSongEditor();
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pPatternList == nullptr || pSongEditor == nullptr ||
+		 pSong == nullptr || pSong->getPatternList() == nullptr ) {
+		return;
+	}
+
+	const int nPatterns = pSong->getPatternList()->size();
+	const int nSelected = HydrogenApp::pEngine()->getSelectedPatternNumber();
+	if ( nPatterns == 0 || nSelected < 0 || nSelected >= nPatterns ) {
+		// Nothing to act on.
+		return;
+	}
+
+	auto selectRow = [&]( int nRow ) {
+		const int nClamped = std::clamp( nRow, 0, nPatterns - 1 );
+		if ( nClamped != nSelected ) {
+			HydrogenApp::pEngine()->getCoreActionController()->selectPattern(
+				nClamped );
+		}
+		// The pattern may stay selected, e.g. while the pattern editor is
+		// locked. The cursor follows the actual selection.
+		pSongEditor->setCursorRow(
+			HydrogenApp::pEngine()->getSelectedPatternNumber() );
+	};
+
+	switch ( action ) {
+	case Shortcuts::Action::FillClearPatternRowCells:
+		pPatternList->patternPopup_fill( nSelected );
+		break;
+	case Shortcuts::Action::SelectPatternRowCells:
+		pSongEditor->selectAllCellsInRow( nSelected );
+		break;
+	case Shortcuts::Action::ReplacePattern:
+		pPatternList->patternPopup_replace( nSelected );
+		break;
+	case Shortcuts::Action::DeletePattern:
+		pPatternList->patternPopup_delete( nSelected );
+		break;
+	case Shortcuts::Action::RenamePattern:
+		pPatternList->inlineEditPatternName( nSelected );
+		break;
+	case Shortcuts::Action::ToggleVirtualPattern:
+		pPatternList->patternPopup_virtualPattern( nSelected );
+		break;
+	case Shortcuts::Action::SelectNextPatternRow:
+		selectRow( nSelected + 1 );
+		break;
+	case Shortcuts::Action::SelectPreviousPatternRow:
+		selectRow( nSelected - 1 );
 		break;
 
 	default:

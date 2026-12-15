@@ -35,6 +35,7 @@
 #include "GuiShortcutsPatternEditorRowTest.h"
 #include "GuiShortcutsPatternEditorTest.h"
 #include "GuiShortcutsPlaylistEditorTest.h"
+#include "GuiShortcutsSongEditorTest.h"
 #include "GuiShortcutsVirtualKeyboardTest.h"
 #include "GuiSmokeTest.h"
 
@@ -48,6 +49,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMainMenuTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPatternEditorRowTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPatternEditorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPlaylistEditorTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsSongEditorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsVirtualKeyboardTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiSmokeTest );
 

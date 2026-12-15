@@ -862,6 +862,32 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo(
 		Shortcuts::Action::DeleteInstrument,
 		Description::Common{ &CommonStrings::getActionDeleteInstrument } );
+
+	insertActionInfo(
+		Shortcuts::Action::FillClearPatternRowCells,
+		Description::Common{ &CommonStrings::getActionFillClearCells } );
+	insertActionInfo(
+		Shortcuts::Action::SelectPatternRowCells,
+		Description::Common{ &CommonStrings::getActionSelectCells } );
+	insertActionInfo(
+		Shortcuts::Action::ReplacePattern,
+		Description::Common{ &CommonStrings::getActionReplacePattern } );
+	insertActionInfo(
+		Shortcuts::Action::DeletePattern,
+		Description::Common{ &CommonStrings::getActionRemovePattern } );
+	insertActionInfo(
+		Shortcuts::Action::RenamePattern,
+		Description::Composed{ &CommonStrings::getPattern,
+							   &CommonStrings::getMenuActionRename } );
+	insertActionInfo(
+		Shortcuts::Action::ToggleVirtualPattern,
+		Description::Common{ &CommonStrings::getActionModifyVirtualPatterns } );
+	insertActionInfo(
+		Shortcuts::Action::SelectNextPatternRow,
+		Description::Common{ &CommonStrings::getActionSelectPatternBelow } );
+	insertActionInfo(
+		Shortcuts::Action::SelectPreviousPatternRow,
+		Description::Common{ &CommonStrings::getActionSelectPatternAbove } );
 	insertActionInfo(
 		Shortcuts::Action::CutNotesInRowAllPatterns,
 		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
