@@ -300,6 +300,15 @@ public:
 		SelectPreviousComponent	 	= 901,
 		SelectNextLayer			 	= 902,
 		SelectPreviousLayer		 	= 903,
+		ToggleComponentLayers	 	= 904,
+		RenameComponent			 	= 905,
+		DuplicateComponent		 	= 906,
+		DeleteComponent			 	= 907,
+		ComponentMuteToggle		 	= 908,
+		ComponentSoloToggle		 	= 909,
+		ComponentGainIncrease	 	= 910,
+		ComponentGainDecrease	 	= 911,
+		CycleSampleSelection	 	= 912,
 
 		/** null element indicating that no action was set*/
 		Null					 	= -1
@@ -569,6 +578,9 @@ static_assert( Shortcuts::categoryOf(
 			   Shortcuts::Category::ComponentEditor );
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::SelectPreviousLayer ) ==
+			   Shortcuts::Category::ComponentEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::CycleSampleSelection ) ==
 			   Shortcuts::Category::ComponentEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );

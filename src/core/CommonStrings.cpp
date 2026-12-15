@@ -921,6 +921,10 @@ CommonStrings::CommonStrings(){
 	/*: Description of the keyboard shortcut selecting the previous layer of
 	 *  the current component in the Component Editor. */
 	m_sActionSelectPreviousLayer = tr( "Select previous layer" );
+	/*: Tooltip of the button expanding or collapsing a component in the
+	 *  Component Editor and description of the corresponding keyboard
+	 *  shortcut. */
+	m_sActionShowHideLayers = tr( "Show/hide layers" );
 	/*: Shown in the undo history after editing which patterns a virtual
 	 * pattern is composed of. */
 	m_sActionModifyVirtualPatterns = tr( "Modify virtual patterns" );

@@ -120,14 +120,9 @@ ComponentView::ComponentView( QWidget* pParent,
 	m_pShowLayersBtn->setFixedSize(
 		ComponentView::nHeaderHeight - 2, ComponentView::nHeaderHeight - 2
 	);
+	m_pShowLayersBtn->setToolTip( pCommonStrings->getActionShowHideLayers() );
 	connect( m_pShowLayersBtn, &Button::clicked, [&]() {
-		if ( m_bIsExpanded ) {
-			collapse();
-		}
-		else {
-			expand();
-		}
-		emit expandedOrCollapsed();
+		toggleExpanded();
 	} );
 	pHBoxHeaderLayout->addWidget( m_pShowLayersBtn );
 
@@ -146,12 +141,7 @@ ComponentView::ComponentView( QWidget* pParent,
 
 	connect(
 		m_pComponentNameLbl, &ClickableLabel::labelDoubleClicked, this,
-		[=]() {
-			m_pInlineEdit->startEditing(
-				m_pComponentNameLbl->geometry(), m_pComponentNameLbl->text()
-			);
-			m_pComponentNameLbl->hide();
-		}
+		[=]() { startRenaming(); }
 	);
 
 	connect( m_pInlineEdit, &InlineEdit::editAccepted, [=]() {
@@ -244,34 +234,7 @@ ComponentView::ComponentView( QWidget* pParent,
 	m_pDuplicateComponentButton =
 		createButton( pCommonStrings->getActionDuplicateComponent(), false );
 	connect( m_pDuplicateComponentButton, &QToolButton::clicked, [=]() {
-		const auto pInstrument =
-			HydrogenApp::pEngine()->getSelectedInstrument();
-		if ( pInstrument == nullptr || m_pComponent == nullptr ) {
-			return;
-		}
-
-		auto pHydrogenApp = HydrogenApp::get_instance();
-		const auto pCommonStrings = pHydrogenApp->getCommonStrings();
-
-		auto pNewInstrument = std::make_shared<Instrument>( pInstrument );
-
-		const auto pNewComponent =
-			std::make_shared<InstrumentComponent>( m_pComponent );
-		pNewComponent->setName(
-			Filesystem::appendNumberOrIncrement( m_pComponent->getName() )
-		);
-		pNewInstrument->addComponent( pNewComponent );
-
-		pHydrogenApp->pushUndoCommand( new SE_replaceInstrumentAction(
-			pNewInstrument, pInstrument,
-			SE_replaceInstrumentAction::Type::DuplicateComponent,
-			m_pComponent->getName()
-		) );
-		pHydrogenApp->showStatusBarMessage(
-			QString( "%1 [%2]" )
-				.arg( pCommonStrings->getActionDuplicateComponent() )
-				.arg( m_pComponent->getName() )
-		);
+		duplicateComponent();
 	} );
 	m_pToolBarComponent->addWidget( m_pDuplicateComponentButton );
 
@@ -353,6 +316,7 @@ ComponentView::ComponentView( QWidget* pParent,
 		pCommonStrings->getActionSetComponentGain(), false,
 		0.0, 5.0 );
 	m_pComponentGainRotary->setModifierTarget( Modifier::Drumkit );
+	m_pComponentGainRotary->setObjectName( "ComponentGainRotary" );
 	m_pComponentGainRotary->setDefaultValue( 1.0 );
 	connect( m_pComponentGainRotary, &Rotary::valueChanged, [&]() {
 		int nInstrument, nComponent;
@@ -741,6 +705,84 @@ ComponentView::ComponentView( QWidget* pParent,
 }
 
 ComponentView::~ComponentView() {
+}
+
+void ComponentView::toggleExpanded()
+{
+	if ( m_bIsExpanded ) {
+		collapse();
+	}
+	else {
+		expand();
+	}
+	emit expandedOrCollapsed();
+}
+
+void ComponentView::startRenaming()
+{
+	m_pInlineEdit->startEditing(
+		m_pComponentNameLbl->geometry(), m_pComponentNameLbl->text()
+	);
+	m_pComponentNameLbl->hide();
+}
+
+void ComponentView::duplicateComponent()
+{
+	const auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
+	if ( pInstrument == nullptr || m_pComponent == nullptr ) {
+		return;
+	}
+
+	auto pHydrogenApp = HydrogenApp::get_instance();
+	const auto pCommonStrings = pHydrogenApp->getCommonStrings();
+
+	auto pNewInstrument = std::make_shared<Instrument>( pInstrument );
+
+	const auto pNewComponent =
+		std::make_shared<InstrumentComponent>( m_pComponent );
+	pNewComponent->setName(
+		Filesystem::appendNumberOrIncrement( m_pComponent->getName() )
+	);
+	pNewInstrument->addComponent( pNewComponent );
+
+	pHydrogenApp->pushUndoCommand( new SE_replaceInstrumentAction(
+		pNewInstrument, pInstrument,
+		SE_replaceInstrumentAction::Type::DuplicateComponent,
+		m_pComponent->getName()
+	) );
+	pHydrogenApp->showStatusBarMessage(
+		QString( "%1 [%2]" )
+			.arg( pCommonStrings->getActionDuplicateComponent() )
+			.arg( m_pComponent->getName() )
+	);
+}
+
+void ComponentView::toggleMute()
+{
+	// The button pushes the undo command and repaints the layers.
+	m_pComponentMuteBtn->click();
+}
+
+void ComponentView::toggleSolo()
+{
+	m_pComponentSoloBtn->click();
+}
+
+void ComponentView::stepGain( int nSteps )
+{
+	m_pComponentGainRotary->stepValue( nSteps );
+}
+
+void ComponentView::cycleSampleSelection()
+{
+	const int nCount = m_pSampleSelectionCombo->count();
+	if ( nCount == 0 || !m_pSampleSelectionCombo->isEnabled() ) {
+		return;
+	}
+	const int nNext = ( m_pSampleSelectionCombo->currentIndex() + 1 ) % nCount;
+	// Changing the index programmatically does not emit activated().
+	m_pSampleSelectionCombo->setCurrentIndex( nNext );
+	sampleSelectionChanged( nNext );
 }
 
 void ComponentView::setIsCurrent( bool bIsCurrent )

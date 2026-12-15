@@ -27,7 +27,9 @@
 #include <core/Basics/InstrumentComponent.h>
 #include <core/Basics/InstrumentList.h>
 #include <core/Basics/Song.h>
+#include <core/CommonStrings.h>
 #include <core/CoreActionController.h>
+#include <core/Helpers/Filesystem.h>
 #include <core/Hydrogen.h>
 #include <core/Logger.h>
 #include <core/Preferences/Preferences.h>
@@ -37,7 +39,10 @@
 #include "HydrogenApp.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
 #include "Rack/ComponentEditor/ComponentView.h"
+#include "Rack/Rack.h"
 #include "Skin.h"
+#include "Widgets/InlineEdit.h"
+#include "Widgets/Rotary.h"
 
 #include <QTest>
 #include <QUndoStack>
@@ -136,6 +141,39 @@ void checkCurrent( int nComponent )
 	}
 }
 
+std::shared_ptr<InstrumentComponent> component( int nComponent )
+{
+	auto pComponents = instrument( 0 )->getComponents();
+	CPPUNIT_ASSERT( nComponent >= 0 &&
+					nComponent < static_cast<int>( pComponents->size() ) );
+	return pComponents->at( nComponent );
+}
+
+const CommonStrings& commonStrings()
+{
+	return *helper()->getHydrogenApp()->getCommonStrings();
+}
+
+/** Checks that @a nIndex steps are done and the text of the last one
+ * starts with @a sText. Undo texts add the edited element. */
+void checkUndoStep( int nIndex, const QString& sText )
+{
+	auto pStack = helper()->getUndoStack();
+	CPPUNIT_ASSERT_EQUAL( nIndex, pStack->index() );
+	const auto sStep = pStack->text( nIndex - 1 );
+	CPPUNIT_ASSERT_MESSAGE(
+		sStep.toStdString(), sStep.startsWith( sText )
+	);
+}
+
+/** Closes the step that consecutive edits of the same property are merged
+ * into, as undo and redo do. */
+void endUndoContext()
+{
+	helper()->getHydrogenApp()->endUndoContext();
+	helper()->waitForEvents();
+}
+
 void collapseAll()
 {
 	for ( int ii = 0; ii < viewCount(); ++ii ) {
@@ -147,7 +185,28 @@ void collapseAll()
 void GuiShortcutsComponentEditorTest::setUp()
 {
 	GuiTestFixture::setUp();
+	auto pRack = helper()->getHydrogenApp()->getRack();
+	CPPUNIT_ASSERT( pRack != nullptr );
+	m_bRackWasVisible = pRack->isVisible();
+	m_nRackTab = pRack->currentIndex();
+	helper()->getHydrogenApp()->showRack( true );
+	for ( int ii = 0; ii < pRack->count(); ++ii ) {
+		auto pTab = pRack->widget( ii );
+		if ( pTab == editor() || pTab->isAncestorOf( editor() ) ) {
+			pRack->setTabEnabled( ii, true );
+			pRack->setCurrentIndex( ii );
+		}
+	}
 	selectInstrument( 0 );
+	CPPUNIT_ASSERT( editor()->isVisible() );
+}
+
+void GuiShortcutsComponentEditorTest::tearDown()
+{
+	auto pRack = helper()->getHydrogenApp()->getRack();
+	pRack->setCurrentIndex( m_nRackTab );
+	helper()->getHydrogenApp()->showRack( m_bRackWasVisible );
+	GuiTestFixture::tearDown();
 }
 
 void GuiShortcutsComponentEditorTest::testFirstComponentIsCurrent()
@@ -334,5 +393,203 @@ void GuiShortcutsComponentEditorTest::testInstrumentWithoutComponents()
 	CPPUNIT_ASSERT_EQUAL( -1, editor()->getCurrentComponent() );
 	CPPUNIT_ASSERT( editor()->getCurrentView() == nullptr );
 	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testToggleComponentLayers()
+{
+	___INFOLOG( "" );
+	selectInstrumentWithComponents( 2 );
+	editor()->setCurrentComponent( 1 );
+	view( 1 )->expand();
+	view( 0 )->expand();
+
+	helper()->trigger( Action::ToggleComponentLayers );
+	CPPUNIT_ASSERT( !view( 1 )->getIsExpanded() );
+	CPPUNIT_ASSERT( view( 0 )->getIsExpanded() );
+	helper()->trigger( Action::ToggleComponentLayers );
+	CPPUNIT_ASSERT( view( 1 )->getIsExpanded() );
+
+	auto pButton = view( 1 )->findChild<QPushButton*>( "ShowLayersBtn" );
+	CPPUNIT_ASSERT( pButton != nullptr );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getActionShowHideLayers().toStdString(),
+		pButton->toolTip().toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testRenameComponent()
+{
+	___INFOLOG( "" );
+	selectInstrumentWithComponents( 2 );
+	editor()->setCurrentComponent( 1 );
+	const auto sOldName = component( 1 )->getName();
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::RenameComponent );
+	auto pEdit = view( 1 )->findChild<InlineEdit*>();
+	CPPUNIT_ASSERT( pEdit != nullptr );
+	CPPUNIT_ASSERT( pEdit->isVisible() );
+	CPPUNIT_ASSERT_EQUAL( sOldName.toStdString(), pEdit->text().toStdString() );
+	pEdit->setText( "GuiShortcutsComponentEditorTest" );
+	QTest::keyClick( pEdit, Qt::Key_Return );
+	helper()->waitForEvents();
+
+	CPPUNIT_ASSERT( !pEdit->isVisible() );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "GuiShortcutsComponentEditorTest" ),
+		component( 1 )->getName().toStdString()
+	);
+	CPPUNIT_ASSERT( component( 0 )->getName() != component( 1 )->getName() );
+	checkUndoStep( 1, commonStrings().getActionRenameComponent() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testDuplicateAndDeleteComponent()
+{
+	___INFOLOG( "" );
+	selectInstrumentWithComponents( 3 );
+	editor()->setCurrentComponent( 1 );
+	const auto sName = component( 1 )->getName();
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::DuplicateComponent );
+	CPPUNIT_ASSERT_EQUAL( 4, static_cast<int>(
+		instrument( 0 )->getComponents()->size() ) );
+	CPPUNIT_ASSERT_EQUAL(
+		Filesystem::appendNumberOrIncrement( sName ).toStdString(),
+		component( 3 )->getName().toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL( 1, helper()->getUndoStack()->index() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	const auto pBeforeDelete = helper()->snapshotSong();
+	editor()->setCurrentComponent( 1 );
+	helper()->trigger( Action::DeleteComponent );
+	CPPUNIT_ASSERT_EQUAL( 3, static_cast<int>(
+		instrument( 0 )->getComponents()->size() ) );
+	CPPUNIT_ASSERT( component( 1 )->getName() != sName );
+	CPPUNIT_ASSERT_EQUAL( 2, helper()->getUndoStack()->index() );
+	helper()->getUndoStack()->undo();
+	helper()->waitForEvents();
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBeforeDelete, "after undoing delete"
+	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testDeleteLastComponent()
+{
+	___INFOLOG( "" );
+	CPPUNIT_ASSERT_EQUAL( 1, viewCount() );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::DeleteComponent );
+
+	CPPUNIT_ASSERT_EQUAL( 1, viewCount() );
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBefore, "after deleting the last one"
+	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testMuteAndSolo()
+{
+	___INFOLOG( "" );
+	selectInstrumentWithComponents( 2 );
+	editor()->setCurrentComponent( 1 );
+	CPPUNIT_ASSERT( !component( 1 )->getIsMuted() );
+	CPPUNIT_ASSERT( !component( 1 )->getIsSoloed() );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::ComponentMuteToggle );
+	CPPUNIT_ASSERT( component( 1 )->getIsMuted() );
+	CPPUNIT_ASSERT( !component( 0 )->getIsMuted() );
+	checkUndoStep( 1, commonStrings().getActionToggleComponentMute() );
+
+	helper()->trigger( Action::ComponentSoloToggle );
+	CPPUNIT_ASSERT( component( 1 )->getIsSoloed() );
+	CPPUNIT_ASSERT( !component( 0 )->getIsSoloed() );
+	checkUndoStep( 2, commonStrings().getActionToggleComponentSolo() );
+
+	// Again on the same property is another step.
+	helper()->trigger( Action::ComponentMuteToggle );
+	CPPUNIT_ASSERT( !component( 1 )->getIsMuted() );
+	CPPUNIT_ASSERT_EQUAL( 3, helper()->getUndoStack()->index() );
+
+	helper()->checkUndoRedo( 3, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testComponentGain()
+{
+	___INFOLOG( "" );
+	selectInstrumentWithComponents( 2 );
+	editor()->setCurrentComponent( 1 );
+	auto pRotary = dynamic_cast<Rotary*>(
+		view( 1 )->findChild<QWidget*>( "ComponentGainRotary" ) );
+	CPPUNIT_ASSERT( pRotary != nullptr );
+	const float fStep = pRotary->getKeyboardStep();
+	CPPUNIT_ASSERT( fStep > 0 );
+	const float fGain = component( 1 )->getGain();
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::ComponentGainIncrease );
+	helper()->trigger( Action::ComponentGainIncrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fGain + 2 * fStep, component( 1 )->getGain(), 1e-4 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( fGain, component( 0 )->getGain(), 1e-6 );
+	helper()->trigger( Action::ComponentGainDecrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fGain + fStep, component( 1 )->getGain(), 1e-4 );
+	// Consecutive presses are a single step, closed as undo would do it.
+	endUndoContext();
+	checkUndoStep( 1, commonStrings().getActionSetComponentGain() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	// Another property or component starts a new step.
+	helper()->trigger( Action::ComponentGainIncrease );
+	helper()->trigger( Action::CycleSampleSelection );
+	helper()->trigger( Action::ComponentGainIncrease );
+	editor()->setCurrentComponent( 0 );
+	helper()->trigger( Action::ComponentGainIncrease );
+	endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 5, helper()->getUndoStack()->index() );
+
+	// Clamped to the range of the rotary.
+	editor()->setCurrentComponent( 1 );
+	for ( int ii = 0; ii < 200; ++ii ) {
+		helper()->trigger( Action::ComponentGainIncrease );
+	}
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		pRotary->getMax(), component( 1 )->getGain(), 1e-4 );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testCycleSampleSelection()
+{
+	___INFOLOG( "" );
+	using Selection = InstrumentComponent::Selection;
+	selectInstrumentWithComponents( 2 );
+	editor()->setCurrentComponent( 1 );
+	CPPUNIT_ASSERT( component( 1 )->getSelection() == Selection::Velocity );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::CycleSampleSelection );
+	CPPUNIT_ASSERT( component( 1 )->getSelection() == Selection::RoundRobin );
+	CPPUNIT_ASSERT( component( 0 )->getSelection() == Selection::Velocity );
+	helper()->trigger( Action::CycleSampleSelection );
+	CPPUNIT_ASSERT( component( 1 )->getSelection() == Selection::Random );
+	// Consecutive presses are a single step, closed as undo would do it.
+	endUndoContext();
+	checkUndoStep( 1, commonStrings().getActionSetSampleSelection() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	helper()->trigger( Action::CycleSampleSelection );
+	CPPUNIT_ASSERT( component( 1 )->getSelection() == Selection::Velocity );
 	___INFOLOG( "passed" );
 }

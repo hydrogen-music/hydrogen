@@ -827,6 +827,18 @@ void ShortcutsTest::testComponentEditorActions() {
 		  s.getActionSelectPreviousComponent() },
 		{ Action::SelectNextLayer, s.getActionSelectNextLayer() },
 		{ Action::SelectPreviousLayer, s.getActionSelectPreviousLayer() },
+		{ Action::ToggleComponentLayers, s.getActionShowHideLayers() },
+		{ Action::RenameComponent, s.getActionRenameComponent() },
+		{ Action::DuplicateComponent, s.getActionDuplicateComponent() },
+		{ Action::DeleteComponent, s.getActionDeleteComponent() },
+		{ Action::ComponentMuteToggle, s.getActionToggleComponentMute() },
+		{ Action::ComponentSoloToggle, s.getActionToggleComponentSolo() },
+		{ Action::ComponentGainIncrease,
+		  s.getActionSetComponentGain() + QString( " (+)" ) },
+		{ Action::ComponentGainDecrease,
+		  s.getActionSetComponentGain() + QString( " (" ) + QChar( 0x2212 ) +
+			  QString( ")" ) },
+		{ Action::CycleSampleSelection, s.getActionSetSampleSelection() },
 	};
 
 	const auto pDefaults = createDefaults();

@@ -456,11 +456,31 @@ The following applies here and in Phases 7 and 8:
 
 - **Step size:** the rotary's (or spin box's) own keyboard step, so one press
   equals one notch. The value is clamped to the widget's range.
-- **Undo:** one undo step per press. The per-parameter undo context is normally
-  closed in `leaveEvent()`, which never fires for key presses, so the
-  shortcut path closes it explicitly.
+- **Undo:** toggles are one undo step per press. The per-parameter undo
+  context is normally closed in `leaveEvent()`, which never fires for key
+  presses, so the shortcut path closes it explicitly. Revised on
+  2026-12-15: consecutive presses changing a value (gain, pitch, sample
+  selection, …) are merged into a single undo step, like turning the
+  rotary. The step ends with the edit of another property, undo, redo or
+  the mouse leaving the view.
 - The actions target the current component from Phase 5 and do nothing
   without a selected instrument or component.
+
+Implemented on 2026-12-15:
+
+- New string "Show/hide layers", also the new tooltip of the button.
+- IDs 904–912 in the `ComponentEditor` block. The gain pair uses
+  `Stepped( getActionSetComponentGain )`.
+- The lambdas of the toolbar became `ComponentView` methods: toggling the
+  layers, renaming, duplicating, deleting (now public), mute, solo, gain and
+  the sample selection. The shortcuts call them on the current view.
+- Mute and solo click their buttons, so mouse and keyboard share the undo
+  command and the repaint. The gain steps by
+  `WidgetWithInput::getKeyboardStep()`, the arrow key step of the rotary.
+  The sample selection combo reacts to `activated()` only, so cycling calls
+  its handler directly.
+- Mute and solo close the undo context after each press. Consecutive gain
+  or sample selection presses are merged into one undo step.
 
 ## Phase 7: `ComponentView`: layer toolbar
 

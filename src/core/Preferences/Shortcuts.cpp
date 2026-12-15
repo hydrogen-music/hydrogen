@@ -915,6 +915,35 @@ void Shortcuts::createActionInfoMap() {
 		Shortcuts::Action::SelectPreviousLayer,
 		Description::Common{ &CommonStrings::getActionSelectPreviousLayer } );
 	insertActionInfo(
+		Shortcuts::Action::ToggleComponentLayers,
+		Description::Common{ &CommonStrings::getActionShowHideLayers } );
+	insertActionInfo(
+		Shortcuts::Action::RenameComponent,
+		Description::Common{ &CommonStrings::getActionRenameComponent } );
+	insertActionInfo(
+		Shortcuts::Action::DuplicateComponent,
+		Description::Common{ &CommonStrings::getActionDuplicateComponent } );
+	insertActionInfo(
+		Shortcuts::Action::DeleteComponent,
+		Description::Common{ &CommonStrings::getActionDeleteComponent } );
+	insertActionInfo(
+		Shortcuts::Action::ComponentMuteToggle,
+		Description::Common{ &CommonStrings::getActionToggleComponentMute } );
+	insertActionInfo(
+		Shortcuts::Action::ComponentSoloToggle,
+		Description::Common{ &CommonStrings::getActionToggleComponentSolo } );
+	insertActionInfo(
+		Shortcuts::Action::ComponentGainIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetComponentGain,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::ComponentGainDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetComponentGain,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::CycleSampleSelection,
+		Description::Common{ &CommonStrings::getActionSetSampleSelection } );
+	insertActionInfo(
 		Shortcuts::Action::CutNotesInRowAllPatterns,
 		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
 							   &CommonStrings::getActionCutAllNotes } );

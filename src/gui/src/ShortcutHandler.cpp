@@ -47,6 +47,7 @@
 #include "PatternEditor/PatternEditorPanel.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
+#include "Rack/ComponentEditor/ComponentView.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "SongEditor/SongEditorPatternList.h"
@@ -1467,7 +1468,58 @@ void ShortcutHandler::executeComponentEditor(
 		pComponentEditor->moveSelectedLayer( -1 );
 		break;
 	default:
+		executeComponentView( action, pComponentEditor->getCurrentView() );
+	}
+}
+
+void ShortcutHandler::executeComponentView(
+	H2Core::Shortcuts::Action action,
+	ComponentView* pView
+)
+{
+	if ( pView == nullptr ) {
+		return;
+	}
+
+	switch ( action ) {
+	case Shortcuts::Action::ToggleComponentLayers:
+		pView->toggleExpanded();
+		break;
+	case Shortcuts::Action::RenameComponent:
+		pView->startRenaming();
+		break;
+	case Shortcuts::Action::DuplicateComponent:
+		pView->duplicateComponent();
+		break;
+	case Shortcuts::Action::DeleteComponent:
+		pView->deleteComponent();
+		break;
+	case Shortcuts::Action::ComponentMuteToggle:
+		pView->toggleMute();
+		break;
+	case Shortcuts::Action::ComponentSoloToggle:
+		pView->toggleSolo();
+		break;
+	// Consecutive presses changing gain or sample selection are merged into
+	// a single undo step, like turning the rotary. The step ends with the
+	// next edit of another property, undo, redo or the mouse leaving the
+	// view.
+	case Shortcuts::Action::ComponentGainIncrease:
+		pView->stepGain( 1 );
+		return;
+	case Shortcuts::Action::ComponentGainDecrease:
+		pView->stepGain( -1 );
+		return;
+	case Shortcuts::Action::CycleSampleSelection:
+		pView->cycleSampleSelection();
+		return;
+	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 						.arg( static_cast<int>( action ) ) );
+		return;
 	}
+
+	// Each toggle is a step of its own. Without closing the context, all
+	// presses on the same property would be merged.
+	HydrogenApp::get_instance()->endUndoContext();
 }

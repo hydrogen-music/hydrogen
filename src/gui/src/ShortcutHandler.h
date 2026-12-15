@@ -35,6 +35,8 @@
 
 #include <vector>
 
+class ComponentView;
+
 QT_BEGIN_NAMESPACE
 class QAction;
 class QKeyEvent;
@@ -176,6 +178,9 @@ class ShortcutHandler : public QObject,
 	void executeSongEditor( H2Core::Shortcuts::Action action );
 	/** Acts on the current component of the component editor. */
 	void executeComponentEditor( H2Core::Shortcuts::Action action );
+	/** Toolbar actions of the view of the current component. */
+	void executeComponentView( H2Core::Shortcuts::Action action,
+							   ComponentView* pView );
 
 	/**
 	 * Relocates to current position of the cursor and starts

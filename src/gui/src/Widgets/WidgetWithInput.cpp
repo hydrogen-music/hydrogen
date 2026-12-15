@@ -260,6 +260,19 @@ void WidgetWithInput::leaveEvent( QEvent *ev ) {
 	update();
 }
 
+float WidgetWithInput::getKeyboardStep() const {
+	const float fIncrement =
+		m_bUseIntSteps ? 1.0 : ( m_fMax - m_fMin ) / 100.0;
+	return fIncrement * m_nScrollSpeed;
+}
+
+void WidgetWithInput::stepValue( int nSteps ) {
+	if ( ! m_bIsActive ) {
+		return;
+	}
+	setValue( m_fValue + nSteps * getKeyboardStep(), true );
+}
+
 void WidgetWithInput::keyPressEvent( QKeyEvent *ev ) {
 
 	if ( ! m_bIsActive ) {

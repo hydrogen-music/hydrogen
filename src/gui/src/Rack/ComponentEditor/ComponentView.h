@@ -107,6 +107,21 @@ class ComponentView : public QWidget,
 		bool getIsCurrent() const;
 		void setIsCurrent( bool bIsCurrent );
 
+		/** @name Component toolbar
+		 * Also used by the shortcuts of the component editor. @{ */
+		void toggleExpanded();
+		/** Starts the inline edit of the component name. */
+		void startRenaming();
+		void duplicateComponent();
+		void deleteComponent();
+		void toggleMute();
+		void toggleSolo();
+		/** Changes the gain by @a nSteps keyboard steps of its rotary. */
+		void stepGain( int nSteps );
+		/** Switches to the next sample selection algorithm. */
+		void cycleSampleSelection();
+		/** @} */
+
 		std::shared_ptr<H2Core::InstrumentComponent> getComponent() const;
 		LayerPreview* getLayerPreview() const;
 		int getSelectedLayer() const;
@@ -132,7 +147,6 @@ class ComponentView : public QWidget,
 		void pressed();
 
 	private slots:
-		void deleteComponent();
 		void addNewLayer();
 		void removeLayerButtonClicked();
 		void sampleSelectionChanged( int );

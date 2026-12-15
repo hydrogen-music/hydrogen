@@ -36,10 +36,20 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testCurrentComponentKeptWhileEditing );
 	CPPUNIT_TEST( testCurrentComponentReset );
 	CPPUNIT_TEST( testInstrumentWithoutComponents );
+	CPPUNIT_TEST( testToggleComponentLayers );
+	CPPUNIT_TEST( testRenameComponent );
+	CPPUNIT_TEST( testDuplicateAndDeleteComponent );
+	CPPUNIT_TEST( testDeleteLastComponent );
+	CPPUNIT_TEST( testMuteAndSolo );
+	CPPUNIT_TEST( testComponentGain );
+	CPPUNIT_TEST( testCycleSampleSelection );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
+	/** Shows the component editor, since some of its widgets only react
+	 * while visible. */
 	void setUp() override;
+	void tearDown() override;
 
 	/** Only the view of the current component is highlighted. */
 	void testFirstComponentIsCurrent();
@@ -56,6 +66,25 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	 * the first component. */
 	void testCurrentComponentReset();
 	void testInstrumentWithoutComponents();
+	/** Expands and collapses the current view, which is not undoable. The
+	 * button shows the description of the action as tooltip. */
+	void testToggleComponentLayers();
+	void testRenameComponent();
+	void testDuplicateAndDeleteComponent();
+	/** The last component of an instrument can not be deleted. */
+	void testDeleteLastComponent();
+	/** Toggling acts on the current component only. One undo step per
+	 * press. */
+	void testMuteAndSolo();
+	/** Steps by the keyboard step of the rotary, clamped to its range.
+	 * Consecutive presses are one undo step. */
+	void testComponentGain();
+	/** Consecutive presses are one undo step. */
+	void testCycleSampleSelection();
+
+   private:
+	bool m_bRackWasVisible = false;
+	int m_nRackTab = 0;
 };
 
 #endif	// H2C_GUI_SHORTCUTS_COMPONENT_EDITOR_TEST_H
