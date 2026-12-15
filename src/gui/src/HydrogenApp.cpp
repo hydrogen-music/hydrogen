@@ -77,6 +77,7 @@
 #include <QtGui>
 #include <QtWidgets>
 
+#include <algorithm>
 
 using namespace H2Core;
 
@@ -2089,7 +2090,14 @@ void HydrogenApp::updateEventListeners() {
 	m_eventListenersToRemove.clear();
 
 	for ( const auto& ppEventListener : m_eventListenersToAdd ) {
-		m_eventListeners.push_back( ppEventListener );
+		// A listener destroyed during event handling is still part of
+		// #m_eventListeners if a new one was created at the same address. It
+		// must not be added twice, else the removal of the new one would
+		// leave a dangling pointer.
+		if ( std::find( m_eventListeners.begin(), m_eventListeners.end(),
+						ppEventListener ) == m_eventListeners.end() ) {
+			m_eventListeners.push_back( ppEventListener );
+		}
 	}
 	m_eventListenersToAdd.clear();
 }

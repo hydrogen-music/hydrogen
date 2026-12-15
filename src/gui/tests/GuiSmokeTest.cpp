@@ -25,11 +25,13 @@
 #include <core/Basics/Drumkit.h>
 #include <core/Basics/InstrumentList.h>
 #include <core/Basics/Song.h>
+#include <core/EventQueue.h>
 #include <core/Helpers/Filesystem.h>
 #include <core/Hydrogen.h>
 #include <core/Object.h>
 #include <core/Preferences/Preferences.h>
 
+#include "EventListener.h"
 #include "HydrogenApp.h"
 #include "MainForm.h"
 #include "ShortcutHandler.h"
@@ -53,6 +55,12 @@ int instrumentCount()
 const QKeySequence addInstrumentKey( "Ctrl+Alt+Shift+F9" );
 const QKeySequence undoKey( "Ctrl+Alt+Shift+F10" );
 const QKeySequence redoKey( "Ctrl+Alt+Shift+F11" );
+
+class CountingListener : public EventListener {
+   public:
+	void beatCounterEvent() override { ++m_nCalls; }
+	int m_nCalls = 0;
+};
 }  // namespace
 
 void GuiSmokeTest::testMainWindowIsUp()
@@ -132,6 +140,37 @@ void GuiSmokeTest::testResetStateRevertsChanges()
 			->getActions( ShortcutHandler::fromQKeySequence( addInstrumentKey ) )
 			.empty()
 	);
+
+	___INFOLOG( "passed" );
+}
+
+void GuiSmokeTest::testListenerReaddedAtSameAddress()
+{
+	___INFOLOG( "" );
+	auto pApp = helper()->getHydrogenApp();
+	// Static, so a stale registration can not point to a destroyed object
+	// in later tests.
+	static CountingListener listener;
+	listener.m_nCalls = 0;
+	auto dispatch = [&]() {
+		pApp->getEventQueue()->pushEvent( Event::Type::BeatCounter, 0 );
+		helper()->waitForEvents();
+	};
+
+	pApp->addEventListener( &listener );
+	dispatch();
+	CPPUNIT_ASSERT_EQUAL( 1, listener.m_nCalls );
+
+	// What happens when a listener is destroyed and a new one is created at
+	// the same address before the next event is handled.
+	pApp->removeEventListener( &listener );
+	pApp->addEventListener( &listener );
+	dispatch();
+	CPPUNIT_ASSERT_EQUAL( 2, listener.m_nCalls );
+
+	pApp->removeEventListener( &listener );
+	dispatch();
+	CPPUNIT_ASSERT_EQUAL( 2, listener.m_nCalls );
 
 	___INFOLOG( "passed" );
 }

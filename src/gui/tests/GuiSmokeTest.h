@@ -33,6 +33,7 @@ class GuiSmokeTest : public GuiTestFixture {
 	CPPUNIT_TEST( testFixtureLoadsTestSong );
 	CPPUNIT_TEST( testShortcutAddInstrumentUndoRedo );
 	CPPUNIT_TEST( testResetStateRevertsChanges );
+	CPPUNIT_TEST( testListenerReaddedAtSameAddress );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -40,6 +41,10 @@ class GuiSmokeTest : public GuiTestFixture {
 	void testFixtureLoadsTestSong();
 	void testShortcutAddInstrumentUndoRedo();
 	void testResetStateRevertsChanges();
+	/** A listener destroyed during event dispatch whose address is reused by
+	 * a new listener must be called once and be gone once the new one is
+	 * removed. */
+	void testListenerReaddedAtSameAddress();
 };
 
 #endif	// H2C_GUI_SMOKE_TEST_H
