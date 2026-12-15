@@ -897,6 +897,18 @@ CommonStrings::CommonStrings(){
 	/*: Description of the keyboard shortcut selecting the pattern in the row
 	 *  above the selected one in the Song Editor. */
 	m_sActionSelectPatternAbove = tr( "Select pattern above" );
+	/*: Description of the keyboard shortcut selecting the row below the
+	 *  selected one in the Pattern Editor. */
+	m_sActionSelectRowBelow = tr( "Select row below" );
+	/*: Description of the keyboard shortcut selecting the row above the
+	 *  selected one in the Pattern Editor. */
+	m_sActionSelectRowAbove = tr( "Select row above" );
+	/*: Description of the keyboard shortcut moving the cursor of the piano
+	 *  roll to the next higher pitch. */
+	m_sActionSelectPitchAbove = tr( "Select pitch above" );
+	/*: Description of the keyboard shortcut moving the cursor of the piano
+	 *  roll to the next lower pitch. */
+	m_sActionSelectPitchBelow = tr( "Select pitch below" );
 	/*: Shown in the undo history after editing which patterns a virtual
 	 * pattern is composed of. */
 	m_sActionModifyVirtualPatterns = tr( "Modify virtual patterns" );

@@ -1164,6 +1164,23 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action ) {
 		);
 	};
 
+	auto selectRow = [&]( int nRow ) {
+		const int nRows = pPatternEditorPanel->getRowNumberDB();
+		if ( nRows > 0 ) {
+			pPatternEditorPanel->setSelectedRowDB(
+				std::clamp( nRow, 0, nRows - 1 ) );
+		}
+	};
+
+	// Only the piano roll has a pitch cursor.
+	auto movePitch = [&]( int nDelta ) {
+		if ( pPatternEditorPanel->getInstance() ==
+			 Editor::Instance::PianoRoll ) {
+			pEditor->setCursorPitch( Note::Pitch::fromFloatClamp(
+				static_cast<float>( pEditor->getCursorPitch() ) + nDelta ) );
+		}
+	};
+
 	switch ( action ) {
 	case Shortcuts::Action::AlignNotesToGrid:
 		if ( pEditor->shortcutSetup() ) {
@@ -1225,6 +1242,19 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action ) {
 		break;
 	case Shortcuts::Action::DeleteInstrument:
 		applyRowAction( PatternEditorPanel::RowAction::DeleteInstrument );
+		break;
+	case Shortcuts::Action::SelectNextInstrumentRow:
+		// Unlike the Down key, this changes the row in the piano roll too.
+		selectRow( pPatternEditorPanel->getSelectedRowDB() + 1 );
+		break;
+	case Shortcuts::Action::SelectPreviousInstrumentRow:
+		selectRow( pPatternEditorPanel->getSelectedRowDB() - 1 );
+		break;
+	case Shortcuts::Action::SelectNextPitch:
+		movePitch( 1 );
+		break;
+	case Shortcuts::Action::SelectPreviousPitch:
+		movePitch( -1 );
 		break;
 
 	default:

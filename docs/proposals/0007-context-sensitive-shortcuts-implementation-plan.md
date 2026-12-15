@@ -353,6 +353,16 @@ Implemented on 2026-12-14:
 - Duplicate, like Rename and Delete, does nothing for type-only rows. Before,
   the popup entry logged an error.
 
+Added on 2026-12-15: step 3 was wrong. Up/Down only change the row in the
+drum pattern editor; in the piano roll they change the pitch. The actions
+`SelectNextInstrumentRow` (719) and `SelectPreviousInstrumentRow` (720),
+"Select row below/above" (new strings), move the selected row in both
+editors, type-only rows included. `SelectNextPitch` (721) and
+`SelectPreviousPitch` (722), "Select pitch above/below" (new strings), move
+the cursor pitch of the piano roll by one and do nothing in the drum pattern
+editor. Together, they let the user change both row and pitch while in the
+piano roll.
+
 ## Phase 4: `SongEditorPatternList`
 
 New strings: 2 (navigation). Two strings are moved into `CommonStrings`.

@@ -649,3 +649,101 @@ void GuiShortcutsPatternEditorRowTest::testPianoRollActsOnCursorLine()
 	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
 	___INFOLOG( "passed" );
 }
+
+void GuiShortcutsPatternEditorRowTest::testSelectRowBelowAndAbove()
+{
+	___INFOLOG( "" );
+	const int nRowWithoutInstrument = addRowWithoutInstrument();
+	CPPUNIT_ASSERT( nRowWithoutInstrument > 0 );
+	const int nLast = panel()->getRowNumberDB() - 1;
+	CPPUNIT_ASSERT( nLast >= 2 );
+	const auto pBefore = helper()->snapshotSong();
+	selectRow( 0 );
+
+	helper()->trigger( Action::SelectNextInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( 1, panel()->getSelectedRowDB() );
+	helper()->trigger( Action::SelectNextInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( 2, panel()->getSelectedRowDB() );
+	helper()->trigger( Action::SelectPreviousInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( 1, panel()->getSelectedRowDB() );
+	helper()->trigger( Action::SelectPreviousInstrumentRow );
+	helper()->trigger( Action::SelectPreviousInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( 0, panel()->getSelectedRowDB() );
+
+	selectRow( nLast - 1 );
+	helper()->trigger( Action::SelectNextInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( nLast, panel()->getSelectedRowDB() );
+	helper()->trigger( Action::SelectNextInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( nLast, panel()->getSelectedRowDB() );
+
+	// Rows without an instrument are reached as well.
+	selectRow( nRowWithoutInstrument - 1 );
+	helper()->trigger( Action::SelectNextInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( nRowWithoutInstrument, panel()->getSelectedRowDB() );
+
+	// In the piano roll, Up and Down change the pitch. The shortcuts still
+	// change the row.
+	selectRow( 1 );
+	panel()->setInstance( Editor::Instance::PianoRoll );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT(
+		panel()->getVisibleEditor() == panel()->getPianoRollEditor()
+	);
+	helper()->trigger( Action::SelectNextInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( 2, panel()->getSelectedRowDB() );
+	helper()->trigger( Action::SelectPreviousInstrumentRow );
+	CPPUNIT_ASSERT_EQUAL( 1, panel()->getSelectedRowDB() );
+
+	// Selecting is no change of the song.
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBefore, "after navigating"
+	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorRowTest::testSelectPitchAboveAndBelow()
+{
+	___INFOLOG( "" );
+	const int nRow = 1;
+	selectRow( nRow );
+	auto pPianoRoll = panel()->getPianoRollEditor();
+	const auto start = Note::Pitch::fromLine( 20 );
+	pPianoRoll->setCursorPitch( start );
+	const auto above =
+		Note::Pitch::fromFloatClamp( static_cast<float>( start ) + 1 );
+	const auto below =
+		Note::Pitch::fromFloatClamp( static_cast<float>( start ) - 1 );
+	CPPUNIT_ASSERT( above != start && below != start );
+	const auto pBefore = helper()->snapshotSong();
+
+	// The drum pattern editor has no pitch cursor.
+	helper()->trigger( Action::SelectNextPitch );
+	helper()->trigger( Action::SelectPreviousPitch );
+	CPPUNIT_ASSERT( pPianoRoll->getCursorPitch() == start );
+
+	panel()->setInstance( Editor::Instance::PianoRoll );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( panel()->getVisibleEditor() == pPianoRoll );
+
+	helper()->trigger( Action::SelectNextPitch );
+	CPPUNIT_ASSERT( pPianoRoll->getCursorPitch() == above );
+	helper()->trigger( Action::SelectPreviousPitch );
+	helper()->trigger( Action::SelectPreviousPitch );
+	CPPUNIT_ASSERT( pPianoRoll->getCursorPitch() == below );
+	CPPUNIT_ASSERT_EQUAL( nRow, panel()->getSelectedRowDB() );
+
+	pPianoRoll->setCursorPitch( Note::Pitch::Maximum );
+	helper()->trigger( Action::SelectNextPitch );
+	CPPUNIT_ASSERT( pPianoRoll->getCursorPitch() == Note::Pitch::Maximum );
+	pPianoRoll->setCursorPitch( Note::Pitch::Minimum );
+	helper()->trigger( Action::SelectPreviousPitch );
+	CPPUNIT_ASSERT( pPianoRoll->getCursorPitch() == Note::Pitch::Minimum );
+
+	// Selecting is no change of the song.
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBefore, "after navigating"
+	);
+	___INFOLOG( "passed" );
+}

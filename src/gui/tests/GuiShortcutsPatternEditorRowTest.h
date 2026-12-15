@@ -41,6 +41,8 @@ class GuiShortcutsPatternEditorRowTest : public GuiTestFixture {
 	CPPUNIT_TEST( testRenameInstrumentWithElidedName );
 	CPPUNIT_TEST( testInstrumentActionsOnRowWithoutInstrument );
 	CPPUNIT_TEST( testPianoRollActsOnCursorLine );
+	CPPUNIT_TEST( testSelectRowBelowAndAbove );
+	CPPUNIT_TEST( testSelectPitchAboveAndBelow );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -61,6 +63,12 @@ class GuiShortcutsPatternEditorRowTest : public GuiTestFixture {
 	/** Rows of notes whose type is not part of the drumkit. */
 	void testInstrumentActionsOnRowWithoutInstrument();
 	void testPianoRollActsOnCursorLine();
+	/** Moves the selected row, stops at the first and last row and works
+	 * in the piano roll as well. */
+	void testSelectRowBelowAndAbove();
+	/** Moves the cursor pitch of the piano roll, stops at the lowest and
+	 * highest pitch and keeps the selected row. */
+	void testSelectPitchAboveAndBelow();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_PATTERN_EDITOR_ROW_TEST_H

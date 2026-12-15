@@ -849,6 +849,10 @@ void ShortcutsTest::testPatternEditorRowActions() {
 		{ Action::DuplicateInstrument, s.getActionDuplicateInstrument() },
 		{ Action::RenameInstrument, s.getActionRenameInstrument() },
 		{ Action::DeleteInstrument, s.getActionDeleteInstrument() },
+		{ Action::SelectNextInstrumentRow, s.getActionSelectRowBelow() },
+		{ Action::SelectPreviousInstrumentRow, s.getActionSelectRowAbove() },
+		{ Action::SelectNextPitch, s.getActionSelectPitchAbove() },
+		{ Action::SelectPreviousPitch, s.getActionSelectPitchBelow() },
 	};
 
 	const auto pDefaults = createDefaults();

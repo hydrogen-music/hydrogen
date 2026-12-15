@@ -280,6 +280,10 @@ public:
 		DuplicateInstrument		 	= 716,
 		RenameInstrument		 	= 717,
 		DeleteInstrument		 	= 718,
+		SelectNextInstrumentRow	 	= 719,
+		SelectPreviousInstrumentRow = 720,
+		SelectNextPitch			 	= 721,
+		SelectPreviousPitch		 	= 722,
 
 		// Song editor pattern list, acting on the selected pattern
 		FillClearPatternRowCells = 800,
@@ -541,6 +545,12 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::RandomizeNoteVelocity )
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::ClearNotesInRow ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::DeleteInstrument ) ==
+			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::SelectPreviousInstrumentRow ) ==
+			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::SelectPreviousPitch ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::FillClearPatternRowCells ) ==

@@ -862,6 +862,18 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo(
 		Shortcuts::Action::DeleteInstrument,
 		Description::Common{ &CommonStrings::getActionDeleteInstrument } );
+	insertActionInfo(
+		Shortcuts::Action::SelectNextInstrumentRow,
+		Description::Common{ &CommonStrings::getActionSelectRowBelow } );
+	insertActionInfo(
+		Shortcuts::Action::SelectPreviousInstrumentRow,
+		Description::Common{ &CommonStrings::getActionSelectRowAbove } );
+	insertActionInfo(
+		Shortcuts::Action::SelectPreviousPitch,
+		Description::Common{ &CommonStrings::getActionSelectPitchBelow } );
+	insertActionInfo(
+		Shortcuts::Action::SelectNextPitch,
+		Description::Common{ &CommonStrings::getActionSelectPitchAbove } );
 
 	insertActionInfo(
 		Shortcuts::Action::FillClearPatternRowCells,
