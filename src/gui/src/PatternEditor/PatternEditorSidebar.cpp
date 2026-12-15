@@ -97,15 +97,23 @@ SidebarLabel::SidebarLabel(
 	updateStyle();
 
 	connect( this, &QLineEdit::editingFinished, this, [=]() {
-		// Ensure the new text fits the width.
-		setText( text() );
 		// When rejecting the input, the readOnly property has already been
-		// reset and we must not emit a second event.
-		if ( !isReadOnly() ) {
-			setReadOnly( true );
-			clearFocus();
-			emit editAccepted();
+		// set and we must not emit a second event. The same holds for the
+		// call caused by clearFocus() below, which must not take the
+		// shortened text either.
+		if ( isReadOnly() ) {
+			return;
 		}
+		setReadOnly( true );
+
+		// While editing, the whole text was shown. Shorten it to fit the width
+		// again, even if it did not change.
+		m_sText = text();
+		updateFont();
+		update();
+
+		clearFocus();
+		emit editAccepted();
 	} );
 }
 
@@ -123,6 +131,14 @@ void SidebarLabel::setText( const QString& sNewText )
 
 	updateFont();
 	update();
+}
+
+void SidebarLabel::startEditing()
+{
+	QLineEdit::setText( m_sText );
+	setReadOnly( false );
+	selectAll();
+	setFocus();
 }
 
 void SidebarLabel::setShowPlusSign( bool bShowPlusSign )
@@ -249,6 +265,10 @@ void SidebarLabel::keyPressEvent( QKeyEvent* pEvent )
 		setReadOnly( true );
 		clearFocus();
 		emit editRejected();
+		// The handlers of editRejected() restore the text. If it is
+		// unchanged, the whole text shown while editing must still be
+		// shortened to fit the width.
+		updateFont();
 		return;
 	}
 
@@ -258,9 +278,7 @@ void SidebarLabel::keyPressEvent( QKeyEvent* pEvent )
 void SidebarLabel::mouseDoubleClickEvent( QMouseEvent* pEvent )
 {
 	if ( m_type == Type::Instrument ) {
-		setReadOnly( false );
-		selectAll();
-		setFocus();
+		startEditing();
 	}
 	else {
 		emit labelDoubleClicked( pEvent );
@@ -558,7 +576,7 @@ SidebarRow::SidebarRow( QWidget* pParent, const DrumPatternRow& row )
 		if ( m_row.id != Instrument::EmptyId ) {
 			MainForm::action_drumkit_renameInstrument(
 				m_pPatternEditorPanel->getRowIndexDB( m_row ),
-				m_pInstrumentNameLbl->text()
+				m_pInstrumentNameLbl->getFullText()
 			);
 		}
 	} );
@@ -800,9 +818,7 @@ SidebarRow::SidebarRow( QWidget* pParent, const DrumPatternRow& row )
 
 void SidebarRow::editInstrumentName()
 {
-	m_pInstrumentNameLbl->setReadOnly( false );
-	m_pInstrumentNameLbl->selectAll();
-	m_pInstrumentNameLbl->setFocus();
+	m_pInstrumentNameLbl->startEditing();
 }
 
 void SidebarRow::set( const DrumPatternRow& row )

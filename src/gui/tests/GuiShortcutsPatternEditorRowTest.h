@@ -38,6 +38,7 @@ class GuiShortcutsPatternEditorRowTest : public GuiTestFixture {
 	CPPUNIT_TEST( testPasteWithoutClipboardData );
 	CPPUNIT_TEST( testDuplicateAndDeleteInstrument );
 	CPPUNIT_TEST( testRenameInstrument );
+	CPPUNIT_TEST( testRenameInstrumentWithElidedName );
 	CPPUNIT_TEST( testInstrumentActionsOnRowWithoutInstrument );
 	CPPUNIT_TEST( testPianoRollActsOnCursorLine );
 	CPPUNIT_TEST_SUITE_END();
@@ -54,6 +55,9 @@ class GuiShortcutsPatternEditorRowTest : public GuiTestFixture {
 	void testPasteWithoutClipboardData();
 	void testDuplicateAndDeleteInstrument();
 	void testRenameInstrument();
+	/** Names too long for the sidebar are shown elided but edited and
+	 * stored in full. */
+	void testRenameInstrumentWithElidedName();
 	/** Rows of notes whose type is not part of the drumkit. */
 	void testInstrumentActionsOnRowWithoutInstrument();
 	void testPianoRollActsOnCursorLine();

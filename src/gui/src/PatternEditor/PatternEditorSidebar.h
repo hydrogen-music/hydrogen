@@ -69,6 +69,11 @@ class SidebarLabel : public QLineEdit, public H2Core::Object<SidebarLabel> {
 
 	/** Text will be cleared on showPlusSign() */
 	void setText( const QString& sNewText );
+	/** The whole text. text() is shortened to fit the width while not
+	 * editing. */
+	const QString& getFullText() const { return m_sText; }
+	/** Makes the label editable and shows the whole text for editing. */
+	void startEditing();
 	/** Indicator to show add something new. Icon is cleared on setText() */
 	void setShowPlusSign( bool bShowPlusSign );
 	bool isShowingPlusSign() const;

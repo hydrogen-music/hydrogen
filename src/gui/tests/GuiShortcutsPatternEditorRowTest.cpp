@@ -42,6 +42,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QMenu>
+#include <QTest>
 #include <QUndoStack>
 
 #include <algorithm>
@@ -530,6 +531,57 @@ void GuiShortcutsPatternEditorRowTest::testRenameInstrument()
 	);
 	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
 	edited[0]->setReadOnly( true );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorRowTest::testRenameInstrumentWithElidedName()
+{
+	___INFOLOG( "" );
+	const int nRow = 1;
+	const QString sLong = QString( "Instrument name too long for the sidebar " )
+							  .repeated( 3 );
+	auto pInstrument = instruments()->get( nRow );
+	pInstrument->setName( sLong );
+	panel()->getSidebar()->updateRows();
+	helper()->waitForEvents();
+	QLineEdit* pLabel = nullptr;
+	for ( auto* ppLabel :
+		  panel()->getSidebar()->findChildren<SidebarLabel*>() ) {
+		if ( ppLabel->text().startsWith( sLong.left( 5 ) ) ) {
+			pLabel = ppLabel;
+		}
+	}
+	CPPUNIT_ASSERT( pLabel != nullptr );
+	CPPUNIT_ASSERT( pLabel->text() != sLong );
+	selectRow( nRow );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::RenameInstrument );
+	CPPUNIT_ASSERT( !pLabel->isReadOnly() );
+	CPPUNIT_ASSERT_EQUAL( sLong.toStdString(), pLabel->text().toStdString() );
+
+	// Rejecting restores the elided name.
+	QTest::keyClick( pLabel, Qt::Key_Escape );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pLabel->isReadOnly() );
+	CPPUNIT_ASSERT( pLabel->text() != sLong );
+	CPPUNIT_ASSERT_EQUAL(
+		sLong.toStdString(), pInstrument->getName().toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+
+	// Accepting stores the whole new name.
+	helper()->trigger( Action::RenameInstrument );
+	const QString sNew = sLong + "(renamed)";
+	pLabel->setText( sNew );
+	QTest::keyClick( pLabel, Qt::Key_Return );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pLabel->isReadOnly() );
+	CPPUNIT_ASSERT_EQUAL(
+		sNew.toStdString(),
+		instruments()->get( nRow )->getName().toStdString()
+	);
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
 	___INFOLOG( "passed" );
 }
 
