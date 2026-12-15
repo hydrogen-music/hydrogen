@@ -909,6 +909,18 @@ CommonStrings::CommonStrings(){
 	/*: Description of the keyboard shortcut moving the cursor of the piano
 	 *  roll to the next lower pitch. */
 	m_sActionSelectPitchBelow = tr( "Select pitch below" );
+	/*: Description of the keyboard shortcut making the component below the
+	 *  current one in the Component Editor the current one. */
+	m_sActionSelectNextComponent = tr( "Select next component" );
+	/*: Description of the keyboard shortcut making the component above the
+	 *  current one in the Component Editor the current one. */
+	m_sActionSelectPreviousComponent = tr( "Select previous component" );
+	/*: Description of the keyboard shortcut selecting the next layer of the
+	 *  current component in the Component Editor. */
+	m_sActionSelectNextLayer = tr( "Select next layer" );
+	/*: Description of the keyboard shortcut selecting the previous layer of
+	 *  the current component in the Component Editor. */
+	m_sActionSelectPreviousLayer = tr( "Select previous layer" );
 	/*: Shown in the undo history after editing which patterns a virtual
 	 * pattern is composed of. */
 	m_sActionModifyVirtualPatterns = tr( "Modify virtual patterns" );

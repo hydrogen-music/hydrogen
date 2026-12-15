@@ -57,6 +57,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testPatternEditorActions );
 	CPPUNIT_TEST( testPatternEditorRowActions );
 	CPPUNIT_TEST( testSongEditorPatternListActions );
+	CPPUNIT_TEST( testComponentEditorActions );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -98,6 +99,7 @@ public:
 	/** Entries of the popup menu of the song editor pattern list and
 	 * navigation through its rows. */
 	void testSongEditorPatternListActions();
+	void testComponentEditorActions();
 };
 
 #endif

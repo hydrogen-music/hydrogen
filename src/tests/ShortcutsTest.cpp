@@ -817,6 +817,38 @@ void ShortcutsTest::testSongEditorPatternListActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testComponentEditorActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::SelectNextComponent, s.getActionSelectNextComponent() },
+		{ Action::SelectPreviousComponent,
+		  s.getActionSelectPreviousComponent() },
+		{ Action::SelectNextLayer, s.getActionSelectNextLayer() },
+		{ Action::SelectPreviousLayer, s.getActionSelectPreviousLayer() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getActionInfo( action ).category ==
+						 Category::ComponentEditor
+		);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testPatternEditorRowActions() {
 	___INFOLOG( "" );
 

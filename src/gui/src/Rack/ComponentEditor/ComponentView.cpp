@@ -89,6 +89,7 @@ ComponentView::ComponentView( QWidget* pParent,
 	, m_pComponent( pComponent )
 	, m_nSelectedLayer( 0 )
 	, m_bIsExpanded( true )
+	, m_bIsCurrent( false )
 {
 	setMinimumHeight( ComponentView::nHeaderHeight );
 	setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Preferred );
@@ -731,9 +732,38 @@ ComponentView::ComponentView( QWidget* pParent,
 	updateColors();
     updateIcons();
 	updateStyleSheet();
+
+	// A press anywhere in the view makes its component the current one, even
+	// if a child widget handles the press.
+	for ( auto& ppChild : findChildren<QWidget*>() ) {
+		ppChild->installEventFilter( this );
+	}
 }
 
 ComponentView::~ComponentView() {
+}
+
+void ComponentView::setIsCurrent( bool bIsCurrent )
+{
+	if ( bIsCurrent == m_bIsCurrent ) {
+		return;
+	}
+	m_bIsCurrent = bIsCurrent;
+	updateStyleSheet();
+}
+
+bool ComponentView::eventFilter( QObject* pWatched, QEvent* pEvent )
+{
+	if ( pEvent->type() == QEvent::MouseButtonPress ) {
+		emit pressed();
+	}
+	return QWidget::eventFilter( pWatched, pEvent );
+}
+
+void ComponentView::mousePressEvent( QMouseEvent* pEvent )
+{
+	emit pressed();
+	QWidget::mousePressEvent( pEvent );
 }
 
 bool ComponentView::resolveIndices( int& nInstrument, int& nComponent ) const {
@@ -943,6 +973,17 @@ QWidget#LayerButtonContainer, QWidget#ComponentButtonContainer {\
 							.arg( headerColorHover.name() )
 							.arg( headerColorPressed.name() )
 							.arg( iconColor.name() ) );
+
+	if ( m_bIsCurrent ) {
+		// Shortcuts of the component editor act on the current component.
+		sStyleSheet.append(
+			QString( "\
+QWidget#HeaderWidget { \
+    border: 1px solid %1; \
+}" )
+				.arg( Skin::toQColor( pColorTheme->m_highlightColor ).name() )
+		);
+	}
 
 	setStyleSheet( sStyleSheet );
 

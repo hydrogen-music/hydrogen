@@ -561,6 +561,9 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 	case Shortcuts::Category::SongEditor:
 		executeSongEditor( action );
 		break;
+	case Shortcuts::Category::ComponentEditor:
+		executeComponentEditor( action );
+		break;
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
@@ -1437,5 +1440,34 @@ void ShortcutHandler::startPlaybackAtCursor( QObject* pObject ) {
 	if ( pAudioEngine->getState() == H2Core::AudioEngine::State::Ready ||
 		 pAudioEngine->getState() == H2Core::AudioEngine::State::CountIn ) {
 		HydrogenApp::pEngine()->sequencerPlay();
+	}
+}
+
+void ShortcutHandler::executeComponentEditor(
+	H2Core::Shortcuts::Action action
+)
+{
+	auto pComponentEditor = HydrogenApp::get_instance()->getComponentEditor();
+	if ( pComponentEditor == nullptr ) {
+		ERRORLOG( "no ComponentEditor" );
+		return;
+	}
+
+	switch ( action ) {
+	case Shortcuts::Action::SelectNextComponent:
+		pComponentEditor->moveCurrentComponent( 1 );
+		break;
+	case Shortcuts::Action::SelectPreviousComponent:
+		pComponentEditor->moveCurrentComponent( -1 );
+		break;
+	case Shortcuts::Action::SelectNextLayer:
+		pComponentEditor->moveSelectedLayer( 1 );
+		break;
+	case Shortcuts::Action::SelectPreviousLayer:
+		pComponentEditor->moveSelectedLayer( -1 );
+		break;
+	default:
+		WARNINGLOG( QString( "Action [%1] not properly handled" )
+						.arg( static_cast<int>( action ) ) );
 	}
 }

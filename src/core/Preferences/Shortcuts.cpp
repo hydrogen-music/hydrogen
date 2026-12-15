@@ -900,6 +900,20 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo(
 		Shortcuts::Action::SelectPreviousPatternRow,
 		Description::Common{ &CommonStrings::getActionSelectPatternAbove } );
+
+	insertActionInfo(
+		Shortcuts::Action::SelectNextComponent,
+		Description::Common{ &CommonStrings::getActionSelectNextComponent } );
+	insertActionInfo(
+		Shortcuts::Action::SelectPreviousComponent,
+		Description::Common{
+			&CommonStrings::getActionSelectPreviousComponent } );
+	insertActionInfo(
+		Shortcuts::Action::SelectNextLayer,
+		Description::Common{ &CommonStrings::getActionSelectNextLayer } );
+	insertActionInfo(
+		Shortcuts::Action::SelectPreviousLayer,
+		Description::Common{ &CommonStrings::getActionSelectPreviousLayer } );
 	insertActionInfo(
 		Shortcuts::Action::CutNotesInRowAllPatterns,
 		Description::Composed{ &CommonStrings::getActionEditAllPatterns,

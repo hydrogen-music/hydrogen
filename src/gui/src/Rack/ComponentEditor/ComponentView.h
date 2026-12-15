@@ -102,6 +102,11 @@ class ComponentView : public QWidget,
 		void expand();
 		void collapse();
 
+		/** Whether shortcuts of the component editor act on this view. It is
+		 * highlighted. */
+		bool getIsCurrent() const;
+		void setIsCurrent( bool bIsCurrent );
+
 		std::shared_ptr<H2Core::InstrumentComponent> getComponent() const;
 		LayerPreview* getLayerPreview() const;
 		int getSelectedLayer() const;
@@ -123,6 +128,8 @@ class ComponentView : public QWidget,
 
 	signals:
 		void expandedOrCollapsed();
+		/** The mouse was pressed somewhere within the view. */
+		void pressed();
 
 	private slots:
 		void deleteComponent();
@@ -137,6 +144,8 @@ class ComponentView : public QWidget,
 		 * callbacks) so a gesture forms a single undo step once the pointer
 		 * leaves the view. */
 		void leaveEvent( QEvent* ev ) override;
+		bool eventFilter( QObject* pWatched, QEvent* pEvent ) override;
+		void mousePressEvent( QMouseEvent* pEvent ) override;
 
 	private:
 		/** Resolve the selected instrument's index and this view's component
@@ -147,6 +156,7 @@ class ComponentView : public QWidget,
 		int m_nSelectedLayer;
 
 		bool m_bIsExpanded;
+		bool m_bIsCurrent;
 
 		void updateActivation();
 		void updatePitchDisplay();
@@ -201,6 +211,9 @@ class ComponentView : public QWidget,
 
 inline bool ComponentView::getIsExpanded() const {
 	return m_bIsExpanded;
+}
+inline bool ComponentView::getIsCurrent() const {
+	return m_bIsCurrent;
 }
 inline std::shared_ptr<H2Core::InstrumentComponent> ComponentView::getComponent() const {
 	return m_pComponent;

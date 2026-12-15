@@ -174,6 +174,8 @@ class ShortcutHandler : public QObject,
 	/** Acts on the selected pattern, as the popup of the pattern list does
 	 * on the pattern it was opened on. */
 	void executeSongEditor( H2Core::Shortcuts::Action action );
+	/** Acts on the current component of the component editor. */
+	void executeComponentEditor( H2Core::Shortcuts::Action action );
 
 	/**
 	 * Relocates to current position of the cursor and starts

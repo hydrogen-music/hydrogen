@@ -695,6 +695,22 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sActionSelectPitchBelow;
 	}
+	const QString& getActionSelectNextComponent() const
+	{
+		return m_sActionSelectNextComponent;
+	}
+	const QString& getActionSelectPreviousComponent() const
+	{
+		return m_sActionSelectPreviousComponent;
+	}
+	const QString& getActionSelectNextLayer() const
+	{
+		return m_sActionSelectNextLayer;
+	}
+	const QString& getActionSelectPreviousLayer() const
+	{
+		return m_sActionSelectPreviousLayer;
+	}
 	const QString& getActionModifyVirtualPatterns() const
 	{
 		return m_sActionModifyVirtualPatterns;
@@ -1201,6 +1217,10 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionSelectRowAbove;
 	QString m_sActionSelectPitchAbove;
 	QString m_sActionSelectPitchBelow;
+	QString m_sActionSelectNextComponent;
+	QString m_sActionSelectPreviousComponent;
+	QString m_sActionSelectNextLayer;
+	QString m_sActionSelectPreviousLayer;
 	QString m_sActionModifyVirtualPatterns;
 	QString m_sActionCopyPatternCells;
 	QString m_sActionDeletePatternCells;

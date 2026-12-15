@@ -295,6 +295,12 @@ public:
 		SelectNextPatternRow	 	= 806,
 		SelectPreviousPatternRow = 807,
 
+		// Component editor, acting on the current component
+		SelectNextComponent		 	= 900,
+		SelectPreviousComponent	 	= 901,
+		SelectNextLayer			 	= 902,
+		SelectPreviousLayer		 	= 903,
+
 		/** null element indicating that no action was set*/
 		Null					 	= -1
 	};
@@ -558,6 +564,12 @@ static_assert( Shortcuts::categoryOf(
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::SelectPreviousPatternRow ) ==
 			   Shortcuts::Category::SongEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::SelectNextComponent ) ==
+			   Shortcuts::Category::ComponentEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::SelectPreviousLayer ) ==
+			   Shortcuts::Category::ComponentEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );
 };

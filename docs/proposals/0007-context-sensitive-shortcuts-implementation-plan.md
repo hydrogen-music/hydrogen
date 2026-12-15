@@ -421,6 +421,22 @@ New strings: 4 (navigation).
 5. `AddComponent` already exists and keeps calling
    `ComponentEditor::addComponent()`.
 
+Implemented on 2026-12-15:
+
+- `getCurrentView()` returns the view of `m_nCurrentComponent`, or `nullptr`
+  if the selected instrument has no components.
+- The current view's header gets a frame in the theme's highlight color. A
+  mouse press anywhere in a view makes its component the current one.
+- Editing an instrument replaces it by a copy and fires `DrumkitLoaded`.
+  Resetting on that event would lose the current component on every edit.
+  It is reset instead when the drumkit object or the id of the selected
+  instrument changes, and when components were removed: components are
+  copied along with the instrument, so the removed one can not be told
+  apart.
+- "Select next/previous component" expand the new current view and leave
+  the others as they are. The layer actions do not expand the view.
+- IDs 900–903 in the `ComponentEditor` block.
+
 ## Phase 6: `ComponentView`: component toolbar
 
 New strings: none, unless the show/hide-layers button has no tooltip to reuse.
