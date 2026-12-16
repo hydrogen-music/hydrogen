@@ -96,6 +96,17 @@ void LCDSpinBox::setIsActive( bool bIsActive ) {
 	setReadOnly( ! bIsActive );
 }
 
+void LCDSpinBox::stepValue( int nSteps ) {
+	if ( ! m_bIsActive ) {
+		return;
+	}
+	const double fOldValue = value();
+	stepBy( nSteps );
+	if ( fOldValue != value() && m_nModifierTarget != Modifier::None ) {
+		modify();
+	}
+}
+
 void LCDSpinBox::wheelEvent( QWheelEvent *ev ) {
 	static float fCumulatedDelta;
 

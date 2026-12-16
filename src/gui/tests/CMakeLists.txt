@@ -50,6 +50,7 @@ set(GUI_TEST_SUITES
 	GuiShortcutsCommandsTest
 	GuiShortcutsComponentEditorTest
 	GuiShortcutsCoverageTest
+	GuiShortcutsInstrumentEditorTest
 	GuiShortcutsMainMenuGapsTest
 	GuiShortcutsMainMenuTest
 	GuiShortcutsPatternEditorRowTest

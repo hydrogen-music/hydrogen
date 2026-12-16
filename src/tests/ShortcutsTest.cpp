@@ -883,6 +883,109 @@ void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testInstrumentEditorActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const QString sPlus( " (+)" );
+	const QString sMinus = QString( " (" ) + QChar( 0x2212 ) + QString( ")" );
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::InstrumentPitchCoarseIncrease,
+		  s.getPitchCoarseLabel() + ": " + s.getActionSetInstrumentPitch() +
+			  sPlus },
+		{ Action::InstrumentPitchCoarseDecrease,
+		  s.getPitchCoarseLabel() + ": " + s.getActionSetInstrumentPitch() +
+			  sMinus },
+		{ Action::InstrumentPitchFineIncrease,
+		  s.getPitchFineLabel() + ": " + s.getActionSetInstrumentPitch() +
+			  sPlus },
+		{ Action::InstrumentPitchFineDecrease,
+		  s.getPitchFineLabel() + ": " + s.getActionSetInstrumentPitch() +
+			  sMinus },
+		{ Action::InstrumentRandomPitchIncrease,
+		  s.getActionSetRandomPitch() + sPlus },
+		{ Action::InstrumentRandomPitchDecrease,
+		  s.getActionSetRandomPitch() + sMinus },
+		{ Action::InstrumentFilterToggle,
+		  s.getActionToggleFilter() },
+		{ Action::InstrumentFilterCutoffIncrease,
+		  s.getActionSetFilterCutoff() + sPlus },
+		{ Action::InstrumentFilterCutoffDecrease,
+		  s.getActionSetFilterCutoff() + sMinus },
+		{ Action::InstrumentFilterResonanceIncrease,
+		  s.getActionSetFilterResonance() + sPlus },
+		{ Action::InstrumentFilterResonanceDecrease,
+		  s.getActionSetFilterResonance() + sMinus },
+		{ Action::InstrumentAttackIncrease,
+		  s.getActionSetAttack() + sPlus },
+		{ Action::InstrumentAttackDecrease,
+		  s.getActionSetAttack() + sMinus },
+		{ Action::InstrumentDecayIncrease,
+		  s.getActionSetDecay() + sPlus },
+		{ Action::InstrumentDecayDecrease,
+		  s.getActionSetDecay() + sMinus },
+		{ Action::InstrumentSustainIncrease,
+		  s.getActionSetSustain() + sPlus },
+		{ Action::InstrumentSustainDecrease,
+		  s.getActionSetSustain() + sMinus },
+		{ Action::InstrumentReleaseIncrease,
+		  s.getActionSetRelease() + sPlus },
+		{ Action::InstrumentReleaseDecrease,
+		  s.getActionSetRelease() + sMinus },
+		{ Action::InstrumentGainIncrease,
+		  s.getActionSetInstrumentGain() + sPlus },
+		{ Action::InstrumentGainDecrease,
+		  s.getActionSetInstrumentGain() + sMinus },
+		{ Action::InstrumentMuteGroupIncrease,
+		  s.getActionSetMuteGroup() + sPlus },
+		{ Action::InstrumentMuteGroupDecrease,
+		  s.getActionSetMuteGroup() + sMinus },
+		{ Action::InstrumentStopNoteToggle,
+		  s.getActionToggleStopNotes() },
+		{ Action::InstrumentApplyVelocityToggle,
+		  s.getActionToggleApplyVelocity() },
+		{ Action::InstrumentMidiOutChannelIncrease,
+		  s.getActionSetMidiOutChannel() + sPlus },
+		{ Action::InstrumentMidiOutChannelDecrease,
+		  s.getActionSetMidiOutChannel() + sMinus },
+		{ Action::InstrumentMidiOutNoteIncrease,
+		  s.getActionSetMidiOutNote() + sPlus },
+		{ Action::InstrumentMidiOutNoteDecrease,
+		  s.getActionSetMidiOutNote() + sMinus },
+		{ Action::InstrumentHihatGroupIncrease,
+		  s.getActionSetHihatGroup() + sPlus },
+		{ Action::InstrumentHihatGroupDecrease,
+		  s.getActionSetHihatGroup() + sMinus },
+		{ Action::InstrumentHihatMinRangeIncrease,
+		  s.getActionSetHihatMinRange() + sPlus },
+		{ Action::InstrumentHihatMinRangeDecrease,
+		  s.getActionSetHihatMinRange() + sMinus },
+		{ Action::InstrumentHihatMaxRangeIncrease,
+		  s.getActionSetHihatMaxRange() + sPlus },
+		{ Action::InstrumentHihatMaxRangeDecrease,
+		  s.getActionSetHihatMaxRange() + sMinus },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getActionInfo( action ).category ==
+						 Category::InstrumentEditor
+		);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testPatternEditorRowActions() {
 	___INFOLOG( "" );
 

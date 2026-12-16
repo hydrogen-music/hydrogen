@@ -178,6 +178,8 @@ class ShortcutHandler : public QObject,
 	void executeSongEditor( H2Core::Shortcuts::Action action );
 	/** Acts on the current component of the component editor. */
 	void executeComponentEditor( H2Core::Shortcuts::Action action );
+	/** Properties of the selected instrument. */
+	void executeInstrumentEditor( H2Core::Shortcuts::Action action );
 	/** Toolbar actions of the view of the current component. */
 	void executeComponentView( H2Core::Shortcuts::Action action,
 							   ComponentView* pView );

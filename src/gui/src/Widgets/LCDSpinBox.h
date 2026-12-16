@@ -111,6 +111,10 @@ public:
 	
 	bool getIsActive() const;
 	void setIsActive( bool bIsActive );
+	/** Changes the value by @a nSteps steps, as an arrow key press does,
+	 * including stepping into and out of an "off" value. The value is
+	 * clamped to the range of the widget. */
+	void stepValue( int nSteps );
 
 	bool getIsHovered() const;
 

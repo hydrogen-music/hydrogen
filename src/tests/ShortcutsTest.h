@@ -58,6 +58,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testPatternEditorRowActions );
 	CPPUNIT_TEST( testSongEditorPatternListActions );
 	CPPUNIT_TEST( testComponentEditorActions );
+	CPPUNIT_TEST( testInstrumentEditorActions );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -100,6 +101,7 @@ public:
 	 * navigation through its rows. */
 	void testSongEditorPatternListActions();
 	void testComponentEditorActions();
+	void testInstrumentEditorActions();
 };
 
 #endif

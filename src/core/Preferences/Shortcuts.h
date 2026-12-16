@@ -322,6 +322,41 @@ public:
 		LayerPitchCoarseDecrease 	= 923,
 		LayerPitchFineIncrease	 	= 924,
 		LayerPitchFineDecrease	 	= 925,
+		InstrumentPitchCoarseIncrease = 1000,
+		InstrumentPitchCoarseDecrease = 1001,
+		InstrumentPitchFineIncrease = 1002,
+		InstrumentPitchFineDecrease = 1003,
+		InstrumentRandomPitchIncrease = 1004,
+		InstrumentRandomPitchDecrease = 1005,
+		InstrumentFilterToggle = 1006,
+		InstrumentFilterCutoffIncrease = 1007,
+		InstrumentFilterCutoffDecrease = 1008,
+		InstrumentFilterResonanceIncrease = 1009,
+		InstrumentFilterResonanceDecrease = 1010,
+		InstrumentAttackIncrease = 1011,
+		InstrumentAttackDecrease = 1012,
+		InstrumentDecayIncrease = 1013,
+		InstrumentDecayDecrease = 1014,
+		InstrumentSustainIncrease = 1015,
+		InstrumentSustainDecrease = 1016,
+		InstrumentReleaseIncrease = 1017,
+		InstrumentReleaseDecrease = 1018,
+		InstrumentGainIncrease = 1019,
+		InstrumentGainDecrease = 1020,
+		InstrumentMuteGroupIncrease = 1021,
+		InstrumentMuteGroupDecrease = 1022,
+		InstrumentStopNoteToggle = 1023,
+		InstrumentApplyVelocityToggle = 1024,
+		InstrumentMidiOutChannelIncrease = 1025,
+		InstrumentMidiOutChannelDecrease = 1026,
+		InstrumentMidiOutNoteIncrease = 1027,
+		InstrumentMidiOutNoteDecrease = 1028,
+		InstrumentHihatGroupIncrease = 1029,
+		InstrumentHihatGroupDecrease = 1030,
+		InstrumentHihatMinRangeIncrease = 1031,
+		InstrumentHihatMinRangeDecrease = 1032,
+		InstrumentHihatMaxRangeIncrease = 1033,
+		InstrumentHihatMaxRangeDecrease = 1034,
 
 		/** null element indicating that no action was set*/
 		Null					 	= -1
@@ -601,6 +636,12 @@ static_assert( Shortcuts::categoryOf(
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::LayerPitchFineDecrease ) ==
 			   Shortcuts::Category::ComponentEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::InstrumentPitchCoarseIncrease ) ==
+			   Shortcuts::Category::InstrumentEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::InstrumentHihatMaxRangeDecrease ) ==
+			   Shortcuts::Category::InstrumentEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );
 };

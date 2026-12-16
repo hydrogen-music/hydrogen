@@ -569,6 +569,24 @@ Edge cases:
 - The MIDI out note label (`updateMidiNoteLabel()`) and the pitch LCD are
   updated after each step.
 
+Implemented on 2026-12-16:
+
+- IDs 1000–1034 in the `InstrumentEditor` block, in the order of the table
+  above. `RenameInstrument` stays the action of Phase 3.
+- `InstrumentEditor::step( Stepped, int )` and `toggle( Toggled )` with an
+  enum per kind of property, instead of one method per widget. Rotaries step
+  by `WidgetWithInput::stepValue()`, spin boxes by the new
+  `LCDSpinBox::stepValue()`, which mirrors an arrow key press. The minimum
+  is the "off" value of a spin box, so stepping enters and leaves "off" on
+  its own. Toggles click their buttons.
+- The widget callbacks push the undo commands, update the pitch LCD and keep
+  the hi-hat range consistent, so the shortcuts need no logic of their own.
+- Undo as revised for Phase 6: consecutive value presses are a single step,
+  coarse and fine pitch together. Toggles are one step each.
+- Deviations: cutoff and resonance do nothing while the filter is bypassed.
+  The rotaries are inactive then and refuse input. The MIDI out note label
+  only depends on a preference, not on the value, so it needs no update.
+
 ## Phase 9: `MainToolBar` and `BpmTap`
 
 Most toolbar buttons already have an action, so this phase is mostly an audit.

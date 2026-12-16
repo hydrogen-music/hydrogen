@@ -1004,6 +1004,147 @@ void Shortcuts::createActionInfoMap() {
 							  Description::Direction::Decrease,
 							  &CommonStrings::getPitchFineLabel } );
 	insertActionInfo(
+		Shortcuts::Action::InstrumentPitchCoarseIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetInstrumentPitch,
+							  Description::Direction::Increase,
+							  &CommonStrings::getPitchCoarseLabel } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentPitchCoarseDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetInstrumentPitch,
+							  Description::Direction::Decrease,
+							  &CommonStrings::getPitchCoarseLabel } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentPitchFineIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetInstrumentPitch,
+							  Description::Direction::Increase,
+							  &CommonStrings::getPitchFineLabel } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentPitchFineDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetInstrumentPitch,
+							  Description::Direction::Decrease,
+							  &CommonStrings::getPitchFineLabel } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentRandomPitchIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetRandomPitch,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentRandomPitchDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetRandomPitch,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentFilterToggle,
+		Description::Common{ &CommonStrings::getActionToggleFilter } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentFilterCutoffIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetFilterCutoff,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentFilterCutoffDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetFilterCutoff,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentFilterResonanceIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetFilterResonance,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentFilterResonanceDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetFilterResonance,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentAttackIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetAttack,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentAttackDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetAttack,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentDecayIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetDecay,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentDecayDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetDecay,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentSustainIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetSustain,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentSustainDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetSustain,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentReleaseIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetRelease,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentReleaseDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetRelease,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentGainIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetInstrumentGain,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentGainDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetInstrumentGain,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentMuteGroupIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetMuteGroup,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentMuteGroupDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetMuteGroup,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentStopNoteToggle,
+		Description::Common{ &CommonStrings::getActionToggleStopNotes } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentApplyVelocityToggle,
+		Description::Common{ &CommonStrings::getActionToggleApplyVelocity } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentMidiOutChannelIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetMidiOutChannel,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentMidiOutChannelDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetMidiOutChannel,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentMidiOutNoteIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetMidiOutNote,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentMidiOutNoteDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetMidiOutNote,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentHihatGroupIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetHihatGroup,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentHihatGroupDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetHihatGroup,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentHihatMinRangeIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetHihatMinRange,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentHihatMinRangeDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetHihatMinRange,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentHihatMaxRangeIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetHihatMaxRange,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentHihatMaxRangeDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetHihatMaxRange,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
 		Shortcuts::Action::CutNotesInRowAllPatterns,
 		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
 							   &CommonStrings::getActionCutAllNotes } );

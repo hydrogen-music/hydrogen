@@ -70,6 +70,37 @@ class InstrumentEditor : public QWidget,
 		void updateEditor();
 		void updateMidiNoteLabel();
 
+		/** Properties of the selected instrument changed in steps by the
+		 * shortcuts of the editor. */
+		enum class Stepped {
+			PitchCoarse,
+			PitchFine,
+			RandomPitch,
+			FilterCutoff,
+			FilterResonance,
+			Attack,
+			Decay,
+			Sustain,
+			Release,
+			Gain,
+			MuteGroup,
+			MidiOutChannel,
+			MidiOutNote,
+			HihatGroup,
+			HihatMinRange,
+			HihatMaxRange
+		};
+		/** Changes @a property by @a nSteps steps of its widget, as arrow
+		 * keys do, clamped to the range of the widget. Nothing happens
+		 * while the widget is inactive, e.g. cutoff and resonance while
+		 * the filter is bypassed. */
+		void step( Stepped property, int nSteps );
+
+		/** Properties of the selected instrument toggled by the shortcuts
+		 * of the editor. */
+		enum class Toggled { Filter, StopNotes, ApplyVelocity };
+		void toggle( Toggled property );
+
 	   public slots:
 		void onPreferencesChanged( const H2Core::Preferences::Changes& changes
 		);

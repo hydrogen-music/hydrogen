@@ -48,6 +48,7 @@
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
 #include "Rack/ComponentEditor/ComponentView.h"
+#include "Rack/InstrumentEditor.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "SongEditor/SongEditorPatternList.h"
@@ -564,6 +565,9 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		break;
 	case Shortcuts::Category::ComponentEditor:
 		executeComponentEditor( action );
+		break;
+	case Shortcuts::Category::InstrumentEditor:
+		executeInstrumentEditor( action );
 		break;
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
@@ -1442,6 +1446,135 @@ void ShortcutHandler::startPlaybackAtCursor( QObject* pObject ) {
 		 pAudioEngine->getState() == H2Core::AudioEngine::State::CountIn ) {
 		HydrogenApp::pEngine()->sequencerPlay();
 	}
+}
+
+void ShortcutHandler::executeInstrumentEditor(
+	H2Core::Shortcuts::Action action
+)
+{
+	auto pEditor = HydrogenApp::get_instance()->getInstrumentEditor();
+	if ( pEditor == nullptr ) {
+		return;
+	}
+	using Stepped = InstrumentEditor::Stepped;
+	using Toggled = InstrumentEditor::Toggled;
+
+	switch ( action ) {
+	// Consecutive presses changing a value are merged into a single undo
+	// step, like turning the rotary. Coarse and fine change the same pitch.
+	case Shortcuts::Action::InstrumentPitchCoarseIncrease:
+		pEditor->step( Stepped::PitchCoarse, 1 );
+		return;
+	case Shortcuts::Action::InstrumentPitchCoarseDecrease:
+		pEditor->step( Stepped::PitchCoarse, -1 );
+		return;
+	case Shortcuts::Action::InstrumentPitchFineIncrease:
+		pEditor->step( Stepped::PitchFine, 1 );
+		return;
+	case Shortcuts::Action::InstrumentPitchFineDecrease:
+		pEditor->step( Stepped::PitchFine, -1 );
+		return;
+	case Shortcuts::Action::InstrumentRandomPitchIncrease:
+		pEditor->step( Stepped::RandomPitch, 1 );
+		return;
+	case Shortcuts::Action::InstrumentRandomPitchDecrease:
+		pEditor->step( Stepped::RandomPitch, -1 );
+		return;
+	case Shortcuts::Action::InstrumentFilterCutoffIncrease:
+		pEditor->step( Stepped::FilterCutoff, 1 );
+		return;
+	case Shortcuts::Action::InstrumentFilterCutoffDecrease:
+		pEditor->step( Stepped::FilterCutoff, -1 );
+		return;
+	case Shortcuts::Action::InstrumentFilterResonanceIncrease:
+		pEditor->step( Stepped::FilterResonance, 1 );
+		return;
+	case Shortcuts::Action::InstrumentFilterResonanceDecrease:
+		pEditor->step( Stepped::FilterResonance, -1 );
+		return;
+	case Shortcuts::Action::InstrumentAttackIncrease:
+		pEditor->step( Stepped::Attack, 1 );
+		return;
+	case Shortcuts::Action::InstrumentAttackDecrease:
+		pEditor->step( Stepped::Attack, -1 );
+		return;
+	case Shortcuts::Action::InstrumentDecayIncrease:
+		pEditor->step( Stepped::Decay, 1 );
+		return;
+	case Shortcuts::Action::InstrumentDecayDecrease:
+		pEditor->step( Stepped::Decay, -1 );
+		return;
+	case Shortcuts::Action::InstrumentSustainIncrease:
+		pEditor->step( Stepped::Sustain, 1 );
+		return;
+	case Shortcuts::Action::InstrumentSustainDecrease:
+		pEditor->step( Stepped::Sustain, -1 );
+		return;
+	case Shortcuts::Action::InstrumentReleaseIncrease:
+		pEditor->step( Stepped::Release, 1 );
+		return;
+	case Shortcuts::Action::InstrumentReleaseDecrease:
+		pEditor->step( Stepped::Release, -1 );
+		return;
+	case Shortcuts::Action::InstrumentGainIncrease:
+		pEditor->step( Stepped::Gain, 1 );
+		return;
+	case Shortcuts::Action::InstrumentGainDecrease:
+		pEditor->step( Stepped::Gain, -1 );
+		return;
+	case Shortcuts::Action::InstrumentMuteGroupIncrease:
+		pEditor->step( Stepped::MuteGroup, 1 );
+		return;
+	case Shortcuts::Action::InstrumentMuteGroupDecrease:
+		pEditor->step( Stepped::MuteGroup, -1 );
+		return;
+	case Shortcuts::Action::InstrumentMidiOutChannelIncrease:
+		pEditor->step( Stepped::MidiOutChannel, 1 );
+		return;
+	case Shortcuts::Action::InstrumentMidiOutChannelDecrease:
+		pEditor->step( Stepped::MidiOutChannel, -1 );
+		return;
+	case Shortcuts::Action::InstrumentMidiOutNoteIncrease:
+		pEditor->step( Stepped::MidiOutNote, 1 );
+		return;
+	case Shortcuts::Action::InstrumentMidiOutNoteDecrease:
+		pEditor->step( Stepped::MidiOutNote, -1 );
+		return;
+	case Shortcuts::Action::InstrumentHihatGroupIncrease:
+		pEditor->step( Stepped::HihatGroup, 1 );
+		return;
+	case Shortcuts::Action::InstrumentHihatGroupDecrease:
+		pEditor->step( Stepped::HihatGroup, -1 );
+		return;
+	case Shortcuts::Action::InstrumentHihatMinRangeIncrease:
+		pEditor->step( Stepped::HihatMinRange, 1 );
+		return;
+	case Shortcuts::Action::InstrumentHihatMinRangeDecrease:
+		pEditor->step( Stepped::HihatMinRange, -1 );
+		return;
+	case Shortcuts::Action::InstrumentHihatMaxRangeIncrease:
+		pEditor->step( Stepped::HihatMaxRange, 1 );
+		return;
+	case Shortcuts::Action::InstrumentHihatMaxRangeDecrease:
+		pEditor->step( Stepped::HihatMaxRange, -1 );
+		return;
+	case Shortcuts::Action::InstrumentFilterToggle:
+		pEditor->toggle( Toggled::Filter );
+		break;
+	case Shortcuts::Action::InstrumentStopNoteToggle:
+		pEditor->toggle( Toggled::StopNotes );
+		break;
+	case Shortcuts::Action::InstrumentApplyVelocityToggle:
+		pEditor->toggle( Toggled::ApplyVelocity );
+		break;
+	default:
+		WARNINGLOG( QString( "Action [%1] not properly handled" )
+						.arg( static_cast<int>( action ) ) );
+		return;
+	}
+
+	// Each toggle is a step of its own.
+	HydrogenApp::get_instance()->endUndoContext();
 }
 
 void ShortcutHandler::executeComponentEditor(
