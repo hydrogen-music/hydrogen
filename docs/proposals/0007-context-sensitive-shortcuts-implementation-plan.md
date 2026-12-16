@@ -40,12 +40,18 @@ In scope, by phase:
 | 7 | `ComponentView` layer toolbar | buttons |
 | 8 | `InstrumentEditor` (all widgets) | rotaries, spin boxes, check boxes, buttons |
 | 9 | `MainToolBar` and `BpmTap` | buttons |
+| 10 | Categories: several per action, no `CommandNoArgs`, `Midi*Args`, Rack tabs | – |
+| 11 | `SongEditorPanel` | buttons, fader |
+| 12 | `PatternEditorPanel` | buttons, spin boxes, combo boxes |
+| 13 | `Mixer` and the mute/solo buttons of `PatternEditorSidebar` | buttons, faders, rotaries |
+| 14 | `SoundLibraryPanel` | navigation, context menus, buttons |
+| 15 | `SampleEditor` | markers, spin boxes, combo boxes, buttons |
+
+Phases 10 to 15 were added on 2026-12-16. They reverse two earlier
+exclusions: the `SoundLibraryTree` context menus and the `SampleEditor`.
 
 Out of scope:
 
-- `SoundLibraryTree` context menus. They only act on the artifact selected in
-  the tree and would not be of much use as shortcuts.
-- `SampleEditor`.
 - Cut, copy, paste, delete, select all and deselect in `PatternEditor`,
   `NotePropertiesRuler` and `SongEditor`. These already have hardcoded keys in
   `EditorBase::keyPressEvent` (`QKeySequence::Copy` etc.).
@@ -121,6 +127,24 @@ Out of scope:
 5. Needs a new undo command (not undoable today):
    - `PatternMode` / `SongMode` (the song mode is a property of the song).
      The toolbar buttons and `SongModeToggle` switch to the same command.
+   - Phase 11: `TimelineToggle`, `SelectedPatternMode` /
+     `StackedPatternMode`, `PatternEditorLockedToggle` and
+     `PlaybackTrackLoad`, for their buttons as well.
+   - Phase 13: the mute and solo buttons of `PatternEditorSidebar` (reusing
+     `SE_setStripPropertyAction`) and the master actions moved from
+     `CommandNoArgs` (reusing `SE_setMasterPropertyAction`).
+6. Further exemptions of Phases 10 to 15:
+   - views: showing a Rack or library tab, zoom, the drum / piano roll
+     editor, edit mode, note property, envelope type, focusing the library
+     search
+   - application settings: hear new notes, quantize, grid resolution, peaks
+   - navigation in the library trees, expanding and collapsing their items
+   - previews: playing an instrument sample, playing in the sample editor
+   - files: properties, duplicate, delete and export of library artifacts,
+     rescanning the library
+   - loading a song from the library, which replaces the undo history
+   - opening dialogs: tag, tempo marker, mixer settings, playback track
+     editor
 
 Existing actions outside this plan (transport, `ShowMixer`, …) keep their
 behaviour. Phase T records which of them are undoable.
@@ -683,6 +707,373 @@ Implemented on 2026-12-16:
   BeatCounter buttons themselves stay available in all these cases, as
   before.
 
+## Phase 10: Categories
+
+Added on 2026-12-16. So far, the ID block of an action fixes its one
+category, and `CommandNoArgs` collects actions of many GUI elements. This
+phase lets an action be listed under every GUI element it belongs to, moves
+the `CommandNoArgs` actions to their GUI elements and makes the Rack follow
+the shortcuts. Phases 11 to 15 build on it.
+
+### 10a: Several categories per action
+
+- `ActionInfo::category` becomes `categories`: a non-empty list without
+  duplicates, `None` and `All`. The first entry is the *home* category. It
+  owns the ID block (`categoryOf()`), picks the `ShortcutHandler` executor
+  and, for the `Midi*Args` categories, the argument prompt. The further
+  entries only list the action under more GUI elements.
+- `insertActionInfo( action, description, { extra categories } )`.
+- An action still has one description and one set of key bindings. Where it
+  is listed does not change what it does.
+- *Preferences > Shortcuts*: the category filter matches any entry of the
+  list. The category column shows all of them, home first, separated by
+  ", ".
+- Extra categories added in this phase:
+
+| Action | Home | Also |
+|---|---|---|
+| `ShowPlaylist`, `ShowDirector`, `ShowMixer`, `ShowRack`, `ShowAutomation`, `ShowPlaybackTrack`, `ShowPreferencesDialog`, `ShowMidiControlDialog` | `MainMenu` | `MainToolBar` |
+| `NewPattern` | `MainMenu` | `SongEditor` (button "Create new pattern") |
+| `ImportDrumkit`, `ImportOnlineDrumkit`, `ImportOnlinePattern` | `MainMenu` | `SoundLibrary` (tree menus) |
+
+  Later phases add theirs, for example the instrument mute and solo of
+  Phase 13 (`Mixer`, also `PatternEditor`).
+
+Tests: `ShortcutsTest` checks for every action that the home category is
+`categoryOf( action )`, that the list has no duplicates and contains neither
+`None` nor `All`, and the extra categories of the table above. A GUI test
+filters *Preferences > Shortcuts* by both categories of an action and finds
+it each time.
+
+### 10b: `CommandNoArgs` is dropped
+
+New categories, each with its own block of IDs:
+
+| Category | IDs | Label |
+|---|---|---|
+| `MainToolBar` | 1100–1199 | new string, see [Open decisions](#open-decisions-2026-12-16) |
+| `Mixer` | 1200–1299 | `getMixerTab()` "Mixer" |
+| `SoundLibrary` | 1300–1399 | "Library", moved from `Rack` (open) |
+| `SampleEditor` | 1400–1499 | new string (open) |
+
+The block 0–99 stays unused. The `CommandNoArgs` actions move to the block
+of their new home and get new IDs. No release contains the shortcut code
+(checked against the 1.2.x tags on 2026-12-16), so no migration is needed.
+
+| Home | Actions |
+|---|---|
+| `MainToolBar` | `Play`, `Pause`, `Stop`, `PlayPauseToggle`, `PlayStopToggle`, `RecordReady`, `RecordStrobe`, `RecordStrobeToggle`, `RecordExit`, `JumpToStart`, `JumpBarForward`, `JumpBarBackward`, `BPMIncrease…` / `BPMDecrease…` (coarse, fine), `BeatCounter`, `TapTempo`, `MetronomeToggle`, `JackTransportToggle`, `JackTimebaseToggle`, `SongModeToggle`, `LoopModeToggle`, `CountIn`, `CountInPauseToggle`, `CountInStopToggle`, `Panic` and the Phase 9 actions |
+| `Mixer` | `MasterMute`, `MasterUnmute`, `MasterMuteToggle`, `MasterVolumeIncrease`, `MasterVolumeDecrease` |
+| `SongEditor` (also `PatternEditor`) | `PlayPauseToggleAtCursor` |
+| `SongEditor` | `TimelineToggle` |
+| `PlaylistEditor` | `PlaylistNextSong`, `PlaylistPrevSong` |
+| `SoundLibrary` | `LoadNextDrumkit`, `LoadPrevDrumkit` |
+
+`Panic`, `Pause`, `PlayStopToggle` and the `RecordStrobe…` / `RecordExit`
+actions have no widget of their own. They go to `MainToolBar`, next to the
+transport buttons (decided 2026-12-16).
+
+`executeCommandNoArgs` is split among the executors of the new homes. The
+actions keep their behaviour in this phase. `PlayPauseToggleAtCursor` keeps
+receiving the object the key event was sent to. The plugin-host gate
+(`isShortcutGatedUnderPluginHost`) is keyed by action and stays as it is.
+
+### 10c: `Command*Args` become `Midi*Args`
+
+`Command1Args`, `Command2Args` and `CommandManyArgs` are renamed to
+`Midi1Args`, `Midi2Args` and `MidiManyArgs`, along with their executors
+(`executeMidi1Args`, …). These actions mirror `MidiAction`s with parameters
+and ask for them in `InputCaptureDialog`. Their IDs (100–399) stay. Their
+labels "Commands (1 arg)" etc. change accordingly (open).
+
+### 10d: The Rack and the Mixer follow the shortcut
+
+Before an action of the home category `InstrumentEditor`, `ComponentEditor`
+or `SoundLibrary` runs, `ShortcutHandler` shows its tab:
+
+- `HydrogenApp::showRack( true )` (in the tabbed layout, this also selects
+  the tab containing the Rack), then
+- the Rack tab: "Param." for `InstrumentEditor`, "Comp." for
+  `ComponentEditor`, "Library" for `SoundLibrary`, and
+- for `SoundLibrary` actions about one kind of artifact, the inner tab
+  "Drumkits", "Patterns" or "Songs" of `SoundLibraryPanel`. Actions about no
+  particular kind (rescan, search) keep the inner tab.
+
+The tab is shown first, so inline editors (`RenameComponent`) and the
+search field are visible when the action runs. Only the home category
+counts. Actions merely listed under one of these categories switch nothing.
+
+New API: `Rack::showTab( Rack::Tab )` and `SoundLibraryPanel::showTab(
+SoundLibraryInfo::Type )`. `Rack::showInstrument()` and friends only enable
+their tab, without showing it, and stay as they are for the shotlist.
+
+This applies to the actions of Phases 5 to 8 as well. Their test suites can
+drop their own tab handling in `setUp()`.
+
+Likewise, an action of the home category `Mixer` first calls
+`HydrogenApp::showMixer( true )` (decided 2026-12-16). In the tabbed layout,
+this selects the Mixer tab. As of 10b, this applies to the master mute and
+volume actions, which so far changed the value without showing the Mixer.
+
+Tests: hide the Rack or select another tab, trigger an action of each
+category, check the Rack, its tab and the inner library tab. The same with
+the Mixer hidden and a `Mixer` action. Showing a tab or window is a view
+change and adds no undo step.
+
+## Phase 11: `SongEditorPanel`
+
+Added on 2026-12-16. All actions are no-ops while their widget is disabled
+(no song, pattern mode, no playback track, …), as clicks are.
+
+| Widget | Action(s) | Undo |
+|---|---|---|
+| Playback track fader | `PlaybackTrackVolumeIncrease` / `…Decrease` | `SE_setPlaybackTrackPropertyAction`, consecutive presses merged |
+| Load playback track | `PlaybackTrackLoad` (opens the file browser) | new for button and shortcut: `SE_replaceInstrumentAction` with the existing type `AddPlaybackTrack` |
+| Delete playback track | `PlaybackTrackDelete` | existing |
+| Edit playback track | `PlaybackTrackEdit` (opens `SampleEditor`) | exempt (dialog) |
+| Mute playback track | `PlaybackTrackMuteToggle` | existing |
+| Timeline | `TimelineToggle` (moved in Phase 10b) | new command for button and shortcut (song property) |
+| Tag | `TimelineEditTag` (opens the tag dialog) | the dialog's edits are undoable already |
+| Tempo marker | `TimelineEditTempoMarker` (opens the BPM dialog) | same |
+| Clear pattern sequence | `ClearPatternSequence` (confirmation via `DialogProvider`) | existing macro |
+| New pattern | `NewPattern` (extra category, Phase 10a) | existing |
+| Selected / stacked pattern mode | `SelectedPatternMode`, `StackedPatternMode` | new command for buttons and shortcuts (song property) |
+| Lock pattern editor | `PatternEditorLockedToggle` | new command for button and shortcut (song property) |
+| Zoom in / out | `SongEditorZoomIn`, `SongEditorZoomOut` | exempt (view, stored as preference) |
+
+- The tag and tempo marker dialogs open at the column of the song editor
+  cursor (`SongEditor::getCursorPosition()`), for the shortcuts and for the
+  buttons. So far, the buttons open them at column 0 (decided 2026-12-16).
+- `TimelineToggle` switches from `CoreActionController::toggleTimeline()` to
+  the button's code path, so the status bar message and the modified flag of
+  the song are the same for both.
+- Bugs fixed in this phase (decided 2026-12-16), each with a test failing
+  first:
+  - The timeline button is not checkable, so its status bar message always
+    says "Off" (`SongEditorPanel.cpp:333`).
+  - The zoom slots are swapped relative to their buttons, and the unclamped
+    width is stored as preference (`SongEditorPanel.cpp:468`, `:1180`).
+- Out of scope: the automation combo (one entry, no handler) and the scroll
+  bars.
+
+## Phase 12: `PatternEditorPanel`
+
+Added on 2026-12-16. Actions acting on the pattern size are no-ops while no
+pattern is selected, as the spin boxes are inactive then.
+
+| Widget | Action(s) | Undo |
+|---|---|---|
+| Edit mode | `PatternEditorEditModeToggle` | exempt (view) |
+| Drum / piano roll editor | `ShowDrumPatternEditor`, `ShowPianoRollEditor` | exempt (view) |
+| Hear new notes | `HearNewNotesToggle` | exempt (application setting) |
+| Quantize | `QuantizeEventsToggle` | exempt (application setting) |
+| Pattern size numerator | `PatternSizeNumeratorIncrease` / `…Decrease` | `SE_patternSizeChangedAction`, merged |
+| Pattern size denominator | `PatternSizeDenominatorIncrease` / `…Decrease` | same |
+| Resolution | `GridResolutionIncrease` / `…Decrease` | exempt (application setting) |
+| Note property (`NotePropertiesRuler`) | `NotePropertySelectNext` / `…Previous` | exempt (view) |
+| Zoom in / out | `PatternEditorZoomIn`, `PatternEditorZoomOut` | exempt (view, stored as preference) |
+
+- The spin boxes step by `LCDSpinBox::stepValue()` (Phase 8), so the
+  denominator steps through 1, 2, 3, 4, 6, 8, 12, … like its arrow keys.
+- The resolution steps through the entries of its combo box, skipping the
+  separators, from "1/4" to "off". It stops at both ends.
+- The note property steps through velocity, pan, lead and lag, key and
+  octave, and probability. It stops at both ends.
+- Bug fixed in this phase (decided 2026-12-16), with a test failing first:
+  a click on a pattern tab never selects its pattern. The condition
+  compares an entry with itself, and the bounds check uses `<=`
+  (`PatternEditorPanel.cpp:220`).
+- Out of scope: shortcuts for the pattern tab bar (its selection is already
+  covered by the pattern list navigation of Phase 4) and the drumkit label.
+
+## Phase 13: `Mixer`
+
+Added on 2026-12-16. Instrument actions act on the selected instrument
+(`Hydrogen::getSelectedInstrumentNumber()`), which is the cursor row of the
+pattern editor and the strip with the lit selection LED. They step their
+widget by `WidgetWithInput::stepValue()`, so every change goes through the
+same `SE_setStripPropertyAction` / `SE_setMasterPropertyAction` as a mouse
+edit.
+
+| Widget | Action(s) | Categories | Undo |
+|---|---|---|---|
+| Strip mute / solo | `InstrumentMuteToggle`, `InstrumentSoloToggle` | `Mixer`, also `PatternEditor` | `SE_setStripPropertyAction` |
+| Strip fader | `InstrumentVolumeIncrease` / `…Decrease` | `Mixer` | same, merged |
+| Strip pan | `InstrumentPanIncrease` / `…Decrease` | `Mixer` | same, merged |
+| Strip play sample | `InstrumentPlaySample`, `StopAllSamples` (right click) | `Mixer` | exempt (preview) |
+| Master fader | `MasterVolumeIncrease` / `…Decrease` (moved in 10b) | `Mixer` | `SE_setMasterPropertyAction`, merged |
+| Master mute | `MasterMuteToggle`, `MasterMute`, `MasterUnmute` (moved in 10b) | `Mixer` | `SE_setMasterPropertyAction` |
+| Humanize velocity / time, swing | `HumanizeVelocityIncrease` / `…Decrease`, `HumanizeTime…`, `Swing…` | `Mixer` | `SE_setMasterPropertyAction`, merged |
+| Peak | `ShowInstrumentPeaksToggle` | `Mixer` | exempt (application setting) |
+| Mixer settings | `ShowMixerSettings` (opens the dialog, via `DialogProvider`) | `Mixer` | exempt (dialog) |
+
+- The mute and solo buttons of `PatternEditorSidebar` switch from
+  `CoreActionController` to `SE_setStripPropertyAction`, so the same mute is
+  undoable from the sidebar as it already is from the mixer.
+- The master actions switch from their `MidiAction` path to the widgets.
+  This makes them undoable and changes the volume step from 0.05 to the
+  fader's keyboard step of 1.5 % (decided 2026-12-16: being undoable
+  matters more than the step).
+- Mixer actions show the Mixer first (Phase 10d).
+- Bug fixed in this phase (decided 2026-12-16), with a test failing first:
+  `Key_Home` is checked twice in faders and rotaries, so End does nothing
+  (`WidgetWithInput.cpp:314`).
+- `SelectRowAbove` / `SelectRowBelow` (Phase 3) get `Mixer` as an extra
+  category, to move the selection between strips.
+- The `Strip…` actions of `Midi1Args` / `Midi2Args`, which ask for an
+  instrument number, stay as they are.
+
+## Phase 14: `SoundLibraryPanel`
+
+Added on 2026-12-16, navigation and folders revised the same day. All
+actions act on the library in the Rack, not on the standalone "Open from
+library" dialog. Actions of one tree show its tab first (Phase 10d).
+
+Navigation, exempt from undo:
+
+| Action(s) | Effect |
+|---|---|
+| `DrumkitTreeSelectAbove` / `…Below` | makes the visible item above / below the current one current in the drumkit tree |
+| `PatternTreeSelectAbove` / `…Below` | the same in the pattern tree |
+| `SongTreeSelectAbove` / `…Below` | the same in the song tree |
+| `LibraryItemExpand` / `LibraryItemCollapse` | expands / collapses the current item of the shown tree |
+| `RescanSoundLibrary` | the rescan button |
+| `FocusSoundLibrarySearch` | focuses the search field and selects its text |
+
+- Above and below follow `QTreeWidget::itemAbove()` / `itemBelow()`: every
+  visible item counts, whatever its level. Folders, drumkits and the
+  instruments of an expanded drumkit are reached alike, and the selection
+  moves into a folder or back to its parent level as the rows suggest
+  (decided 2026-12-16). Collapsed items are skipped together with their
+  children.
+- The new item becomes the only selected one, as for a click, and is
+  scrolled into view. The actions stop at both ends.
+- They load nothing and, unlike a click on an instrument, play no preview.
+  `LoadNextDrumkit` / `LoadPrevDrumkit` keep loading the next kit of the
+  database.
+- Expand and collapse act on items with children: folders and drumkits.
+  Otherwise, and when the item is already expanded or collapsed, they are
+  no-ops. They act on the tree of the shown inner tab, like rescan and
+  search. Expanding or collapsing a drumkit keeps selecting it, as it does
+  today.
+
+Context menu entries act on what their menu acts on: the current item, and
+for Add and Delete the selection. The popup `QAction`s get
+`ShortcutHandler::bind( …, Scope::ContextMenu )`. Entries disabled in the
+menu (Delete on read-only items, Remove on built-in folders, entries other
+than Add and Delete with several items selected) are no-ops, as are actions
+whose menu the current item does not show.
+
+| Item | Action(s) | Undo |
+|---|---|---|
+| Drumkit | `DrumkitLoad` | existing (`SE_switchDrumkitAction`) |
+| Drumkit | `DrumkitProperties`, `DrumkitDuplicate`, `DrumkitDelete`, `DrumkitExport` | exempt (file output) |
+| Drumkit | `ImportDrumkit`, `ImportOnlineDrumkit` (extra category, Phase 10a) | – |
+| Instrument below a drumkit | `LibraryInstrumentAdd` | existing (`SE_addInstrumentAction`) |
+| Pattern | `LibraryPatternAdd` | existing (`SE_insertPatternAction`) |
+| Pattern | `LibraryPatternProperties`, `…Duplicate`, `…Delete` | exempt (file output) |
+| Pattern | `ImportOnlinePattern` (extra category) | – |
+| Song | `LibrarySongLoad` | exempt (replaces the song and its undo history, like `OpenSong`) |
+| Song | `LibrarySongProperties`, `…Duplicate`, `…Delete`, `…OnlineImport` | exempt (file output) |
+| Top-level folder | `LibraryFolderAdd` (opens the folder dialog) | existing (`SE_modifyCustomLibraryDirsAction`) |
+| Top-level folder | `LibraryFolderRemove` | same |
+
+- The descriptions use the composed format with the kind of item as
+  prefix, for example "Drumkit: Load" and "Instrument: Add".
+- `LibraryFolderAdd` does not depend on the item, so it acts whatever is
+  current. `LibraryFolderRemove` acts on a custom top-level folder only.
+  Both concern the whole library and keep the inner tab.
+- The dialogs of `SoundLibraryTree`, the folder dialog included, go through
+  `DialogProvider`. Their actions join the `skipSet` of
+  `EditorPathExerciser`.
+- While the search field has focus, it consumes the keys it handles itself,
+  as any line edit does.
+
+## Phase 15: `SampleEditor`
+
+Added on 2026-12-16. The actions only act while the sample editor is open
+(`HydrogenApp::getSampleEditor()`). While it plays a preview, its widgets are
+locked and only the play actions act.
+
+| Widget | Action(s) | Undo |
+|---|---|---|
+| Start, loop and end markers | `SampleStartMarkerLeft` / `…Right`, `SampleLoopMarker…`, `SampleEndMarker…` | `SE_changeSliderAction`, merged |
+| Loop count | `SampleLoopCountIncrease` / `…Decrease` | `SE_changeLoopsAction`, merged |
+| Loop mode | `SampleLoopModeNext` / `…Previous` | `SE_changeLoopsAction` |
+| Length (Rubber Band) | `SampleLengthIncrease` / `…Decrease` | `SE_changeRubberbandAction`, merged |
+| Pitch (Rubber Band) | `SamplePitchCoarse…` / `SamplePitchFine…` (`Increase` / `Decrease`) | same, merged |
+| Crispness (Rubber Band) | `SampleCrispnessIncrease` / `…Decrease` | same, merged |
+| Envelope type | `SampleEnvelopeTypeToggle` | exempt (view) |
+| Apply | `SampleApply` | existing (`SE_replaceInstrumentAction`) |
+| Play / play original | `SamplePlay`, `SamplePlayOriginal` | exempt (preview) |
+
+- A marker moves by 1 % of the frames of the original sample, at least one
+  frame. The setters clamp it and keep start ≤ loop ≤ end, as for a drag.
+  Each marker has its own pair of actions instead of acting on the selected
+  marker, which the user cannot see without the detail view.
+- Coarse pitch steps by a semitone, fine pitch by 0.01, as in Phase 8.
+- Pitch and crispness are no-ops while the length is "off", as their widgets
+  are inactive then. All Rubber Band actions are no-ops while the section is
+  hidden.
+- Apply is a no-op while there is nothing to apply. Play and play original
+  start and stop like their buttons.
+- Tests need to run actions while the modal dialog is open. If
+  `DialogProvider` cannot yet run a callback inside `exec()`, this phase adds
+  that first.
+- Bugs fixed in this phase (decided 2026-12-16), each with a test failing
+  first:
+  - The crispness handler is connected to the length combo, so choosing a
+    crispness alone changes nothing (`SampleEditor.cpp:582`). The crispness
+    actions depend on this fix.
+  - An envelope check uses `nIndex != 1` where `-1` is meant
+    (`SampleEditor.cpp:1034`).
+- Out of scope: the zoom slider and the envelope points.
+
+## Open decisions (2026-12-16)
+
+To be settled before the phase they belong to.
+
+1. **Strings.** Proposed, to be approved one by one:
+   - category labels: `MainToolBar` "Main Toolbar" (new), `SoundLibrary`
+     "Library" (moved from `Rack`), `SampleEditor` "Sample Editor" (new),
+     `Midi1Args` / `Midi2Args` / `MidiManyArgs` "MIDI actions (1 arg)" etc.
+     (changed)
+   - moved with their text unchanged: "Clear pattern sequence", "Create new
+     pattern", "selected pattern mode", "stacked pattern mode" (Phase 11),
+     "Hear new notes", "Quantize keyboard/midi events to grid", "Select note
+     properties", "Zoom in", "Zoom out" (Phase 12), "Show instrument peaks",
+     "Mixer Settings", "[Left click]: Play sample…" (Phase 13), "Add
+     folder to Library", "Remove folder from Library" (Phase 14), "Adjust
+     sample start frame", "Adjust sample loop begin frame", "Adjust sample
+     and loop end frame" (Phase 15)
+   - reused as prefixes of composed descriptions (Phase 14): "Drumkit",
+     "Instrument", "Pattern", "Song"
+   - new, where no fitting text exists: undo texts for the new commands
+     (timeline, pattern mode, lock), "Set pattern size numerator" /
+     "…denominator", "Set grid resolution", navigation in the library
+     ("Select item above", "Select item below", "Expand", "Collapse"),
+     "Rescan sound library", "Focus search field", "Stop all samples", "Set
+     loop count", "Set loop mode", "Set sample length", "Set crispness",
+     "Toggle envelope type", and the marker moves. The existing tooltips
+     "loops", "set processing", "fade-out type" and the untranslated Rubber
+     Band URL do not describe an action.
+
+Decided on 2026-12-16 and worked into the phases above:
+
+- The bugs found while planning are fixed in the phase touching their
+  widget: timeline button and song editor zoom in Phase 11, pattern tab bar
+  in Phase 12, End in faders and rotaries in Phase 13, crispness and
+  envelope in Phase 15.
+- The actions without a widget go to `MainToolBar` (10b).
+- The master volume and mute switch to the mixer widgets. Being undoable
+  matters more than keeping the step of 0.05 (Phase 13).
+- The tag and tempo marker dialogs open at the song editor cursor, for the
+  buttons as well (Phase 11).
+- `Mixer` actions show the Mixer (10d).
+- The library folder entries and "Add" on instruments are in scope. Above
+  and below move to the visible neighbouring item at any level, and a pair
+  of actions expands and collapses folders and drumkits (Phase 14).
+
 ## Applies to every phase
 
 - **Run the tests** before starting a phase.
@@ -700,8 +1091,9 @@ Implemented on 2026-12-16:
 - **Style:** `.clang-format` and `DEVELOPERS.md`. Builds must work with
   Qt >= 5.15.
 - **Commits:** H (build split, harness, `DialogProvider`), T, 0a, 0b, 1, 2,
-  3 (refactor, then feature), 4, 5, 6, 7, 8, 9. Commits are made by the user
-  after each phase; the phase summary suggests the messages.
+  3 (refactor, then feature), 4, 5, 6, 7, 8, 9, 10 (one per sub-phase), 11,
+  12, 13, 14, 15. Commits are made by the user after each phase; the phase
+  summary suggests the messages.
 
 ## Prerequisites
 
