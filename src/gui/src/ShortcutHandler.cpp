@@ -42,6 +42,7 @@
 #include "DialogProvider.h"
 #include "HydrogenApp.h"
 #include "MainForm.h"
+#include "MainToolBar/BpmTap.h"
 #include "MainToolBar/MainToolBar.h"
 #include "PatternEditor/PatternEditor.h"
 #include "PatternEditor/PatternEditorPanel.h"
@@ -581,6 +582,7 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 	const auto pSoundLibraryDataBase =
 		HydrogenApp::pHydrogen()->getSoundLibraryDatabase();
 	std::shared_ptr<MidiAction> pAction = nullptr;
+	auto pMainToolBar = HydrogenApp::get_instance()->getMainToolBar();
 
 	switch ( action ) {
 
@@ -711,7 +713,11 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 		HydrogenApp::pEngine()->getCoreActionController()->toggleJackTimebaseControl();
 		break;
 	case Shortcuts::Action::SongModeToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleSongMode();
+		pMainToolBar->setSongMode(
+			HydrogenApp::pHydrogen()->getMode() == Song::Mode::Song
+				? Song::Mode::Pattern
+				: Song::Mode::Song
+		);
 		break;
 	case Shortcuts::Action::LoopModeToggle:
 		HydrogenApp::pEngine()->getCoreActionController()->toggleLoopMode();
@@ -739,6 +745,31 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 			MidiAction::Type::CountInStopToggle );
 		break;
 
+	case Shortcuts::Action::EditorInputModeSelect:
+		pMainToolBar->setInput( Editor::Input::Select );
+		break;
+	case Shortcuts::Action::EditorInputModeDraw:
+		pMainToolBar->setInput( Editor::Input::Draw );
+		break;
+	case Shortcuts::Action::PatternMode:
+		pMainToolBar->setSongMode( Song::Mode::Pattern );
+		break;
+	case Shortcuts::Action::SongMode:
+		pMainToolBar->setSongMode( Song::Mode::Song );
+		break;
+	case Shortcuts::Action::RubberBandBatchModeToggle:
+		pMainToolBar->toggleRubberBandBatchMode();
+		break;
+	case Shortcuts::Action::IpcConnectionToggle:
+		pMainToolBar->toggleIpcConnection();
+		break;
+	case Shortcuts::Action::BeatCounterBeatLengthIncrease:
+	case Shortcuts::Action::BeatCounterBeatLengthDecrease:
+	case Shortcuts::Action::BeatCounterTotalBeatsIncrease:
+	case Shortcuts::Action::BeatCounterTotalBeatsDecrease:
+		stepBeatCounter( action );
+		break;
+
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
@@ -746,6 +777,33 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 
 	if ( pAction != nullptr ) {
 		pAccess->handleMidiAction( pAction );
+	}
+}
+
+void ShortcutHandler::stepBeatCounter( H2Core::Shortcuts::Action action )
+{
+	// Like the tap button, the BeatCounter is unavailable while something
+	// else controls the tempo.
+	if ( !BpmTap::isTapAvailable() ) {
+		return;
+	}
+	auto pBpmTap = HydrogenApp::get_instance()->getMainToolBar()->getBpmTap();
+	switch ( action ) {
+	case Shortcuts::Action::BeatCounterBeatLengthIncrease:
+		pBpmTap->stepBeatLength( 1 );
+		break;
+	case Shortcuts::Action::BeatCounterBeatLengthDecrease:
+		pBpmTap->stepBeatLength( -1 );
+		break;
+	case Shortcuts::Action::BeatCounterTotalBeatsIncrease:
+		pBpmTap->stepTotalBeats( 1 );
+		break;
+	case Shortcuts::Action::BeatCounterTotalBeatsDecrease:
+		pBpmTap->stepTotalBeats( -1 );
+		break;
+	default:
+		ERRORLOG( QString( "Action [%1] is no BeatCounter action" )
+					  .arg( static_cast<int>( action ) ) );
 	}
 }
 

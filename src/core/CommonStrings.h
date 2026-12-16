@@ -797,6 +797,24 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getActionSetLayerVelocityEnd() const { return m_sActionSetLayerVelocityEnd; }
 	const QString& getActionSetMidiOutChannel() const { return m_sActionSetMidiOutChannel; }
 	const QString& getActionSetMidiOutNote() const { return m_sActionSetMidiOutNote; }
+	const QString& getPatternMode() const { return m_sPatternMode; }
+	const QString& getSongMode() const { return m_sSongMode; }
+	const QString& getRubberBandBatchMode() const
+	{
+		return m_sRubberBandBatchMode;
+	}
+	const QString& getActionToggleIpcConnection() const
+	{
+		return m_sActionToggleIpcConnection;
+	}
+	const QString& getActionBeatCounterNoteLength() const
+	{
+		return m_sActionBeatCounterNoteLength;
+	}
+	const QString& getActionBeatCounterNumberOfTaps() const
+	{
+		return m_sActionBeatCounterNumberOfTaps;
+	}
 
 	const QString& getNotePropertyVelocity() const
 	{
@@ -1272,6 +1290,12 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionSetLayerVelocityEnd;
 	QString m_sActionSetMidiOutChannel;
 	QString m_sActionSetMidiOutNote;
+	QString m_sPatternMode;
+	QString m_sSongMode;
+	QString m_sRubberBandBatchMode;
+	QString m_sActionToggleIpcConnection;
+	QString m_sActionBeatCounterNoteLength;
+	QString m_sActionBeatCounterNumberOfTaps;
 
 	QString m_sActionEditEnvelopePoint;
 	QString m_sActionAddPlaybackTrack;

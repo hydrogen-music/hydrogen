@@ -708,7 +708,25 @@ void GuiShortcutsCommandsTest::testSongModeToggle()
 		[=]() { return pHydrogen->getMode() == Song::Mode::Pattern; },
 		"pattern mode was not activated"
 	);
-	checkNotUndoable( Action::SongModeToggle );
+
+	// The song mode is a property of the song: one undo step per press.
+	auto pUndoStack = helper()->getUndoStack();
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+	pUndoStack->undo();
+	helper()->waitUntil(
+		[=]() { return pHydrogen->getMode() == Song::Mode::Song; },
+		"undo did not restore song mode"
+	);
+	pUndoStack->undo();
+	helper()->waitUntil(
+		[=]() { return pHydrogen->getMode() == Song::Mode::Pattern; },
+		"undo did not restore pattern mode"
+	);
+	pUndoStack->redo();
+	helper()->waitUntil(
+		[=]() { return pHydrogen->getMode() == Song::Mode::Song; },
+		"redo did not activate song mode"
+	);
 	___INFOLOG( "passed" );
 }
 

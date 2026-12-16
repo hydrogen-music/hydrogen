@@ -27,6 +27,7 @@
 #include <QtGui>
 #include <QtWidgets>
 
+#include <core/Basics/Song.h>
 #include <core/Object.h>
 #include <core/Preferences/Preferences.h>
 
@@ -91,6 +92,17 @@ class MainToolBar : public QToolBar,
 	Editor::Input getInput() const;
 	void setInput( Editor::Input input );
 
+	BpmTap* getBpmTap() const;
+
+	/** Pushes an undo step changing the mode, unless @a mode is already
+	 * active. */
+	void setSongMode( H2Core::Song::Mode mode );
+	/** Does nothing while the Rubber Band CLI is not found. Its button is
+	 * hidden then. */
+	void toggleRubberBandBatchMode();
+	/** Does nothing unless Hydrogen runs in connect-via-IPC mode. */
+	void toggleIpcConnection();
+
 	void audioDriverChangedEvent() override;
 	void beatCounterEvent() override;
 	void jackTimebaseStateChangedEvent( int nState ) override;
@@ -107,7 +119,6 @@ class MainToolBar : public QToolBar,
 
    public slots:
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
-	void activateSongMode( bool bActivate );
 
    private slots:
 	void recBtnClicked();
@@ -119,12 +130,11 @@ class MainToolBar : public QToolBar,
 	void fastForwardBtnClicked();
 	void rewindBtnClicked();
 
-	// rubberband
-	void rubberbandButtonToggle();
-
 	void updateTime();
 
    private:
+	static bool isRubberBandAvailable();
+	void setRubberBandBatchMode( bool bActivate );
 	void updateIcons();
 	void updateStyleSheet();
 
@@ -192,6 +202,11 @@ class MainToolBar : public QToolBar,
 inline MidiControlDialog* MainToolBar::getMidiControlDialog() const
 {
 	return m_pMidiControlDialog;
+}
+
+inline BpmTap* MainToolBar::getBpmTap() const
+{
+	return m_pBpmTap;
 }
 
 inline Editor::Input MainToolBar::getInput() const

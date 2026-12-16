@@ -1023,6 +1023,26 @@ CommonStrings::CommonStrings(){
 	m_sActionSetMidiOutChannel = tr( "Set MIDI out channel" );
 	/*: Instrument MIDI-out note spin box - undo history entry and widget tooltip. */
 	m_sActionSetMidiOutNote = tr( "Set MIDI out note" );
+	/*: Main toolbar button activating pattern mode - tooltip, undo history
+	 *  entry and shortcut description. */
+	m_sPatternMode = tr( "Pattern Mode" );
+	/*: Main toolbar button activating song mode - tooltip, undo history entry
+	 *  and shortcut description. */
+	m_sSongMode = tr( "Song Mode" );
+	/*: Main toolbar button toggling the Rubber Band batch mode - tooltip and
+	 *  shortcut description. */
+	m_sRubberBandBatchMode =
+		tr( "Recalculate Rubberband modified samples if bpm will change" );
+	/*: Shortcut description of the IPC connection button in the main
+	 *  toolbar. */
+	m_sActionToggleIpcConnection =
+		tr( "Connect to/disconnect from headless engine" );
+	/*: Shortcut description of the buttons changing the type of note tapped
+	 *  in the BeatCounter of the main toolbar. */
+	m_sActionBeatCounterNoteLength = tr( "BeatCounter note length" );
+	/*: Shortcut description of the buttons changing the number of taps
+	 *  averaged in the BeatCounter of the main toolbar. */
+	m_sActionBeatCounterNumberOfTaps = tr( "BeatCounter number of taps" );
 	/*: Shown in the undo history adding or deleting an envelope point in the
 	 *  sample editor. */
 	m_sActionEditEnvelopePoint = tr( "Add or remove envelope point in sample editor" );

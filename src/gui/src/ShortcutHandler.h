@@ -161,6 +161,8 @@ class ShortcutHandler : public QObject,
 	/** One per #H2Core::Shortcuts::Category. */
 	void executeCommandNoArgs( H2Core::Shortcuts::Action action,
 							   QObject* pQObject );
+	/** Settings of the BeatCounter in the main toolbar. */
+	void stepBeatCounter( H2Core::Shortcuts::Action action );
 	void executeCommand1Args( H2Core::Shortcuts::Action action,
 							  const ShortcutArgs& args );
 	void executeCommand2Args( H2Core::Shortcuts::Action action,

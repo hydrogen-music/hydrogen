@@ -986,6 +986,49 @@ void ShortcutsTest::testInstrumentEditorActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testMainToolBarActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const QString sPlus( " (+)" );
+	const QString sMinus = QString( " (" ) + QChar( 0x2212 ) + QString( ")" );
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::EditorInputModeSelect, s.getSelectModeButton() },
+		{ Action::EditorInputModeDraw, s.getDrawModeButton() },
+		{ Action::PatternMode, s.getPatternMode() },
+		{ Action::SongMode, s.getSongMode() },
+		{ Action::RubberBandBatchModeToggle, s.getRubberBandBatchMode() },
+		{ Action::IpcConnectionToggle, s.getActionToggleIpcConnection() },
+		{ Action::BeatCounterBeatLengthIncrease,
+		  s.getActionBeatCounterNoteLength() + sPlus },
+		{ Action::BeatCounterBeatLengthDecrease,
+		  s.getActionBeatCounterNoteLength() + sMinus },
+		{ Action::BeatCounterTotalBeatsIncrease,
+		  s.getActionBeatCounterNumberOfTaps() + sPlus },
+		{ Action::BeatCounterTotalBeatsDecrease,
+		  s.getActionBeatCounterNumberOfTaps() + sMinus },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getActionInfo( action ).category ==
+						 Category::CommandNoArgs
+		);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testPatternEditorRowActions() {
 	___INFOLOG( "" );
 

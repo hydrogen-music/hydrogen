@@ -40,6 +40,7 @@
 #include <core/Basics/Note.h>
 #include <core/Basics/Pattern.h>
 #include <core/Basics/PatternList.h>
+#include <core/Basics/Song.h>
 #include <core/CoreActionController.h>
 #include <core/Helpers/Filesystem.h>
 #include <core/License.h>
@@ -592,6 +593,35 @@ class SE_tempoChangeAction : public QUndoCommand {
    private:
 	float m_fNewBpm;
 	float m_fOldBpm;
+};
+
+/** \ingroup docGUI
+ * Switches between pattern and song mode. The mode is stored in the song. */
+class SE_setSongModeAction : public QUndoCommand {
+   public:
+	explicit SE_setSongModeAction( H2Core::Song::Mode newMode )
+		: m_newMode( newMode )
+	{
+		const auto pCommonStrings =
+			HydrogenApp::get_instance()->getCommonStrings();
+		setText(
+			newMode == H2Core::Song::Mode::Song
+				? pCommonStrings->getSongMode()
+				: pCommonStrings->getPatternMode()
+		);
+	}
+	virtual void undo() { activate( m_newMode != H2Core::Song::Mode::Song ); }
+	virtual void redo() { activate( m_newMode == H2Core::Song::Mode::Song ); }
+
+   private:
+	static void activate( bool bSongMode )
+	{
+		HydrogenApp::pEngine()->getCoreActionController()->activateSongMode(
+			bSongMode
+		);
+	}
+
+	H2Core::Song::Mode m_newMode;
 };
 
 // ~time line commands

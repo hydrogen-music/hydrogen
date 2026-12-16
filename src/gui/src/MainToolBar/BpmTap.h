@@ -58,7 +58,20 @@ public:
 		void updateIcons();
 		void updateStyleSheet();
 
+		/** Whether tapping is possible. Not while the tempo is set by an
+		 * external JACK Timebase controller, by MIDI clock or by the
+		 * Timeline. */
+		static bool isTapAvailable();
+		/** Cycles the length of the tapped note like the buttons do. Positive
+		 * @a nSteps mean longer notes. */
+		void stepBeatLength( int nSteps );
+		/** Cycles the number of taps averaged through 2 to 16 like the buttons
+		 * do. */
+		void stepTotalBeats( int nSteps );
+
 private:
+		void updateBeatCounterSettings();
+
 		QString m_sJackActiveToolTip;
 		QString m_sTimelineActiveToolTip;
 

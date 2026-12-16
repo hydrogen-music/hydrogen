@@ -665,6 +665,24 @@ wrap-around at both ends. `IpcConnectionToggle` is only tested for being a
 no-op outside connect-via-IPC mode. Connecting is covered by the existing IPC
 tests.
 
+Implemented on 2026-12-16:
+
+- IDs 39–48 in the `CommandNoArgs` block, in the order of the table above.
+- `MainToolBar::setSongMode( Song::Mode )`, `toggleRubberBandBatchMode()`,
+  `toggleIpcConnection()` and the existing `setInput()`, as well as
+  `BpmTap::stepBeatLength( int )` and `stepTotalBeats( int )`. The button
+  callbacks call them. `MainToolBar::activateSongMode( bool )` is gone.
+- `SE_setSongModeAction` is pushed by `setSongMode()`, which the toolbar
+  buttons, `PatternMode`, `SongMode` and `SongModeToggle` use. Its text is
+  "Pattern Mode" or "Song Mode". As a result, `SongModeToggle` also shows
+  the status bar message of the buttons.
+- Whether the Rubber Band CLI exists is checked on every press, not only
+  when the toolbar is created.
+- Deviations: the BeatCounter actions are also ignored while MIDI clock
+  sets the tempo, since the tap button is deactivated then as well. The
+  BeatCounter buttons themselves stay available in all these cases, as
+  before.
+
 ## Applies to every phase
 
 - **Run the tests** before starting a phase.

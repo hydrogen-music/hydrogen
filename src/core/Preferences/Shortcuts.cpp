@@ -506,6 +506,40 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo( Shortcuts::Action::CountInStopToggle,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Count in and start/stop playback" ) );
+	insertActionInfo(
+		Shortcuts::Action::EditorInputModeSelect,
+		Description::Common{ &CommonStrings::getSelectModeButton } );
+	insertActionInfo(
+		Shortcuts::Action::EditorInputModeDraw,
+		Description::Common{ &CommonStrings::getDrawModeButton } );
+	insertActionInfo(
+		Shortcuts::Action::PatternMode,
+		Description::Common{ &CommonStrings::getPatternMode } );
+	insertActionInfo(
+		Shortcuts::Action::SongMode,
+		Description::Common{ &CommonStrings::getSongMode } );
+	insertActionInfo(
+		Shortcuts::Action::RubberBandBatchModeToggle,
+		Description::Common{ &CommonStrings::getRubberBandBatchMode } );
+	insertActionInfo(
+		Shortcuts::Action::IpcConnectionToggle,
+		Description::Common{ &CommonStrings::getActionToggleIpcConnection } );
+	insertActionInfo(
+		Shortcuts::Action::BeatCounterBeatLengthIncrease,
+		Description::Stepped{ &CommonStrings::getActionBeatCounterNoteLength,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::BeatCounterBeatLengthDecrease,
+		Description::Stepped{ &CommonStrings::getActionBeatCounterNoteLength,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::BeatCounterTotalBeatsIncrease,
+		Description::Stepped{ &CommonStrings::getActionBeatCounterNumberOfTaps,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::BeatCounterTotalBeatsDecrease,
+		Description::Stepped{ &CommonStrings::getActionBeatCounterNumberOfTaps,
+							  Description::Direction::Decrease } );
 
 	// commands with 1 argument
 	insertActionInfo( Shortcuts::Action::BPM,

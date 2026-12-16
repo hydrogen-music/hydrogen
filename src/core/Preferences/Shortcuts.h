@@ -110,6 +110,17 @@ public:
 		CountInPauseToggle			=  37,
 		CountInStopToggle			=  38,
 
+		EditorInputModeSelect = 39,
+		EditorInputModeDraw = 40,
+		PatternMode = 41,
+		SongMode = 42,
+		RubberBandBatchModeToggle = 43,
+		IpcConnectionToggle = 44,
+		BeatCounterBeatLengthIncrease = 45,
+		BeatCounterBeatLengthDecrease = 46,
+		BeatCounterTotalBeatsIncrease = 47,
+		BeatCounterTotalBeatsDecrease = 48,
+
 		LastWith0Args			 	=  99,
 
 		// Command-based shortcuts with 1 arguments
@@ -578,7 +589,8 @@ inline bool Shortcuts::requiresDefaults() const {
 // The first and last action of each block must stay in it.
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Panic ) ==
 			   Shortcuts::Category::CommandNoArgs );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::CountInStopToggle ) ==
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::BeatCounterTotalBeatsDecrease ) ==
 			   Shortcuts::Category::CommandNoArgs );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::BPM ) ==
 			   Shortcuts::Category::Command1Args );

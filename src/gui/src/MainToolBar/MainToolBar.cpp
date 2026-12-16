@@ -137,12 +137,7 @@ MainToolBar::MainToolBar( QWidget* pParent )
 			createButton( tr( "Connection state to headless engine" ) );
 		m_pIpcConnectionButton->setObjectName( "IpcConnectionButton" );
 		connect( m_pIpcConnectionButton, &QToolButton::clicked, [&]() {
-			auto pApp = HydrogenApp::get_instance();
-			if ( HydrogenApp::isIpcConnected() ) {
-				pApp->disconnectFromIpcEngine();
-			} else {
-				pApp->connectToIpcEngine( pApp->getIpcEndpoint() );
-			}
+			toggleIpcConnection();
 		} );
 		addWidget( m_pIpcConnectionButton );
 
@@ -157,20 +152,14 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	m_pSelectAction = createAction( pCommonStrings->getSelectModeButton() );
 	m_pSelectAction->setObjectName( "PatternEditorSelectModeBtn" );
 	connect( m_pSelectAction, &QAction::triggered, [&]() {
-		if ( m_input != Editor::Input::Select ) {
-			m_input = Editor::Input::Select;
-			updateInput();
-		}
+		setInput( Editor::Input::Select );
 	} );
 	pInputModeGroup->addAction( m_pSelectAction );
 
 	m_pDrawAction = createAction( pCommonStrings->getDrawModeButton() );
 	m_pDrawAction->setObjectName( "PatternEditorDrawModeBtn" );
 	connect( m_pDrawAction, &QAction::triggered, [&]() {
-		if ( m_input != Editor::Input::Draw ) {
-			m_input = Editor::Input::Draw;
-			updateInput();
-		}
+		setInput( Editor::Input::Draw );
 	} );
 	pInputModeGroup->addAction( m_pDrawAction );
 
@@ -180,17 +169,17 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	auto pEditorGroup = new QActionGroup( this );
 	pEditorGroup->setExclusive( true );
 
-	m_pPatternModeAction = createAction( tr( "Pattern Mode" ) );
+	m_pPatternModeAction = createAction( pCommonStrings->getPatternMode() );
 	m_pPatternModeAction->setObjectName( "MainToolBarPatternModeButton" );
 	connect( m_pPatternModeAction, &QAction::triggered, [=]() {
-		activateSongMode( false );
+		setSongMode( Song::Mode::Pattern );
 	} );
 	pEditorGroup->addAction( m_pPatternModeAction );
 
-	m_pSongModeAction = createAction( tr( "Song Mode" ) );
+	m_pSongModeAction = createAction( pCommonStrings->getSongMode() );
 	m_pSongModeAction->setObjectName( "MainToolBarSongModeButton" );
 	connect( m_pSongModeAction, &QAction::triggered, [=]() {
-		activateSongMode( true );
+		setSongMode( Song::Mode::Song );
 	} );
 	pEditorGroup->addAction( m_pSongModeAction );
 
@@ -401,19 +390,17 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	m_pJackSeparator = addCustomSeparator();
 
 	////////////////////////////////////////////////////////////////////////////
-	m_pRubberBandAction = createAction(
-		tr( "Recalculate Rubberband modified samples if bpm will change" )
-	);
+	m_pRubberBandAction =
+		createAction( pCommonStrings->getRubberBandBatchMode() );
 	m_pRubberBandAction->setObjectName( "MainToolBarRubberbandButton" );
 	m_pRubberBandAction->setChecked( pPref->getRubberBandBatchMode() );
-	connect( m_pRubberBandAction, &QAction::triggered, [&]() {
-		rubberbandButtonToggle();
+	connect( m_pRubberBandAction, &QAction::triggered, [&]( bool bChecked ) {
+		setRubberBandBatchMode( bChecked );
 	} );
 
 	m_pRubberBandSeparator = addCustomSeparator();
 
-	// test the path. if test fails, no button
-	if ( QFile( pPref->m_sRubberBandCLIexecutable ).exists() == false ) {
+	if ( !isRubberBandAvailable() ) {
 		m_pRubberBandAction->setVisible( false );
 		m_pRubberBandSeparator->setVisible( false );
 	}
@@ -818,15 +805,26 @@ void MainToolBar::updateTime()
 	}
 }
 
-void MainToolBar::activateSongMode( bool bActivate )
+void MainToolBar::setSongMode( Song::Mode mode )
 {
+	if ( mode == Song::Mode::None ) {
+		ERRORLOG( "Invalid mode" );
+		return;
+	}
 	auto pHydrogenApp = HydrogenApp::get_instance();
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	if ( pHydrogen->getSong() == nullptr ) {
+		ERRORLOG( "no song set" );
+		return;
+	}
 
-	HydrogenApp::pEngine()->getCoreActionController()->activateSongMode( bActivate );
+	if ( pHydrogen->getMode() != mode ) {
+		pHydrogenApp->pushUndoCommand( new SE_setSongModeAction( mode ) );
+	}
 	// Immediate update and prevent buttons from being inchecked when clicked
 	// twice.
 	updateSongMode();
-	if ( bActivate ) {
+	if ( mode == Song::Mode::Song ) {
 		pHydrogenApp->showStatusBarMessage( tr( "Song mode selected." ) );
 	}
 	else {
@@ -853,32 +851,59 @@ void MainToolBar::bpmChanged( double fNewBpm )
 	}
 }
 
-void MainToolBar::rubberbandButtonToggle()
+bool MainToolBar::isRubberBandAvailable()
 {
-	if ( m_pRubberBandAction->isChecked() ) {
-		HydrogenApp::pEngine()->getCoreActionController()
-			->setRubberBandBatchMode( 1 );
+	return QFile( HydrogenApp::pPreferences()->m_sRubberBandCLIexecutable )
+		.exists();
+}
+
+void MainToolBar::toggleRubberBandBatchMode()
+{
+	if ( !isRubberBandAvailable() ) {
+		return;
+	}
+	setRubberBandBatchMode(
+		HydrogenApp::pPreferences()->getRubberBandBatchMode() == 0
+	);
+}
+
+void MainToolBar::setRubberBandBatchMode( bool bActivate )
+{
+	auto pController = HydrogenApp::pEngine()->getCoreActionController();
+	if ( bActivate ) {
+		pController->setRubberBandBatchMode( 1 );
 
 		// Recalculate all samples ones just to be safe since the
 		// recalculation is just triggered if there is a tempo change in
 		// the audio engine.
-		HydrogenApp::pEngine()->getCoreActionController()->recalculateRubberband();
+		pController->recalculateRubberband();
 
-		( HydrogenApp::get_instance() )
-			->showStatusBarMessage(
-				tr( "Recalculate all samples using Rubberband ON" )
-			);
+		HydrogenApp::get_instance()->showStatusBarMessage(
+			tr( "Recalculate all samples using Rubberband ON" )
+		);
 	}
 	else {
-		HydrogenApp::pEngine()->getCoreActionController()
-			->setRubberBandBatchMode( 0 );
-		( HydrogenApp::get_instance() )
-			->showStatusBarMessage(
-				tr( "Recalculate all samples using Rubberband OFF" )
-			);
+		pController->setRubberBandBatchMode( 0 );
+		HydrogenApp::get_instance()->showStatusBarMessage(
+			tr( "Recalculate all samples using Rubberband OFF" )
+		);
 	}
 
 	updateActions();
+}
+
+void MainToolBar::toggleIpcConnection()
+{
+	if ( !HydrogenApp::isConnectViaIpcMode() ) {
+		return;
+	}
+	auto pApp = HydrogenApp::get_instance();
+	if ( HydrogenApp::isIpcConnected() ) {
+		pApp->disconnectFromIpcEngine();
+	}
+	else {
+		pApp->connectToIpcEngine( pApp->getIpcEndpoint() );
+	}
 }
 
 void MainToolBar::beatCounterEvent()

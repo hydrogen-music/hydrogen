@@ -59,6 +59,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testSongEditorPatternListActions );
 	CPPUNIT_TEST( testComponentEditorActions );
 	CPPUNIT_TEST( testInstrumentEditorActions );
+	CPPUNIT_TEST( testMainToolBarActions );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -102,6 +103,8 @@ public:
 	void testSongEditorPatternListActions();
 	void testComponentEditorActions();
 	void testInstrumentEditorActions();
+	/** Buttons of the main toolbar and the BeatCounter. */
+	void testMainToolBarActions();
 };
 
 #endif
