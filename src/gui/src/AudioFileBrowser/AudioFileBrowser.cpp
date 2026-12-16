@@ -160,7 +160,9 @@ AudioFileBrowser::AudioFileBrowser(
 		//
 		// The 50 is a heuristic that worked on my machine. This might
 		// need a little more tweaking.
-		QTimer::singleShot( 50, [this] {
+		// With the dialog as context the timer is canceled if the dialog
+		// is closed and deleted earlier.
+		QTimer::singleShot( 50, this, [this] {
 			m_pTree->scrollTo(
 				m_pDirModel->index( m_sFileName ),
 				QAbstractItemView::PositionAtCenter

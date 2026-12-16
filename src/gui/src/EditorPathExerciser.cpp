@@ -93,6 +93,10 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::ImportDrumkit,
 		Shortcuts::Action::ImportOnlineDrumkit,
 		Shortcuts::Action::AddComponent,
+		// Component editor layer dialogs
+		Shortcuts::Action::AddLayer,
+		Shortcuts::Action::ReplaceLayer,
+		Shortcuts::Action::EditLayer,
 		// Playlist dialogs
 		Shortcuts::Action::NewPlaylist,
 		Shortcuts::Action::OpenPlaylist,

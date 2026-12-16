@@ -1172,6 +1172,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 						.arg( sName )
 				);
+				break;
 			case Type::ReplaceLayer:
 				setText(
 					QString( "%1 [%2]: [%3]" )
@@ -1180,6 +1181,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 						.arg( sName )
 				);
+				break;
 			case Type::DuplicateLayer:
 				setText(
 					QString( "%1 [%2]" )
@@ -1187,6 +1189,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						) )
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 				);
+				break;
 			case Type::DeleteLayer:
 				setText(
 					QString( "%1 [%2]: [%3]" )
@@ -1194,6 +1197,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 						.arg( sName )
 				);
+				break;
 			case Type::EditLayer:
 				setText(
 					QString( "%1 [%2]: [%3]" )

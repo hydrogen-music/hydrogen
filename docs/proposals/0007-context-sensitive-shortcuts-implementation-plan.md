@@ -505,6 +505,27 @@ New strings: none.
 - The existing `LayerGain` and `LayerPitch` actions (absolute values with
   explicit instrument/component/layer arguments) stay unchanged.
 
+Implemented on 2026-12-15:
+
+- IDs 913–925 in the `ComponentEditor` block. `Description::Stepped` got an
+  optional prefix for the pitch pairs: "Coarse: Set layer pitch (+)".
+- The duplicate lambda became `ComponentView::duplicateLayer()`;
+  `addNewLayer()` and `removeLayerButtonClicked()` are public now. Mute and
+  solo click their buttons, gain and pitch step their rotaries by the arrow
+  key step: a semitone for coarse, a cent for fine. The rotary ranges keep
+  the pitch within the offset limits.
+- The shortcut path checks `hasSelectedLayer()` first, so nothing is logged
+  as error for a component without layers.
+- Undo as revised for Phase 6: consecutive gain or pitch presses are a single
+  step, coarse and fine together. The other actions are one step each.
+- Adding, replacing and editing open modal dialogs and are skipped by the
+  `EditorPathExerciser`. The `AudioFileBrowser` calls in `ComponentView` now
+  use the `DialogProvider`, so tests can script them.
+- Fixes found on the way: the `AudioFileBrowser` timer scrolling to the
+  preset file now has the dialog as context. Before, it crashed if the
+  dialog was closed within 50 ms. The undo texts of adding, replacing,
+  duplicating and deleting a layer fell through to "Edit layer".
+
 ## Phase 8: `InstrumentEditor`
 
 New strings: none. Every widget already has a `CommonStrings` tooltip or undo

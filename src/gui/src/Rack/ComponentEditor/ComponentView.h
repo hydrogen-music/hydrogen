@@ -122,6 +122,25 @@ class ComponentView : public QWidget,
 		void cycleSampleSelection();
 		/** @} */
 
+		/** @name Layer toolbar
+		 * Also used by the shortcuts of the component editor. Except for
+		 * addNewLayer(), they act on the selected layer. @{ */
+		/** Whether there is a layer at the selected index. */
+		bool hasSelectedLayer() const;
+		/** Opens an #AudioFileBrowser to add layers. */
+		void addNewLayer();
+		/** Inserts a copy of the selected layer after it and selects it. */
+		void duplicateLayer();
+		void removeLayerButtonClicked();
+		void toggleLayerMute();
+		void toggleLayerSolo();
+		/** Change the layer properties by @a nSteps keyboard steps of their
+		 * rotaries. */
+		void stepLayerGain( int nSteps );
+		void stepLayerPitchCoarse( int nSteps );
+		void stepLayerPitchFine( int nSteps );
+		/** @} */
+
 		std::shared_ptr<H2Core::InstrumentComponent> getComponent() const;
 		LayerPreview* getLayerPreview() const;
 		int getSelectedLayer() const;
@@ -147,8 +166,6 @@ class ComponentView : public QWidget,
 		void pressed();
 
 	private slots:
-		void addNewLayer();
-		void removeLayerButtonClicked();
 		void sampleSelectionChanged( int );
 		void waveDisplayDoubleClicked( QWidget *pRef );
 

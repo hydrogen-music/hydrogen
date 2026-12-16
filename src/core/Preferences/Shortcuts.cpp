@@ -355,7 +355,15 @@ QString Shortcuts::Description::Stepped::resolve(
 	const QChar sign = direction == Direction::Increase
 						   ? QChar( '+' )
 						   : QChar( 0x2212 );	// minus sign
-	return QString( "%1 (%2)" ).arg( sText ).arg( sign );
+	const auto sStepped = QString( "%1 (%2)" ).arg( sText ).arg( sign );
+	if ( prefix == nullptr ) {
+		return sStepped;
+	}
+	const auto sPrefix = resolveGetter( commonStrings, prefix );
+	if ( sPrefix.isEmpty() ) {
+		return QString();
+	}
+	return QString( "%1: %2" ).arg( sPrefix ).arg( sStepped );
 }
 
 QString Shortcuts::Description::resolve(
@@ -943,6 +951,58 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo(
 		Shortcuts::Action::CycleSampleSelection,
 		Description::Common{ &CommonStrings::getActionSetSampleSelection } );
+	insertActionInfo(
+		Shortcuts::Action::AddLayer,
+		Description::Common{ &CommonStrings::getActionAddInstrumentLayer } );
+	insertActionInfo(
+		Shortcuts::Action::ReplaceLayer,
+		Description::Common{
+			&CommonStrings::getActionReplaceInstrumentLayer } );
+	insertActionInfo(
+		Shortcuts::Action::DuplicateLayer,
+		Description::Common{
+			&CommonStrings::getActionDuplicateInstrumentLayer } );
+	insertActionInfo(
+		Shortcuts::Action::DeleteLayer,
+		Description::Common{
+			&CommonStrings::getActionDeleteInstrumentLayer } );
+	insertActionInfo(
+		Shortcuts::Action::EditLayer,
+		Description::Common{ &CommonStrings::getActionEditInstrumentLayer } );
+	insertActionInfo(
+		Shortcuts::Action::LayerMuteToggle,
+		Description::Common{ &CommonStrings::getActionToggleLayerMute } );
+	insertActionInfo(
+		Shortcuts::Action::LayerSoloToggle,
+		Description::Common{ &CommonStrings::getActionToggleLayerSolo } );
+	insertActionInfo(
+		Shortcuts::Action::LayerGainIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetLayerGain,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::LayerGainDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetLayerGain,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::LayerPitchCoarseIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetLayerPitch,
+							  Description::Direction::Increase,
+							  &CommonStrings::getPitchCoarseLabel } );
+	insertActionInfo(
+		Shortcuts::Action::LayerPitchCoarseDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetLayerPitch,
+							  Description::Direction::Decrease,
+							  &CommonStrings::getPitchCoarseLabel } );
+	insertActionInfo(
+		Shortcuts::Action::LayerPitchFineIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetLayerPitch,
+							  Description::Direction::Increase,
+							  &CommonStrings::getPitchFineLabel } );
+	insertActionInfo(
+		Shortcuts::Action::LayerPitchFineDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetLayerPitch,
+							  Description::Direction::Decrease,
+							  &CommonStrings::getPitchFineLabel } );
 	insertActionInfo(
 		Shortcuts::Action::CutNotesInRowAllPatterns,
 		Description::Composed{ &CommonStrings::getActionEditAllPatterns,

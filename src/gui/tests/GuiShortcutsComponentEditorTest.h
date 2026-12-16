@@ -43,6 +43,13 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testMuteAndSolo );
 	CPPUNIT_TEST( testComponentGain );
 	CPPUNIT_TEST( testCycleSampleSelection );
+	CPPUNIT_TEST( testAddAndReplaceLayer );
+	CPPUNIT_TEST( testDuplicateAndDeleteLayer );
+	CPPUNIT_TEST( testEditLayer );
+	CPPUNIT_TEST( testLayerMuteAndSolo );
+	CPPUNIT_TEST( testLayerGain );
+	CPPUNIT_TEST( testLayerPitch );
+	CPPUNIT_TEST( testLayerActionsWithoutLayer );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -81,6 +88,20 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	void testComponentGain();
 	/** Consecutive presses are one undo step. */
 	void testCycleSampleSelection();
+	/** Both open the file browser. Canceling it changes nothing. */
+	void testAddAndReplaceLayer();
+	/** The copy is inserted after the selected layer and selected. */
+	void testDuplicateAndDeleteLayer();
+	void testEditLayer();
+	void testLayerMuteAndSolo();
+	/** Consecutive presses are one undo step. */
+	void testLayerGain();
+	/** Coarse steps by semitones, fine by cents, both clamped to the pitch
+	 * range. Consecutive presses are one undo step. */
+	void testLayerPitch();
+	/** Except for adding one, the layer actions do nothing in a component
+	 * without layers. */
+	void testLayerActionsWithoutLayer();
 
    private:
 	bool m_bRackWasVisible = false;

@@ -1482,6 +1482,27 @@ void ShortcutHandler::executeComponentView(
 	}
 
 	switch ( action ) {
+	case Shortcuts::Action::ReplaceLayer:
+	case Shortcuts::Action::DuplicateLayer:
+	case Shortcuts::Action::DeleteLayer:
+	case Shortcuts::Action::EditLayer:
+	case Shortcuts::Action::LayerMuteToggle:
+	case Shortcuts::Action::LayerSoloToggle:
+	case Shortcuts::Action::LayerGainIncrease:
+	case Shortcuts::Action::LayerGainDecrease:
+	case Shortcuts::Action::LayerPitchCoarseIncrease:
+	case Shortcuts::Action::LayerPitchCoarseDecrease:
+	case Shortcuts::Action::LayerPitchFineIncrease:
+	case Shortcuts::Action::LayerPitchFineDecrease:
+		if ( !pView->hasSelectedLayer() ) {
+			return;
+		}
+		break;
+	default:
+		break;
+	}
+
+	switch ( action ) {
 	case Shortcuts::Action::ToggleComponentLayers:
 		pView->toggleExpanded();
 		break;
@@ -1500,6 +1521,27 @@ void ShortcutHandler::executeComponentView(
 	case Shortcuts::Action::ComponentSoloToggle:
 		pView->toggleSolo();
 		break;
+	case Shortcuts::Action::AddLayer:
+		pView->addNewLayer();
+		break;
+	case Shortcuts::Action::ReplaceLayer:
+		pView->replaceLayer( pView->getSelectedLayer(), "" );
+		break;
+	case Shortcuts::Action::DuplicateLayer:
+		pView->duplicateLayer();
+		break;
+	case Shortcuts::Action::DeleteLayer:
+		pView->removeLayerButtonClicked();
+		break;
+	case Shortcuts::Action::EditLayer:
+		pView->showSampleEditor();
+		break;
+	case Shortcuts::Action::LayerMuteToggle:
+		pView->toggleLayerMute();
+		break;
+	case Shortcuts::Action::LayerSoloToggle:
+		pView->toggleLayerSolo();
+		break;
 	// Consecutive presses changing gain or sample selection are merged into
 	// a single undo step, like turning the rotary. The step ends with the
 	// next edit of another property, undo, redo or the mouse leaving the
@@ -1512,6 +1554,25 @@ void ShortcutHandler::executeComponentView(
 		return;
 	case Shortcuts::Action::CycleSampleSelection:
 		pView->cycleSampleSelection();
+		return;
+	case Shortcuts::Action::LayerGainIncrease:
+		pView->stepLayerGain( 1 );
+		return;
+	case Shortcuts::Action::LayerGainDecrease:
+		pView->stepLayerGain( -1 );
+		return;
+	// Coarse and fine change the same pitch and are merged as well.
+	case Shortcuts::Action::LayerPitchCoarseIncrease:
+		pView->stepLayerPitchCoarse( 1 );
+		return;
+	case Shortcuts::Action::LayerPitchCoarseDecrease:
+		pView->stepLayerPitchCoarse( -1 );
+		return;
+	case Shortcuts::Action::LayerPitchFineIncrease:
+		pView->stepLayerPitchFine( 1 );
+		return;
+	case Shortcuts::Action::LayerPitchFineDecrease:
+		pView->stepLayerPitchFine( -1 );
 		return;
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )

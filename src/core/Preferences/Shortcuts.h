@@ -309,6 +309,19 @@ public:
 		ComponentGainIncrease	 	= 910,
 		ComponentGainDecrease	 	= 911,
 		CycleSampleSelection	 	= 912,
+		AddLayer				 	= 913,
+		ReplaceLayer			 	= 914,
+		DuplicateLayer			 	= 915,
+		DeleteLayer				 	= 916,
+		EditLayer				 	= 917,
+		LayerMuteToggle			 	= 918,
+		LayerSoloToggle			 	= 919,
+		LayerGainIncrease		 	= 920,
+		LayerGainDecrease		 	= 921,
+		LayerPitchCoarseIncrease 	= 922,
+		LayerPitchCoarseDecrease 	= 923,
+		LayerPitchFineIncrease	 	= 924,
+		LayerPitchFineDecrease	 	= 925,
 
 		/** null element indicating that no action was set*/
 		Null					 	= -1
@@ -406,10 +419,13 @@ public:
 			QString resolve( const CommonStrings& commonStrings ) const;
 		};
 		/** "<text> (+)" or "<text> (−)", for increase/decrease pairs
-		 * reusing an existing "Set …" string. */
+		 * reusing an existing "Set …" string. With a @a prefix
+		 * "<prefix>: <text> (+)", for pairs of the same property differing
+		 * in step size, e.g. "Coarse: Set layer pitch (+)". */
 		struct Stepped {
 			Getter getter;
 			Direction direction;
+			Getter prefix = nullptr;
 			QString resolve( const CommonStrings& commonStrings ) const;
 		};
 
@@ -581,6 +597,9 @@ static_assert( Shortcuts::categoryOf(
 			   Shortcuts::Category::ComponentEditor );
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::CycleSampleSelection ) ==
+			   Shortcuts::Category::ComponentEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::LayerPitchFineDecrease ) ==
 			   Shortcuts::Category::ComponentEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );

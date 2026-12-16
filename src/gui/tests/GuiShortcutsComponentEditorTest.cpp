@@ -25,7 +25,9 @@
 #include <core/Basics/Drumkit.h>
 #include <core/Basics/Instrument.h>
 #include <core/Basics/InstrumentComponent.h>
+#include <core/Basics/InstrumentLayer.h>
 #include <core/Basics/InstrumentList.h>
+#include <core/Basics/Sample.h>
 #include <core/Basics/Song.h>
 #include <core/CommonStrings.h>
 #include <core/CoreActionController.h>
@@ -36,10 +38,12 @@
 #include <core/Preferences/Shortcuts.h>
 #include <core/Preferences/Theme.h>
 
+#include "AudioFileBrowser/AudioFileBrowser.h"
 #include "HydrogenApp.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
 #include "Rack/ComponentEditor/ComponentView.h"
 #include "Rack/Rack.h"
+#include "SampleEditor/SampleEditor.h"
 #include "Skin.h"
 #include "Widgets/InlineEdit.h"
 #include "Widgets/Rotary.h"
@@ -172,6 +176,37 @@ void endUndoContext()
 {
 	helper()->getHydrogenApp()->endUndoContext();
 	helper()->waitForEvents();
+}
+
+std::shared_ptr<InstrumentLayer> layer( int nComponent, int nLayer )
+{
+	auto pLayer = component( nComponent )->getLayer( nLayer );
+	CPPUNIT_ASSERT( pLayer != nullptr );
+	return pLayer;
+}
+
+int layerCount( int nComponent )
+{
+	return static_cast<int>( component( nComponent )->getLayers().size() );
+}
+
+Rotary* rotary( int nComponent, const QString& sName )
+{
+	// Rotary lacks Q_OBJECT, which findChild<Rotary*> requires.
+	auto pRotary = dynamic_cast<Rotary*>(
+		view( nComponent )->findChild<QWidget*>( sName ) );
+	CPPUNIT_ASSERT_MESSAGE( sName.toStdString(), pRotary != nullptr );
+	return pRotary;
+}
+
+/** Instrument 0 with two components, the second one being current with its
+ * layer @a nLayer selected. */
+void selectLayer( int nLayer )
+{
+	selectInstrumentWithComponents( 2 );
+	editor()->setCurrentComponent( 1 );
+	view( 1 )->setSelectedLayer( nLayer );
+	CPPUNIT_ASSERT_EQUAL( nLayer, view( 1 )->getSelectedLayer() );
 }
 
 void collapseAll()
@@ -591,5 +626,225 @@ void GuiShortcutsComponentEditorTest::testCycleSampleSelection()
 
 	helper()->trigger( Action::CycleSampleSelection );
 	CPPUNIT_ASSERT( component( 1 )->getSelection() == Selection::Velocity );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testAddAndReplaceLayer()
+{
+	___INFOLOG( "" );
+	selectLayer( 1 );
+	const auto pBefore = helper()->snapshotSong();
+
+	for ( const auto action : { Action::AddLayer, Action::ReplaceLayer } ) {
+		helper()->expectCanceled<AudioFileBrowser>();
+		helper()->trigger( action );
+		helper()->checkDialogs( true );
+	}
+
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBefore, "after canceling"
+	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testDuplicateAndDeleteLayer()
+{
+	___INFOLOG( "" );
+	selectLayer( 1 );
+	const int nLayers = layerCount( 1 );
+	const auto sSample = layer( 1, 1 )->getSample()->getFilePath();
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::DuplicateLayer );
+	CPPUNIT_ASSERT_EQUAL( nLayers + 1, layerCount( 1 ) );
+	CPPUNIT_ASSERT_EQUAL( nLayers, layerCount( 0 ) );
+	CPPUNIT_ASSERT_EQUAL( 2, view( 1 )->getSelectedLayer() );
+	CPPUNIT_ASSERT_EQUAL(
+		sSample.toStdString(),
+		layer( 1, 2 )->getSample()->getFilePath().toStdString()
+	);
+	checkUndoStep( 1, commonStrings().getActionDuplicateInstrumentLayer() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	const auto pBeforeDelete = helper()->snapshotSong();
+	view( 1 )->setSelectedLayer( 0 );
+	const auto sSecond = layer( 1, 1 )->getSample()->getFilePath();
+	helper()->trigger( Action::DeleteLayer );
+	CPPUNIT_ASSERT_EQUAL( nLayers, layerCount( 1 ) );
+	CPPUNIT_ASSERT_EQUAL(
+		sSecond.toStdString(),
+		layer( 1, 0 )->getSample()->getFilePath().toStdString()
+	);
+	checkUndoStep( 2, commonStrings().getActionDeleteInstrumentLayer() );
+	helper()->getUndoStack()->undo();
+	helper()->waitForEvents();
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBeforeDelete, "after undoing delete"
+	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testEditLayer()
+{
+	___INFOLOG( "" );
+	selectLayer( 1 );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->expectCanceled<SampleEditor>();
+	helper()->trigger( Action::EditLayer );
+	helper()->checkDialogs( true );
+
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBefore, "after canceling"
+	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testLayerMuteAndSolo()
+{
+	___INFOLOG( "" );
+	selectLayer( 1 );
+	CPPUNIT_ASSERT( !layer( 1, 1 )->getIsMuted() );
+	CPPUNIT_ASSERT( !layer( 1, 1 )->getIsSoloed() );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::LayerMuteToggle );
+	CPPUNIT_ASSERT( layer( 1, 1 )->getIsMuted() );
+	CPPUNIT_ASSERT( !layer( 1, 0 )->getIsMuted() );
+	CPPUNIT_ASSERT( !layer( 0, 1 )->getIsMuted() );
+	checkUndoStep( 1, commonStrings().getActionToggleLayerMute() );
+
+	helper()->trigger( Action::LayerSoloToggle );
+	CPPUNIT_ASSERT( layer( 1, 1 )->getIsSoloed() );
+	CPPUNIT_ASSERT( !layer( 1, 0 )->getIsSoloed() );
+	CPPUNIT_ASSERT( !layer( 0, 1 )->getIsSoloed() );
+	checkUndoStep( 2, commonStrings().getActionToggleLayerSolo() );
+
+	// Again on the same property is another step.
+	helper()->trigger( Action::LayerMuteToggle );
+	CPPUNIT_ASSERT( !layer( 1, 1 )->getIsMuted() );
+	CPPUNIT_ASSERT_EQUAL( 3, helper()->getUndoStack()->index() );
+
+	helper()->checkUndoRedo( 3, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testLayerGain()
+{
+	___INFOLOG( "" );
+	selectLayer( 1 );
+	auto pRotary = rotary( 1, "LayerGainRotary" );
+	const float fStep = pRotary->getKeyboardStep();
+	CPPUNIT_ASSERT( fStep > 0 );
+	const float fGain = layer( 1, 1 )->getGain();
+	const float fOtherGain = layer( 1, 0 )->getGain();
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::LayerGainIncrease );
+	helper()->trigger( Action::LayerGainIncrease );
+	helper()->trigger( Action::LayerGainDecrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fGain + fStep, layer( 1, 1 )->getGain(), 1e-4 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( fOtherGain, layer( 1, 0 )->getGain(), 1e-6 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( fGain, layer( 0, 1 )->getGain(), 1e-6 );
+	endUndoContext();
+	checkUndoStep( 1, commonStrings().getActionSetLayerGain() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	// Another layer starts a new step.
+	helper()->trigger( Action::LayerGainIncrease );
+	view( 1 )->setSelectedLayer( 0 );
+	helper()->trigger( Action::LayerGainIncrease );
+	endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 3, helper()->getUndoStack()->index() );
+
+	// Clamped to the range of the rotary.
+	for ( int ii = 0; ii < 200; ++ii ) {
+		helper()->trigger( Action::LayerGainDecrease );
+	}
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		pRotary->getMin(), layer( 1, 0 )->getGain(), 1e-4 );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testLayerPitch()
+{
+	___INFOLOG( "" );
+	selectLayer( 1 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, layer( 1, 1 )->getPitchOffset(), 1e-6 );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::LayerPitchCoarseIncrease );
+	helper()->trigger( Action::LayerPitchCoarseIncrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 2.0, layer( 1, 1 )->getPitchOffset(), 1e-4 );
+	helper()->trigger( Action::LayerPitchFineDecrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		1.99, layer( 1, 1 )->getPitchOffset(), 1e-4 );
+	helper()->trigger( Action::LayerPitchCoarseDecrease );
+	helper()->trigger( Action::LayerPitchFineIncrease );
+	helper()->trigger( Action::LayerPitchFineIncrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		1.01, layer( 1, 1 )->getPitchOffset(), 1e-4 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, layer( 1, 0 )->getPitchOffset(), 1e-6 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, layer( 0, 1 )->getPitchOffset(), 1e-6 );
+
+	// Coarse and fine both change the pitch: a single step.
+	endUndoContext();
+	checkUndoStep( 1, commonStrings().getActionSetLayerPitch() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	// Clamped to the pitch range.
+	for ( int ii = 0; ii < 100; ++ii ) {
+		helper()->trigger( Action::LayerPitchCoarseIncrease );
+		helper()->trigger( Action::LayerPitchFineIncrease );
+	}
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( Instrument::fPitchOffsetMaximum,
+								  layer( 1, 1 )->getPitchOffset(), 1e-4 );
+	for ( int ii = 0; ii < 100; ++ii ) {
+		helper()->trigger( Action::LayerPitchCoarseDecrease );
+		helper()->trigger( Action::LayerPitchFineDecrease );
+	}
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( Instrument::fPitchOffsetMinimum,
+								  layer( 1, 1 )->getPitchOffset(), 1e-4 );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsComponentEditorTest::testLayerActionsWithoutLayer()
+{
+	___INFOLOG( "" );
+	replaceInstrument( 0, []( std::shared_ptr<Instrument> pInstrument ) {
+		pInstrument->addComponent(
+			std::make_shared<InstrumentComponent>( "Empty" ) );
+	} );
+	selectInstrument( 0 );
+	CPPUNIT_ASSERT_EQUAL( 2, viewCount() );
+	editor()->setCurrentComponent( 1 );
+	CPPUNIT_ASSERT_EQUAL( 0, layerCount( 1 ) );
+	const auto pBefore = helper()->snapshotSong();
+
+	for ( const auto action :
+		  { Action::ReplaceLayer, Action::DuplicateLayer, Action::DeleteLayer,
+			Action::EditLayer, Action::LayerMuteToggle,
+			Action::LayerSoloToggle, Action::LayerGainIncrease,
+			Action::LayerGainDecrease, Action::LayerPitchCoarseIncrease,
+			Action::LayerPitchCoarseDecrease, Action::LayerPitchFineIncrease,
+			Action::LayerPitchFineDecrease } ) {
+		helper()->trigger( action );
+		// No dialog is expected.
+		helper()->checkDialogs( true );
+	}
+
+	endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBefore, "after triggering"
+	);
+
+	// Adding a layer still opens the file browser.
+	helper()->expectCanceled<AudioFileBrowser>();
+	helper()->trigger( Action::AddLayer );
+	helper()->checkDialogs( true );
 	___INFOLOG( "passed" );
 }

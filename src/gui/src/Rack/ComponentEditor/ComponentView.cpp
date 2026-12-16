@@ -40,6 +40,7 @@
 #include "../../AudioFileBrowser/AudioFileBrowser.h"
 #include <core/CommonStrings.h>
 #include "../../Compatibility/MouseEvent.h"
+#include "../../DialogProvider.h"
 #include "../../HydrogenApp.h"
 #include "../../Skin.h"
 #include "../../UndoActions.h"
@@ -369,36 +370,7 @@ ComponentView::ComponentView( QWidget* pParent,
 		pCommonStrings->getActionDuplicateInstrumentLayer(), false
 	);
 	connect( m_pDuplicateLayerButton, &QToolButton::clicked, [=]() {
-		auto pHydrogenApp = HydrogenApp::get_instance();
-		auto pHydrogen = HydrogenApp::pHydrogen();
-		const auto pInstrument = pHydrogen->getSelectedInstrument();
-		if ( m_pComponent == nullptr || pInstrument == nullptr ) {
-			return;
-		}
-		auto pLayer = m_pComponent->getLayer( m_nSelectedLayer );
-		if ( pLayer == nullptr ) {
-			ERRORLOG( QString( "Unable to obtain selected layer [%1]" )
-						  .arg( m_nSelectedLayer ) );
-			return;
-		}
-		auto pNewInstrument = std::make_shared<Instrument>( pInstrument );
-		auto pNewComponent =
-			pNewInstrument->getComponent( pInstrument->index( m_pComponent ) );
-		if ( pNewComponent == nullptr ) {
-			ERRORLOG( "Hiccup while looking up component" );
-			return;
-		}
-
-		++m_nSelectedLayer;
-
-		auto pNewLayer = std::make_shared<InstrumentLayer>( pLayer );
-		pNewInstrument->addLayer(
-			pNewComponent, pNewLayer, m_nSelectedLayer, Event::Trigger::Suppress, HydrogenApp::pHydrogen() );
-
-		pHydrogenApp->pushUndoCommand( new SE_replaceInstrumentAction(
-			pNewInstrument, pInstrument,
-			SE_replaceInstrumentAction::Type::DuplicateLayer, ""
-		) );
+		duplicateLayer();
 	} );
 	m_pToolBarLayer->addWidget( m_pDuplicateLayerButton );
 
@@ -494,6 +466,7 @@ ComponentView::ComponentView( QWidget* pParent,
 		0.0, 5.0 );
 	m_pLayerGainRotary->setModifierTarget( Modifier::Drumkit );
 	m_pLayerGainRotary->setDefaultValue( 1.0 );
+	m_pLayerGainRotary->setObjectName( "LayerGainRotary" );
 	connect( m_pLayerGainRotary, &Rotary::valueChanged, [&]() {
 		int nInstrument, nComponent;
 		if ( ! resolveIndices( nInstrument, nComponent ) ) {
@@ -611,6 +584,7 @@ ComponentView::ComponentView( QWidget* pParent,
 		Instrument::fPitchOffsetMaximum - InstrumentEditor::nPitchFineControl
 	);
 	m_pLayerPitchCoarseRotary->setModifierTarget( Modifier::Drumkit );
+	m_pLayerPitchCoarseRotary->setObjectName( "LayerPitchCoarseRotary" );
 	connect( m_pLayerPitchCoarseRotary, &Rotary::valueChanged, [&]() {
 		const float fNewPitch = round( m_pLayerPitchCoarseRotary->getValue() ) +
 								m_pLayerPitchFineRotary->getValue() / 100.0;
@@ -648,6 +622,7 @@ ComponentView::ComponentView( QWidget* pParent,
 		true, -50.0, 50.0
 	);
 	m_pLayerPitchFineRotary->setModifierTarget( Modifier::Drumkit );
+	m_pLayerPitchFineRotary->setObjectName( "LayerPitchFineRotary" );
 	connect( m_pLayerPitchFineRotary, &Rotary::valueChanged, [&]() {
 		const float fNewPitch = round( m_pLayerPitchCoarseRotary->getValue() ) +
 								m_pLayerPitchFineRotary->getValue() / 100.0;
@@ -783,6 +758,81 @@ void ComponentView::cycleSampleSelection()
 	// Changing the index programmatically does not emit activated().
 	m_pSampleSelectionCombo->setCurrentIndex( nNext );
 	sampleSelectionChanged( nNext );
+}
+
+bool ComponentView::hasSelectedLayer() const
+{
+	return m_pComponent != nullptr && m_nSelectedLayer >= 0 &&
+		   m_pComponent->getLayer( m_nSelectedLayer ) != nullptr;
+}
+
+void ComponentView::duplicateLayer()
+{
+	auto pHydrogenApp = HydrogenApp::get_instance();
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	const auto pInstrument = pHydrogen->getSelectedInstrument();
+	if ( m_pComponent == nullptr || pInstrument == nullptr ) {
+		return;
+	}
+	auto pLayer = m_pComponent->getLayer( m_nSelectedLayer );
+	if ( pLayer == nullptr ) {
+		ERRORLOG( QString( "Unable to obtain selected layer [%1]" )
+					  .arg( m_nSelectedLayer ) );
+		return;
+	}
+	auto pNewInstrument = std::make_shared<Instrument>( pInstrument );
+	auto pNewComponent =
+		pNewInstrument->getComponent( pInstrument->index( m_pComponent ) );
+	if ( pNewComponent == nullptr ) {
+		ERRORLOG( "Hiccup while looking up component" );
+		return;
+	}
+
+	++m_nSelectedLayer;
+
+	auto pNewLayer = std::make_shared<InstrumentLayer>( pLayer );
+	pNewInstrument->addLayer(
+		pNewComponent, pNewLayer, m_nSelectedLayer, Event::Trigger::Suppress,
+		HydrogenApp::pHydrogen()
+	);
+
+	pHydrogenApp->pushUndoCommand( new SE_replaceInstrumentAction(
+		pNewInstrument, pInstrument,
+		SE_replaceInstrumentAction::Type::DuplicateLayer, ""
+	) );
+}
+
+void ComponentView::toggleLayerMute()
+{
+	// Without a layer the button is inactive but would still toggle.
+	if ( !hasSelectedLayer() ) {
+		return;
+	}
+	// The button pushes the undo command and repaints the wave display.
+	m_pLayerMuteBtn->click();
+}
+
+void ComponentView::toggleLayerSolo()
+{
+	if ( !hasSelectedLayer() ) {
+		return;
+	}
+	m_pLayerSoloBtn->click();
+}
+
+void ComponentView::stepLayerGain( int nSteps )
+{
+	m_pLayerGainRotary->stepValue( nSteps );
+}
+
+void ComponentView::stepLayerPitchCoarse( int nSteps )
+{
+	m_pLayerPitchCoarseRotary->stepValue( nSteps );
+}
+
+void ComponentView::stepLayerPitchFine( int nSteps )
+{
+	m_pLayerPitchFineRotary->stepValue( nSteps );
 }
 
 void ComponentView::setIsCurrent( bool bIsCurrent )
@@ -1262,7 +1312,7 @@ void ComponentView::replaceLayer( int nLayer, const QString& sInputSamplePath )
 		// has checked the additional options.
 		QStringList selectedFiles;
 
-		if ( pFileBrowser->exec() == QDialog::Accepted ) {
+		if ( DialogProvider::exec( pFileBrowser ) == QDialog::Accepted ) {
 			selectedFiles = pFileBrowser->getSelectedFiles();
 
 			if ( sDir != pFileBrowser->getSelectedDirectory() ) {
@@ -1638,7 +1688,7 @@ void ComponentView::addNewLayer()
 	// checked the additional options.
 	QStringList selectedFiles;
 
-	if ( pFileBrowser->exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( pFileBrowser ) == QDialog::Accepted ) {
 		selectedFiles = pFileBrowser->getSelectedFiles();
 
 		if ( sPath != pFileBrowser->getSelectedDirectory() ) {

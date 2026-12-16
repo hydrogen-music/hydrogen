@@ -821,6 +821,8 @@ void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "" );
 
 	const CommonStrings s;
+	const QString sPlus( " (+)" );
+	const QString sMinus = QString( " (" ) + QChar( 0x2212 ) + QString( ")" );
 	const std::vector<std::pair<Action, QString>> expected{
 		{ Action::SelectNextComponent, s.getActionSelectNextComponent() },
 		{ Action::SelectPreviousComponent,
@@ -839,6 +841,26 @@ void ShortcutsTest::testComponentEditorActions() {
 		  s.getActionSetComponentGain() + QString( " (" ) + QChar( 0x2212 ) +
 			  QString( ")" ) },
 		{ Action::CycleSampleSelection, s.getActionSetSampleSelection() },
+		{ Action::AddLayer, s.getActionAddInstrumentLayer() },
+		{ Action::ReplaceLayer, s.getActionReplaceInstrumentLayer() },
+		{ Action::DuplicateLayer, s.getActionDuplicateInstrumentLayer() },
+		{ Action::DeleteLayer, s.getActionDeleteInstrumentLayer() },
+		{ Action::EditLayer, s.getActionEditInstrumentLayer() },
+		{ Action::LayerMuteToggle, s.getActionToggleLayerMute() },
+		{ Action::LayerSoloToggle, s.getActionToggleLayerSolo() },
+		{ Action::LayerGainIncrease, s.getActionSetLayerGain() + sPlus },
+		{ Action::LayerGainDecrease, s.getActionSetLayerGain() + sMinus },
+		{ Action::LayerPitchCoarseIncrease,
+		  s.getPitchCoarseLabel() + ": " + s.getActionSetLayerPitch() +
+			  sPlus },
+		{ Action::LayerPitchCoarseDecrease,
+		  s.getPitchCoarseLabel() + ": " + s.getActionSetLayerPitch() +
+			  sMinus },
+		{ Action::LayerPitchFineIncrease,
+		  s.getPitchFineLabel() + ": " + s.getActionSetLayerPitch() + sPlus },
+		{ Action::LayerPitchFineDecrease,
+		  s.getPitchFineLabel() + ": " + s.getActionSetLayerPitch() +
+			  sMinus },
 	};
 
 	const auto pDefaults = createDefaults();
