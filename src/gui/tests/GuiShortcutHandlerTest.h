@@ -37,6 +37,7 @@ class GuiShortcutHandlerTest : public GuiTestFixture {
 	CPPUNIT_TEST( testMainMenuFollowsShortcutChanges );
 	CPPUNIT_TEST( testPlaylistMenuFollowsShortcutChanges );
 	CPPUNIT_TEST( testExecuteShortcutWithArgs );
+	CPPUNIT_TEST( testExecuteShortcutWithMissingArgs );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -47,6 +48,7 @@ class GuiShortcutHandlerTest : public GuiTestFixture {
 	void testMainMenuFollowsShortcutChanges();
 	void testPlaylistMenuFollowsShortcutChanges();
 	void testExecuteShortcutWithArgs();
+	void testExecuteShortcutWithMissingArgs();
 };
 
 #endif	// H2C_GUI_SHORTCUT_HANDLER_TEST_H

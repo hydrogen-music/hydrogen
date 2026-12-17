@@ -33,6 +33,9 @@
 #include <QPointer>
 #include <QString>
 
+#include <initializer_list>
+#include <map>
+#include <utility>
 #include <vector>
 
 class ComponentView;
@@ -42,16 +45,40 @@ class QAction;
 class QKeyEvent;
 QT_END_NAMESPACE
 
-/** Pre-supplied arguments for a shortcut action (ADR 0033).
+/** Pre-supplied arguments for a shortcut action (ADR 0033), one value per
+ * entry of #H2Core::Shortcuts::ActionInfo::arguments.
  *
- * Empty strings for 0-arg actions. The production path fills these from
- * InputCaptureDialog; the test path (EditorPathExerciser) fills them from
- * predefined safe values. */
-struct ShortcutArgs {
-	QString sArg1;
-	QString sArg2;
-	QString sArg3;
-	QString sArg4;
+ * The production path fills these from InputCaptureDialog; the test path
+ * (EditorPathExerciser) fills them from predefined safe values. */
+class ShortcutArgs {
+   public:
+	using Argument = H2Core::Shortcuts::Argument;
+
+	ShortcutArgs() = default;
+	ShortcutArgs(
+		std::initializer_list<std::pair<const Argument, QString>> values
+	)
+		: m_values( values )
+	{
+	}
+
+	void set( Argument argument, const QString& sValue )
+	{
+		m_values[ argument ] = sValue;
+	}
+	bool contains( Argument argument ) const
+	{
+		return m_values.find( argument ) != m_values.end();
+	}
+	/** Empty if @a argument was not given. */
+	QString get( Argument argument ) const
+	{
+		const auto it = m_values.find( argument );
+		return it != m_values.end() ? it->second : QString();
+	}
+
+   private:
+	std::map<Argument, QString> m_values;
 };
 
 /** Maps key presses to #H2Core::Shortcuts::Action and executes them
@@ -150,7 +177,8 @@ class ShortcutHandler : public QObject,
 	/** Drops bindings of deleted actions. */
 	void pruneBindings();
 
-	/** Asks the user for the arguments of @a action.
+	/** Asks the user for the arguments of @a action, see
+	 * #H2Core::Shortcuts::ActionInfo::arguments, one dialog each.
 	 *
 	 * @return `false` in case the user canceled or the arguments do not
 	 *   address an existing element. */
@@ -162,32 +190,35 @@ class ShortcutHandler : public QObject,
 
 	/** Transport, tempo and the toolbar buttons, as well as transport
 	 * actions without a widget of their own. */
-	void executeMainToolBar( H2Core::Shortcuts::Action action );
-	void executeMixer( H2Core::Shortcuts::Action action );
+	void executeMainToolBar( H2Core::Shortcuts::Action action,
+							 const ShortcutArgs& args );
+	void executeMixer( H2Core::Shortcuts::Action action,
+					   const ShortcutArgs& args );
 	void executeSoundLibrary( H2Core::Shortcuts::Action action );
 	/** Settings of the BeatCounter in the main toolbar. */
 	void stepBeatCounter( H2Core::Shortcuts::Action action );
-	void executeCommand1Args( H2Core::Shortcuts::Action action,
-							  const ShortcutArgs& args );
-	void executeCommand2Args( H2Core::Shortcuts::Action action,
-							  const ShortcutArgs& args );
-	void executeCommandManyArgs( H2Core::Shortcuts::Action action,
-								 const ShortcutArgs& args );
 	void executeVirtualKeyboard( H2Core::Shortcuts::Action action );
 	void executeMainMenu( H2Core::Shortcuts::Action action );
-	void executePlaylistEditor( H2Core::Shortcuts::Action action );
+	void executePlaylistEditor( H2Core::Shortcuts::Action action,
+								const ShortcutArgs& args );
 	/** Acts on the selection of the visible editor or, if there is none,
 	 * on the note at its keyboard cursor. */
-	void executePatternEditor( H2Core::Shortcuts::Action action );
+	void executePatternEditor( H2Core::Shortcuts::Action action,
+							   const ShortcutArgs& args );
 	/** The pattern list actions act on the selected pattern, as the popup
 	 * of the pattern list does on the pattern it was opened on.
 	 * @a pQObject received the key event. */
 	void executeSongEditor( H2Core::Shortcuts::Action action,
-							QObject* pQObject );
+							const ShortcutArgs& args, QObject* pQObject );
 	/** Acts on the current component of the component editor. */
-	void executeComponentEditor( H2Core::Shortcuts::Action action );
+	void executeComponentEditor( H2Core::Shortcuts::Action action,
+								 const ShortcutArgs& args );
 	/** Properties of the selected instrument. */
-	void executeInstrumentEditor( H2Core::Shortcuts::Action action );
+	void executeInstrumentEditor( H2Core::Shortcuts::Action action,
+								  const ShortcutArgs& args );
+	/** Sets pitch or gain of the layer addressed by @a args. */
+	void executeLayerValue( H2Core::Shortcuts::Action action,
+							const ShortcutArgs& args );
 	/** Toolbar actions of the view of the current component. */
 	void executeComponentView( H2Core::Shortcuts::Action action,
 							   ComponentView* pView );

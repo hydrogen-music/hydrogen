@@ -1097,7 +1097,7 @@ void GuiShortcutsCommandsTest::testStripVolumePanAndFilterCutoff()
 	___INFOLOG( "" );
 	auto pInstrument = instrument( 4 );
 
-	helper()->expectInputs( { "100", "4" } );
+	helper()->expectInputs( { "4", "100" } );
 	helper()->trigger( Action::StripVolume );
 	helper()->waitUntil(
 		[=]() {
@@ -1107,7 +1107,7 @@ void GuiShortcutsCommandsTest::testStripVolumePanAndFilterCutoff()
 		"strip volume was not set"
 	);
 
-	helper()->expectInputs( { "0", "4" } );
+	helper()->expectInputs( { "4", "0" } );
 	helper()->trigger( Action::StripPan );
 	helper()->waitUntil(
 		[=]() {
@@ -1116,7 +1116,7 @@ void GuiShortcutsCommandsTest::testStripVolumePanAndFilterCutoff()
 		"strip pan was not set"
 	);
 
-	helper()->expectInputs( { "64", "4" } );
+	helper()->expectInputs( { "4", "64" } );
 	helper()->trigger( Action::StripFilterCutoff );
 	helper()->waitUntil(
 		[=]() {
@@ -1191,7 +1191,7 @@ void GuiShortcutsCommandsTest::testLayerPitchAndGain()
 	CPPUNIT_ASSERT( pLayer != nullptr );
 	const float fMidiMax = static_cast<float>( Midi::ParameterMaximum );
 
-	helper()->expectInputs( { "127", "0", "0", "0" } );
+	helper()->expectInputs( { "0", "0", "0", "127" } );
 	helper()->trigger( Action::LayerPitch );
 	helper()->waitUntil(
 		[=]() {
@@ -1203,7 +1203,7 @@ void GuiShortcutsCommandsTest::testLayerPitchAndGain()
 		"layer pitch was not set"
 	);
 
-	helper()->expectInputs( { "64", "0", "0", "0" } );
+	helper()->expectInputs( { "0", "0", "0", "64" } );
 	helper()->trigger( Action::LayerGain );
 	helper()->waitUntil(
 		[=]() {
@@ -1243,32 +1243,34 @@ void GuiShortcutsCommandsTest::testArgumentsOutOfRangeAreIgnored()
 		{ Action::SelectInstrument, QString::number( nInstruments ) },
 		{ Action::StripVolumeIncrease, QString::number( nInstruments ) },
 		{ Action::StripMuteToggle, QString::number( nInstruments ) },
-		{ Action::StripVolume, "128" },
+		{ Action::StripVolume, QString::number( nInstruments ) },
 		{ Action::StripPan, "-1" },
 		{ Action::TimelineAddMarker, "3" },
 		{ Action::ToggleGridCell, "3" },
-		{ Action::LayerGain, "128" },
+		{ Action::LayerGain, QString::number( nInstruments ) },
 		{ Action::LayerPitch, "-1" },
 	};
 	for ( const auto& [action, sInput] : inputs ) {
 		helper()->expectInputs( { sInput } );
 		helper()->trigger( action );
 	}
-	// Second arguments out of range.
+	// Later arguments out of range. The instrument is asked for first.
 	const std::vector<std::pair<Action, QStringList>> secondInputs{
-		{ Action::StripVolume, { "64", QString::number( nInstruments ) } },
+		{ Action::StripVolume, { "4", "128" } },
+		{ Action::StripPan, { "4", "-1" } },
 		{ Action::TimelineAddMarker, { "1", "1000" } },
 		{ Action::ToggleGridCell, { "0", QString::number( nPatterns ) } },
-		{ Action::LayerGain, { "64", QString::number( nInstruments ) } },
+		{ Action::LayerGain, { "0", "0", "0", "128" } },
+		{ Action::LayerPitch, { "0", "0", "0", "-1" } },
 	};
 	for ( const auto& [action, inputList] : secondInputs ) {
 		helper()->expectInputs( inputList );
 		helper()->trigger( action );
 	}
 	// Component and layer out of range.
-	helper()->expectInputs( { "64", "0", "1" } );
+	helper()->expectInputs( { "0", "1" } );
 	helper()->trigger( Action::LayerGain );
-	helper()->expectInputs( { "64", "0", "0", "1000" } );
+	helper()->expectInputs( { "0", "0", "1000" } );
 	helper()->trigger( Action::LayerGain );
 
 	CPPUNIT_ASSERT_EQUAL(
@@ -1298,11 +1300,12 @@ void GuiShortcutsCommandsTest::testCanceledInputDoesNothing()
 	___INFOLOG( "" );
 	const auto pBefore = helper()->snapshotSong();
 
-	// Canceling the second input drops the first one as well.
+	// Canceling the second input drops the first one, the instrument, as
+	// well.
 	helper()->getDialogs()->expectDialog<InputCaptureDialog>(
 		[]( InputCaptureDialog* pDialog ) {
 			auto pLineEdit = pDialog->findChild<QLineEdit*>();
-			QTest::keyClicks( pLineEdit, "100" );
+			QTest::keyClicks( pLineEdit, "4" );
 			QTest::keyClick( pDialog, Qt::Key_Return );
 			return pDialog->result();
 		}

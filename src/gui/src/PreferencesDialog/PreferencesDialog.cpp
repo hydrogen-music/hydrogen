@@ -2798,9 +2798,6 @@ void PreferencesDialog::initializeShortcutsTab() {
 
 	// Shortcuts::Category::SampleEditor joins once it holds actions.
 	m_shortcutCategories = {
-		Shortcuts::Category::Command1Args,
-		Shortcuts::Category::Command2Args,
-		Shortcuts::Category::CommandManyArgs,
 		Shortcuts::Category::MainMenu,
 		Shortcuts::Category::MainToolBar,
 		Shortcuts::Category::VirtualKeyboard,

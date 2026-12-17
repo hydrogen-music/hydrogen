@@ -47,10 +47,11 @@ using Description = Shortcuts::Description;
 
 /** All categories an action can belong to. */
 /** The category owning each block of 100 IDs, indexed by block. The first
- * block belonged to the dropped `CommandNoArgs` and stays unused. */
+ * four blocks belonged to the dropped `Command*` categories and stay
+ * unused. */
 const std::vector<Category> actionCategories{
-	Category::None,			   Category::Command1Args,
-	Category::Command2Args,	   Category::CommandManyArgs,
+	Category::None,			   Category::None,
+	Category::None,			   Category::None,
 	Category::VirtualKeyboard, Category::MainMenu,
 	Category::PlaylistEditor,  Category::PatternEditor,
 	Category::SongEditor,	   Category::ComponentEditor,
@@ -794,6 +795,125 @@ void ShortcutsTest::testCommandNoArgsMoved() {
 	// The block of the dropped category holds no action anymore.
 	for ( const auto& [action, info] : pDefaults->getActionInfoMap() ) {
 		CPPUNIT_ASSERT( static_cast<int>( action ) >= 100 );
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testCommandArgsMoved() {
+	___INFOLOG( "" );
+
+	using Argument = Shortcuts::Argument;
+	struct Expected {
+		Action action;
+		Category home;
+		std::vector<Category> extra;
+		std::vector<Argument> arguments;
+	};
+	const std::vector<Expected> expected{
+		{ Action::BPM, Category::MainToolBar, {}, { Argument::Bpm } },
+		{ Action::MasterVolume, Category::Mixer, {}, { Argument::Volume } },
+		{ Action::JumpToBar, Category::SongEditor, {}, { Argument::Column } },
+		{ Action::SelectNextPattern,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Pattern } },
+		{ Action::SelectOnlyNextPattern,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Pattern } },
+		{ Action::SelectAndPlayPattern,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Pattern } },
+		{ Action::PlaylistSong,
+		  Category::PlaylistEditor,
+		  {},
+		  { Argument::PlaylistSong } },
+		{ Action::TimelineDeleteMarker,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Column } },
+		{ Action::TimelineDeleteTag,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Column } },
+		{ Action::TimelineAddMarker,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Column, Argument::Bpm } },
+		{ Action::TimelineAddTag,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Column, Argument::TagText } },
+		{ Action::ToggleGridCell,
+		  Category::SongEditor,
+		  {},
+		  { Argument::Column, Argument::Pattern } },
+		{ Action::SelectInstrument,
+		  Category::PatternEditor,
+		  { Category::Mixer },
+		  { Argument::Instrument } },
+		{ Action::StripVolumeIncrease,
+		  Category::Mixer,
+		  {},
+		  { Argument::Instrument } },
+		{ Action::StripVolumeDecrease,
+		  Category::Mixer,
+		  {},
+		  { Argument::Instrument } },
+		{ Action::StripMuteToggle,
+		  Category::Mixer,
+		  {},
+		  { Argument::Instrument } },
+		{ Action::StripSoloToggle,
+		  Category::Mixer,
+		  {},
+		  { Argument::Instrument } },
+		{ Action::StripVolume,
+		  Category::Mixer,
+		  {},
+		  { Argument::Instrument, Argument::Volume } },
+		{ Action::StripPan,
+		  Category::Mixer,
+		  {},
+		  { Argument::Instrument, Argument::Pan } },
+		{ Action::StripFilterCutoff,
+		  Category::InstrumentEditor,
+		  { Category::Mixer },
+		  { Argument::Instrument, Argument::FilterCutoff } },
+		{ Action::LayerPitch,
+		  Category::ComponentEditor,
+		  {},
+		  { Argument::Instrument, Argument::Component, Argument::Layer,
+			Argument::Pitch } },
+		{ Action::LayerGain,
+		  Category::ComponentEditor,
+		  {},
+		  { Argument::Instrument, Argument::Component, Argument::Layer,
+			Argument::Gain } },
+	};
+
+	const auto pDefaults = createDefaults();
+	std::set<Action> withArguments;
+	for ( const auto& [action, home, extra, arguments] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.homeCategory == home );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.extraCategories == extra );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments == arguments );
+		withArguments.insert( action );
+	}
+
+	for ( const auto& [action, info] : pDefaults->getActionInfoMap() ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		// The blocks of the dropped categories hold no action anymore.
+		CPPUNIT_ASSERT_MESSAGE( sAction, static_cast<int>( action ) >= 400 );
+		if ( withArguments.count( action ) == 0 ) {
+			CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		}
 	}
 
 	___INFOLOG( "passed" );

@@ -52,6 +52,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testDescriptionsAreUnique );
 	CPPUNIT_TEST( testDescribeUnknownAction );
 	CPPUNIT_TEST( testCommandNoArgsMoved );
+	CPPUNIT_TEST( testCommandArgsMoved );
 	CPPUNIT_TEST( testExtraCategories );
 	CPPUNIT_TEST( testCategoryLabels );
 	CPPUNIT_TEST( testEditorCategoriesHaveNoDefaults );
@@ -92,6 +93,7 @@ public:
 	/** Phase 10b: every former `CommandNoArgs` action has the home of its
 	 * GUI element. */
 	void testCommandNoArgsMoved();
+	void testCommandArgsMoved();
 	void testExtraCategories();
 	void testCategoryLabels();
 	/** The defaults are meant to be unique throughout Hydrogen and the

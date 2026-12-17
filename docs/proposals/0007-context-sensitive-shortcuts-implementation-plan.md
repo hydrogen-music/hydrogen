@@ -881,6 +881,24 @@ every moved action, and that no action is left below ID 400 except the
 virtual keyboard. The GUI tests of `GuiShortcutsCommandsTest` keep passing
 with the new prompt order.
 
+Implemented on 2026-12-17:
+
+- IDs: `PlaylistSong` 613, `SelectInstrument` 723, `JumpToBar` to
+  `ToggleGridCell` 810–818 in the order of the table, `LayerPitch` /
+  `LayerGain` 926–927, `StripFilterCutoff` 1035, `BPM` 1137, `MasterVolume`
+  and the `Strip…` actions 1205–1211. No configuration in `src/tests/data`
+  bound one of them, so none was remapped.
+- `ShortcutArgs` is a class holding one value per `Argument`.
+  `executeShortcut()` refuses an action if one of its arguments is missing,
+  instead of using 0 for it.
+- The executors of the home categories handle the moved actions before
+  looking for their editor, so they work as before without it. The layer
+  actions go through the new `executeLayerValue()`.
+- Deviation: the playlist song is asked for with the existing label "Song"
+  (`getInputCaptureSong()`), which was meant for it, instead of "Pattern".
+- The tag and tempo marker deletion keeps its column range up to the
+  maximum number of bars. All other columns stay within the song.
+
 ### 10d: The Rack and the Mixer follow the shortcut
 
 Before an action of the home category `InstrumentEditor`, `ComponentEditor`

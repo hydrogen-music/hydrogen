@@ -44,10 +44,8 @@ public:
 	/**
 	 * Each #Category owns one block of 100 IDs, see categoryOf():
 	 *
-	 *    0 –   99  unused (the dropped `CommandNoArgs`)
-	 *  100 –  199  #Category::Command1Args
-	 *  200 –  299  #Category::Command2Args
-	 *  300 –  399  #Category::CommandManyArgs
+	 *    0 –  399  unused (the dropped `CommandNoArgs`, `Command1Args`,
+	 *               `Command2Args` and `CommandManyArgs`)
 	 *  400 –  499  #Category::VirtualKeyboard
 	 *  500 –  599  #Category::MainMenu
 	 *  600 –  699  #Category::PlaylistEditor
@@ -64,49 +62,6 @@ public:
 	 * and their IDs must not be reused.
 	 */
 	enum class Action {
-		// Command-based shortcuts with 1 arguments
-		FirstWith1Args			 	= 100,
-		BPM						 	= 101,
-		MasterVolume			 	= 102,
-		JumpToBar				 	= 103,
-
-		SelectNextPattern		 	= 104,
-		SelectOnlyNextPattern	 	= 105,
-		SelectAndPlayPattern	 	= 106,
-
-		PlaylistSong			 	= 107,
-
-		TimelineDeleteMarker	 	= 108,
-		TimelineDeleteTag		 	= 109,
-
-		SelectInstrument		 	= 110,
-		StripVolumeIncrease		 	= 112,
-		StripVolumeDecrease		 	= 113,
-		StripMuteToggle			 	= 114,
-		StripSoloToggle			 	= 115,
-
-		LastWith1Args			 	= 199,
-
-		// Command-based shortcuts with 2 arguments
-		FirstWith2Args			 	= 200,
-		StripVolume				 	= 201,
-		StripPan				 	= 202,
-		StripFilterCutoff		 	= 203,
-
-		TimelineAddMarker		 	= 204,
-		TimelineAddTag			 	= 205,
-
-		ToggleGridCell			 	= 206,
-
-		LastWith2Args			 	= 299,
-
-		// Command-based shortcuts with 3 arguments
-		FirstWithManyArgs		 	= 300,
-		LayerPitch				 	= 301,
-		LayerGain				 	= 302,
-
-		LastWithManyArgs		 	= 399,
-
 		// Virtual MIDI keyboard
 		VK_36_C2				 	= 400,
 		VK_37_C_sharp2			 	= 401,
@@ -212,6 +167,7 @@ public:
 		PlaylistCreateScript	 	= 610,
 		PlaylistNextSong = 611,
 		PlaylistPrevSong = 612,
+		PlaylistSong = 613,
 
 		// Pattern editor
 		AlignNotesToGrid		 	= 700,
@@ -238,6 +194,7 @@ public:
 		SelectPreviousInstrumentRow = 720,
 		SelectNextPitch			 	= 721,
 		SelectPreviousPitch		 	= 722,
+		SelectInstrument = 723,
 
 		// Song editor pattern list, acting on the selected pattern
 		FillClearPatternRowCells = 800,
@@ -251,6 +208,15 @@ public:
 		/** Also offered in the pattern editor. */
 		PlayPauseToggleAtCursor = 808,
 		TimelineToggle = 809,
+		JumpToBar = 810,
+		SelectNextPattern = 811,
+		SelectOnlyNextPattern = 812,
+		SelectAndPlayPattern = 813,
+		TimelineDeleteMarker = 814,
+		TimelineDeleteTag = 815,
+		TimelineAddMarker = 816,
+		TimelineAddTag = 817,
+		ToggleGridCell = 818,
 
 		// Component editor, acting on the current component
 		SelectNextComponent		 	= 900,
@@ -279,6 +245,8 @@ public:
 		LayerPitchCoarseDecrease 	= 923,
 		LayerPitchFineIncrease	 	= 924,
 		LayerPitchFineDecrease	 	= 925,
+		LayerPitch = 926,
+		LayerGain = 927,
 		InstrumentPitchCoarseIncrease = 1000,
 		InstrumentPitchCoarseDecrease = 1001,
 		InstrumentPitchFineIncrease = 1002,
@@ -314,6 +282,7 @@ public:
 		InstrumentHihatMinRangeDecrease = 1032,
 		InstrumentHihatMaxRangeIncrease = 1033,
 		InstrumentHihatMaxRangeDecrease = 1034,
+		StripFilterCutoff = 1035,
 
 		// Main toolbar, also actions of the transport without a widget
 		Panic = 1100,
@@ -353,6 +322,7 @@ public:
 		BeatCounterBeatLengthDecrease = 1134,
 		BeatCounterTotalBeatsIncrease = 1135,
 		BeatCounterTotalBeatsDecrease = 1136,
+		BPM = 1137,
 
 		// Mixer
 		MasterMute = 1200,
@@ -360,6 +330,13 @@ public:
 		MasterMuteToggle = 1202,
 		MasterVolumeIncrease = 1203,
 		MasterVolumeDecrease = 1204,
+		MasterVolume = 1205,
+		StripVolumeIncrease = 1206,
+		StripVolumeDecrease = 1207,
+		StripMuteToggle = 1208,
+		StripSoloToggle = 1209,
+		StripVolume = 1210,
+		StripPan = 1211,
 
 		// Sound library
 		LoadNextDrumkit = 1300,
@@ -372,11 +349,6 @@ public:
 	/** Scope the shortcut is applicable to*/
 	enum class Category {
 		None = -1,
-		/** Enabled in all windows of Hydrogen */
-		Command1Args = 1,
-		Command2Args = 2,
-		/** Core commands */
-		CommandManyArgs = 3,
 		/** Shortcuts associated with the virtual keyboard */
 		VirtualKeyboard = 4,
 		MainMenu = 5,
@@ -393,6 +365,30 @@ public:
 			filtering instead.*/
 		All = 100
 	};
+	/** A value the user is asked for before an #Action runs, see
+	 * ActionInfo::arguments. */
+	enum class Argument {
+		Bpm,
+		/** Column of the song editor grid. */
+		Column,
+		/** Index of a pattern in the pattern list. */
+		Pattern,
+		/** Index of a song in the playlist. */
+		PlaylistSong,
+		/** Index of an instrument in the drumkit. */
+		Instrument,
+		/** Index of a component of the instrument asked for before. */
+		Component,
+		/** Index of a layer of the component asked for before. */
+		Layer,
+		Volume,
+		Pan,
+		FilterCutoff,
+		Pitch,
+		Gain,
+		TagText
+	};
+
 	/** Translated label of @a category. */
 	static QString categoryToQString( const Category& category,
 									  const CommonStrings& commonStrings );
@@ -404,12 +400,6 @@ public:
 			return Category::None;
 		}
 		switch ( nAction / 100 ) {
-		case 1:
-			return Category::Command1Args;
-		case 2:
-			return Category::Command2Args;
-		case 3:
-			return Category::CommandManyArgs;
 		case 4:
 			return Category::VirtualKeyboard;
 		case 5:
@@ -505,6 +495,9 @@ public:
 		 * change nothing about what the action does. */
 		std::vector<Category> extraCategories;
 		Description description;
+		/** Values the user is asked for, in this order, before the action
+		 * runs. Empty for most actions. */
+		std::vector<Argument> arguments;
 
 		bool hasCategory( const Category& category ) const;
 	};
@@ -587,6 +580,9 @@ private:
 	/** @a sLegacy is a text marked with QT_TRANSLATE_NOOP in the
 	 * "Shortcuts" context. */
 	void insertActionInfo( const Action& action, const char* sLegacy );
+	/** Variant for actions asking for @a arguments. */
+	void insertActionInfo( const Action& action, const char* sLegacy,
+						   const std::vector<Argument>& arguments );
 	/** Lists @a action, already inserted, under @a extraCategories as
 	 * well. */
 	void addExtraCategories( const Action& action,
@@ -609,18 +605,6 @@ inline bool Shortcuts::requiresDefaults() const {
 }
 
 // The first and last action of each block must stay in it.
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::BPM ) ==
-			   Shortcuts::Category::Command1Args );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::StripSoloToggle ) ==
-			   Shortcuts::Category::Command1Args );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::StripVolume ) ==
-			   Shortcuts::Category::Command2Args );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::ToggleGridCell ) ==
-			   Shortcuts::Category::Command2Args );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::LayerPitch ) ==
-			   Shortcuts::Category::CommandManyArgs );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::LayerGain ) ==
-			   Shortcuts::Category::CommandManyArgs );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::VK_36_C2 ) ==
 			   Shortcuts::Category::VirtualKeyboard );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::VK_59_B3 ) ==
@@ -689,6 +673,21 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistNextSong ) ==
 			   Shortcuts::Category::PlaylistEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::TimelineToggle ) ==
 			   Shortcuts::Category::SongEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistSong ) ==
+			   Shortcuts::Category::PlaylistEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::SelectInstrument ) ==
+			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::ToggleGridCell ) ==
+			   Shortcuts::Category::SongEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::LayerGain ) ==
+			   Shortcuts::Category::ComponentEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::StripFilterCutoff ) ==
+			   Shortcuts::Category::InstrumentEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::BPM ) ==
+			   Shortcuts::Category::MainToolBar );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::StripPan ) ==
+			   Shortcuts::Category::Mixer );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );
 };

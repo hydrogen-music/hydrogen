@@ -611,10 +611,9 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 	}
 	QStringList expectedLabels;
 	for ( const auto category :
-		  { Category::Command1Args, Category::Command2Args,
-			Category::CommandManyArgs, Category::MainMenu,
-			Category::MainToolBar, Category::VirtualKeyboard,
-			Category::PlaylistEditor, Category::PatternEditor,
+		  { Category::MainMenu, Category::MainToolBar,
+			Category::VirtualKeyboard, Category::PlaylistEditor,
+			Category::PatternEditor,
 			Category::SongEditor, Category::Mixer, Category::ComponentEditor,
 			Category::InstrumentEditor, Category::SoundLibrary,
 			Category::All } ) {
@@ -659,6 +658,9 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 		  { Category::SongEditor, Category::PatternEditor } },
 		{ Action::MasterMute, { Category::Mixer } },
 		{ Action::LoadNextDrumkit, { Category::SoundLibrary } },
+		{ Action::SelectInstrument,
+		  { Category::PatternEditor, Category::Mixer } },
+		{ Action::LayerGain, { Category::ComponentEditor } },
 	};
 	for ( const auto& [action, categories] : expected ) {
 		auto all = categories;

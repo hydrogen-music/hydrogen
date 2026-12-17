@@ -544,61 +544,98 @@ void Shortcuts::createActionInfoMap() {
 		Description::Stepped{ &CommonStrings::getActionBeatCounterNumberOfTaps,
 							  Description::Direction::Decrease } );
 
-	// commands with 1 argument
+	// Actions asking for arguments, formerly of the categories
+	// `Command1Args`, `Command2Args` and `CommandManyArgs`.
 	insertActionInfo( Shortcuts::Action::BPM,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set BPM" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Set BPM" ),
+					  { Argument::Bpm } );
 	insertActionInfo( Shortcuts::Action::MasterVolume,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set volume of master output" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Set volume of master output" ),
+					  { Argument::Volume } );
 	insertActionInfo( Shortcuts::Action::JumpToBar,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set playhead position" ) );
-	
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Set playhead position" ),
+					  { Argument::Column } );
+
 	insertActionInfo( Shortcuts::Action::SelectNextPattern,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Select next pattern" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Select next pattern" ),
+					  { Argument::Pattern } );
 	insertActionInfo( Shortcuts::Action::SelectOnlyNextPattern,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Select only next pattern" ) );
-	insertActionInfo( Shortcuts::Action::SelectAndPlayPattern,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Select next pattern and start playback" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Select only next pattern" ),
+					  { Argument::Pattern } );
+	insertActionInfo(
+		Shortcuts::Action::SelectAndPlayPattern,
+		QT_TRANSLATE_NOOP( "Shortcuts",
+						   "Select next pattern and start playback" ),
+		{ Argument::Pattern } );
 
 	insertActionInfo( Shortcuts::Action::PlaylistSong,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Select Playlist song" ) );
-	
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Select Playlist song" ),
+					  { Argument::PlaylistSong } );
+
 	insertActionInfo( Shortcuts::Action::TimelineDeleteMarker,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: delete tempo marker" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Timeline: delete tempo marker" ),
+					  { Argument::Column } );
 	insertActionInfo( Shortcuts::Action::TimelineDeleteTag,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: delete tag" ) );
-
-	insertActionInfo( Shortcuts::Action::SelectInstrument,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set current instrument" ) );
-	insertActionInfo( Shortcuts::Action::StripVolumeIncrease,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Increase volume of instrument" ) );
-	insertActionInfo( Shortcuts::Action::StripVolumeDecrease,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Decrease volume of instrument" ) );
-	insertActionInfo( Shortcuts::Action::StripMuteToggle,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle instrument mute" ) );
-	insertActionInfo( Shortcuts::Action::StripSoloToggle,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle instrument solo" ) );
-	
-	// commands with 2 argument
-	insertActionInfo( Shortcuts::Action::StripVolume,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument volume" ) );
-	insertActionInfo( Shortcuts::Action::StripPan,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument pan" ) );
-	insertActionInfo( Shortcuts::Action::StripFilterCutoff,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument filter cutoff" ) );
-
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: delete tag" ),
+					  { Argument::Column } );
 	insertActionInfo( Shortcuts::Action::TimelineAddMarker,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: add tempo marker" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Timeline: add tempo marker" ),
+					  { Argument::Column, Argument::Bpm } );
 	insertActionInfo( Shortcuts::Action::TimelineAddTag,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: add tag" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Timeline: add tag" ),
+					  { Argument::Column, Argument::TagText } );
 
 	insertActionInfo( Shortcuts::Action::ToggleGridCell,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Toggle cell in song editor grid" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Toggle cell in song editor grid" ),
+					  { Argument::Column, Argument::Pattern } );
 
-	// commands with many argument
+	// The instrument is asked for first, then what it narrows down, and
+	// the value last.
+	insertActionInfo( Shortcuts::Action::SelectInstrument,
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Set current instrument" ),
+					  { Argument::Instrument } );
+	insertActionInfo( Shortcuts::Action::StripVolumeIncrease,
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Increase volume of instrument" ),
+					  { Argument::Instrument } );
+	insertActionInfo( Shortcuts::Action::StripVolumeDecrease,
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Decrease volume of instrument" ),
+					  { Argument::Instrument } );
+	insertActionInfo( Shortcuts::Action::StripMuteToggle,
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Toggle instrument mute" ),
+					  { Argument::Instrument } );
+	insertActionInfo( Shortcuts::Action::StripSoloToggle,
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Toggle instrument solo" ),
+					  { Argument::Instrument } );
+	insertActionInfo( Shortcuts::Action::StripVolume,
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument volume" ),
+					  { Argument::Instrument, Argument::Volume } );
+	insertActionInfo( Shortcuts::Action::StripPan,
+					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument pan" ),
+					  { Argument::Instrument, Argument::Pan } );
+	insertActionInfo( Shortcuts::Action::StripFilterCutoff,
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Set instrument filter cutoff" ),
+					  { Argument::Instrument, Argument::FilterCutoff } );
 	insertActionInfo( Shortcuts::Action::LayerPitch,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument layer pitch" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Set instrument layer pitch" ),
+					  { Argument::Instrument, Argument::Component,
+						Argument::Layer, Argument::Pitch } );
 	insertActionInfo( Shortcuts::Action::LayerGain,
-					  QT_TRANSLATE_NOOP( "Shortcuts", "Set instrument layer gain" ) );
+					  QT_TRANSLATE_NOOP( "Shortcuts",
+										 "Set instrument layer gain" ),
+					  { Argument::Instrument, Argument::Component,
+						Argument::Layer, Argument::Gain } );
 
 	// MainMenu
 	insertActionInfo( Shortcuts::Action::NewSong,
@@ -1214,6 +1251,8 @@ void Shortcuts::createActionInfoMap() {
 	addExtraCategories(
 		Action::PlayPauseToggleAtCursor, { Category::PatternEditor }
 	);
+	addExtraCategories( Action::SelectInstrument, { Category::Mixer } );
+	addExtraCategories( Action::StripFilterCutoff, { Category::Mixer } );
 }
 
 QString Shortcuts::categoryToQString( const Category& category,
@@ -1223,15 +1262,6 @@ QString Shortcuts::categoryToQString( const Category& category,
 	switch ( category ) {
 	case Category::None:
 		return QString();
-	case Category::Command1Args:
-		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (1 arg)" );
-		break;
-	case Category::Command2Args:
-		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (2 args)" );
-		break;
-	case Category::CommandManyArgs:
-		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (many args)" );
-		break;
 	case Category::MainMenu:
 		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Main Window" );
 		break;
@@ -1382,6 +1412,15 @@ bool Shortcuts::ActionInfo::hasCategory( const Category& category ) const
 
 void Shortcuts::insertActionInfo( const Action& action, const char* sLegacy ) {
 	insertActionInfo( action, Description( Description::Legacy{ sLegacy } ) );
+}
+
+void Shortcuts::insertActionInfo( const Action& action, const char* sLegacy,
+								  const std::vector<Argument>& arguments ) {
+	insertActionInfo( action, sLegacy );
+	auto it = m_actionInfoMap.find( action );
+	if ( it != m_actionInfoMap.end() ) {
+		it->second.arguments = arguments;
+	}
 }
 
 QString Shortcuts::toQString( const QString& sPrefix, bool bShort ) const {

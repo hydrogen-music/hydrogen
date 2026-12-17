@@ -21,6 +21,9 @@
  */
 #include "GuiShortcutHandlerTest.h"
 
+#include <core/Basics/Drumkit.h>
+#include <core/Basics/Instrument.h>
+#include <core/Basics/InstrumentList.h>
 #include <core/Basics/Song.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Preferences/Shortcuts.h>
@@ -168,8 +171,7 @@ void GuiShortcutHandlerTest::testPlaylistMenuFollowsShortcutChanges()
 void GuiShortcutHandlerTest::testExecuteShortcutWithArgs()
 {
 	___INFOLOG( "" );
-	ShortcutArgs args;
-	args.sArg1 = "142.5";
+	const ShortcutArgs args{ { Shortcuts::Argument::Bpm, "142.5" } };
 
 	// No InputCaptureDialog is opened: the fixture fails on unexpected ones.
 	handler()->executeShortcut( Action::BPM, args );
@@ -180,5 +182,36 @@ void GuiShortcutHandlerTest::testExecuteShortcutWithArgs()
 		},
 		"tempo was not set"
 	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutHandlerTest::testExecuteShortcutWithMissingArgs()
+{
+	___INFOLOG( "" );
+	using Argument = Shortcuts::Argument;
+	auto pInstruments = helper()->getSong()->getDrumkit()->getInstruments();
+	auto pFirst = pInstruments->get( 0 );
+	auto pSecond = pInstruments->get( 1 );
+	CPPUNIT_ASSERT( pFirst != nullptr && pSecond != nullptr );
+	const float fFirstVolume = pFirst->getVolume();
+	const float fSecondVolume = pSecond->getVolume();
+
+	// Without the instrument, the action must not fall back to the first
+	// one.
+	handler()->executeShortcut(
+		Action::StripVolume, ShortcutArgs{ { Argument::Volume, "0" } }
+	);
+
+	// Strip actions are handled in order. Once the second one is done, the
+	// first one was handled as well.
+	handler()->executeShortcut(
+		Action::StripVolume,
+		ShortcutArgs{ { Argument::Instrument, "1" }, { Argument::Volume, "0" } }
+	);
+	helper()->waitUntil(
+		[=]() { return pSecond->getVolume() != fSecondVolume; },
+		"volume of the second instrument was not set"
+	);
+	CPPUNIT_ASSERT_EQUAL( fFirstVolume, pFirst->getVolume() );
 	___INFOLOG( "passed" );
 }

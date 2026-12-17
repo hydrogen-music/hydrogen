@@ -152,65 +152,34 @@ void EditorPathExerciser::buildActionList()
 ShortcutArgs
 EditorPathExerciser::defaultArgsFor( Shortcuts::Action action ) const
 {
-	ShortcutArgs args;
+	using Argument = Shortcuts::Argument;
+	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
 
-	// 1-arg actions
-	if ( static_cast<int>( action ) > static_cast<int>( Shortcuts::Action::FirstWith1Args ) &&
-		 static_cast<int>( action ) < static_cast<int>( Shortcuts::Action::LastWith1Args ) ) {
-		switch ( action ) {
-		case Shortcuts::Action::BPM:
-			args.sArg1 = "120";
+	const auto arguments = pShortcuts->getActionInfo( action ).arguments;
+
+	ShortcutArgs args;
+	for ( const auto argument : arguments ) {
+		switch ( argument ) {
+		case Argument::Bpm:
+			args.set( argument, "120" );
 			break;
-		case Shortcuts::Action::MasterVolume:
-			args.sArg1 = "0.5";
+		case Argument::TagText:
+			args.set( argument, "test" );
 			break;
-		default:
-			args.sArg1 = "0";
-			break;
-		}
-	}
-	// 2-arg actions
-	else if ( static_cast<int>( action ) > static_cast<int>( Shortcuts::Action::FirstWith2Args ) &&
-			  static_cast<int>( action ) < static_cast<int>( Shortcuts::Action::LastWith2Args ) ) {
-		switch ( action ) {
-		case Shortcuts::Action::StripVolume:
-			args.sArg1 = "0.5";
-			args.sArg2 = "0";
-			break;
-		case Shortcuts::Action::StripPan:
-			args.sArg1 = "0.5";
-			args.sArg2 = "0";
-			break;
-		case Shortcuts::Action::StripFilterCutoff:
-			args.sArg1 = "0.5";
-			args.sArg2 = "0";
-			break;
-		case Shortcuts::Action::TimelineAddMarker:
-			args.sArg1 = "0";
-			args.sArg2 = "120";
-			break;
-		case Shortcuts::Action::TimelineAddTag:
-			args.sArg1 = "0";
-			args.sArg2 = "test";
-			break;
-		case Shortcuts::Action::ToggleGridCell:
-			args.sArg1 = "0";
-			args.sArg2 = "0";
-			break;
-		default:
-			args.sArg1 = "0";
-			args.sArg2 = "0";
+		case Argument::Column:
+		case Argument::Pattern:
+		case Argument::PlaylistSong:
+		case Argument::Instrument:
+		case Argument::Component:
+		case Argument::Layer:
+		case Argument::Volume:
+		case Argument::Pan:
+		case Argument::FilterCutoff:
+		case Argument::Pitch:
+		case Argument::Gain:
+			args.set( argument, "0" );
 			break;
 		}
-	}
-	// Many-arg actions (LayerPitch / LayerGain)
-	else if ( static_cast<int>( action ) > static_cast<int>( Shortcuts::Action::FirstWithManyArgs ) &&
-			  static_cast<int>( action ) < static_cast<int>( Shortcuts::Action::LastWithManyArgs ) ) {
-		// args: value, instrument, component, layer
-		args.sArg1 = "0";
-		args.sArg2 = "0";
-		args.sArg3 = "0";
-		args.sArg4 = "0";
 	}
 
 	return args;

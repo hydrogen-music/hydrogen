@@ -204,35 +204,35 @@ bool PluginTransportGatingVerifier::verifyShortcutGating()
 	// ShortcutHandler::executeShortcut covers them all the same. Count-in
 	// actions get a longer pump since their effect may only surface
 	// after the count-in lead-in.
+	using Argument = Shortcuts::Argument;
 	struct GatedDispatch {
 		Shortcuts::Action action;
-		QString sArg1;
+		ShortcutArgs args;
 		int nPumpMs;
 	};
 	const std::vector<GatedDispatch> dispatches = {
-		{ Shortcuts::Action::Play, "", 300 },
-		{ Shortcuts::Action::PlayPauseToggle, "", 300 },
-		{ Shortcuts::Action::PlayStopToggle, "", 300 },
-		{ Shortcuts::Action::JumpToStart, "", 300 },
-		{ Shortcuts::Action::JumpBarForward, "", 300 },
-		{ Shortcuts::Action::JumpBarBackward, "", 300 },
-		{ Shortcuts::Action::JumpToBar, "3", 300 },
-		{ Shortcuts::Action::BPMIncreaseCoarse, "", 300 },
-		{ Shortcuts::Action::BPMDecreaseCoarse, "", 300 },
-		{ Shortcuts::Action::BPMIncreaseFine, "", 300 },
-		{ Shortcuts::Action::BPMDecreaseFine, "", 300 },
+		{ Shortcuts::Action::Play, {}, 300 },
+		{ Shortcuts::Action::PlayPauseToggle, {}, 300 },
+		{ Shortcuts::Action::PlayStopToggle, {}, 300 },
+		{ Shortcuts::Action::JumpToStart, {}, 300 },
+		{ Shortcuts::Action::JumpBarForward, {}, 300 },
+		{ Shortcuts::Action::JumpBarBackward, {}, 300 },
+		{ Shortcuts::Action::JumpToBar, { { Argument::Column, "3" } }, 300 },
+		{ Shortcuts::Action::BPMIncreaseCoarse, {}, 300 },
+		{ Shortcuts::Action::BPMDecreaseCoarse, {}, 300 },
+		{ Shortcuts::Action::BPMIncreaseFine, {}, 300 },
+		{ Shortcuts::Action::BPMDecreaseFine, {}, 300 },
 		{ Shortcuts::Action::BPM,
-		  QString::number( fInitialBpm + 10 ), 300 },
-		{ Shortcuts::Action::CountIn, "", 2000 },
-		{ Shortcuts::Action::CountInPauseToggle, "", 2000 },
-		{ Shortcuts::Action::CountInStopToggle, "", 2000 },
-		{ Shortcuts::Action::SelectAndPlayPattern, "0", 300 },
+		  { { Argument::Bpm, QString::number( fInitialBpm + 10 ) } }, 300 },
+		{ Shortcuts::Action::CountIn, {}, 2000 },
+		{ Shortcuts::Action::CountInPauseToggle, {}, 2000 },
+		{ Shortcuts::Action::CountInStopToggle, {}, 2000 },
+		{ Shortcuts::Action::SelectAndPlayPattern,
+		  { { Argument::Pattern, "0" } }, 300 },
 	};
 
 	for ( const auto& dispatch : dispatches ) {
-		ShortcutArgs args;
-		args.sArg1 = dispatch.sArg1;
-		pShortcutHandler->executeShortcut( dispatch.action, args );
+		pShortcutHandler->executeShortcut( dispatch.action, dispatch.args );
 		if ( ! checkUnchanged( actionLabel( dispatch.action ),
 							   dispatch.nPumpMs ) ) {
 			return false;
