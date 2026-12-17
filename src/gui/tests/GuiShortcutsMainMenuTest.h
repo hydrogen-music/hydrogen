@@ -58,6 +58,7 @@ class GuiShortcutsMainMenuTest : public GuiTestFixture {
 	CPPUNIT_TEST( testShowReportBug );
 	CPPUNIT_TEST( testShowDonate );
 	CPPUNIT_TEST( testPreferencesListsExtraCategories );
+	CPPUNIT_TEST( testPreferencesShortcutOrder );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -90,6 +91,9 @@ class GuiShortcutsMainMenuTest : public GuiTestFixture {
 	/** *Preferences > Shortcuts* lists an action under each of its
 	 * categories. */
 	void testPreferencesListsExtraCategories();
+	/** Only the list of all shortcuts is sorted by category. A single
+	 * category lists its actions in the order of their IDs. */
+	void testPreferencesShortcutOrder();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_MAIN_MENU_TEST_H

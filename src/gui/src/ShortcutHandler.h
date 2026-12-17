@@ -186,6 +186,11 @@ class ShortcutHandler : public QObject,
 					  const H2Core::Shortcuts::ActionInfo& info,
 					  ShortcutArgs* pArgs );
 
+	/** Shows the rack with the tab of @a category in front, so the user
+	 * sees what a shortcut of the instrument editor, the component editor
+	 * or the sound library acts on. Other categories are left alone. */
+	void showRackTab( H2Core::Shortcuts::Category category );
+
 	// One per #H2Core::Shortcuts::Category.
 
 	/** Transport, tempo and the toolbar buttons, as well as transport

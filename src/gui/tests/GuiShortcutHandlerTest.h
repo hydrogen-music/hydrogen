@@ -38,6 +38,7 @@ class GuiShortcutHandlerTest : public GuiTestFixture {
 	CPPUNIT_TEST( testPlaylistMenuFollowsShortcutChanges );
 	CPPUNIT_TEST( testExecuteShortcutWithArgs );
 	CPPUNIT_TEST( testExecuteShortcutWithMissingArgs );
+	CPPUNIT_TEST( testRackShowsTabOfShortcut );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -49,6 +50,9 @@ class GuiShortcutHandlerTest : public GuiTestFixture {
 	void testPlaylistMenuFollowsShortcutChanges();
 	void testExecuteShortcutWithArgs();
 	void testExecuteShortcutWithMissingArgs();
+	/** Shortcuts of the instrument editor, the component editor and the
+	 * sound library show the rack and bring their tab to the front. */
+	void testRackShowsTabOfShortcut();
 };
 
 #endif	// H2C_GUI_SHORTCUT_HANDLER_TEST_H

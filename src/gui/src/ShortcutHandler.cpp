@@ -50,6 +50,8 @@
 #include "Rack/ComponentEditor/ComponentEditor.h"
 #include "Rack/ComponentEditor/ComponentView.h"
 #include "Rack/InstrumentEditor.h"
+#include "Rack/Rack.h"
+#include "Rack/SoundLibrary/SoundLibraryPanel.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "SongEditor/SongEditorPatternList.h"
@@ -450,6 +452,8 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		}
 	}
 
+	showRackTab( info.homeCategory );
+
 	switch ( info.homeCategory ) {
 	case Shortcuts::Category::VirtualKeyboard:
 		executeVirtualKeyboard( action );
@@ -485,6 +489,36 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
 	}
+}
+
+void ShortcutHandler::showRackTab( H2Core::Shortcuts::Category category )
+{
+	auto pHydrogenApp = HydrogenApp::get_instance();
+	auto pRack = pHydrogenApp->getRack();
+	if ( pRack == nullptr ) {
+		ERRORLOG( "no Rack" );
+		return;
+	}
+
+	QWidget* pTab = nullptr;
+	switch ( category ) {
+	case Shortcuts::Category::InstrumentEditor:
+		pTab = pRack->getInstrumentEditor();
+		break;
+	case Shortcuts::Category::ComponentEditor:
+		pTab = pRack->getComponentEditor();
+		break;
+	case Shortcuts::Category::SoundLibrary:
+		pTab = pRack->getSoundLibraryPanel();
+		break;
+	default:
+		return;
+	}
+
+	if ( !pRack->isVisible() ) {
+		pHydrogenApp->showRack( true );
+	}
+	pRack->setCurrentWidget( pTab );
 }
 
 void ShortcutHandler::executeMainToolBar( H2Core::Shortcuts::Action action,

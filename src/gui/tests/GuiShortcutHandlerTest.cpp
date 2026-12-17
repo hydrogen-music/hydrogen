@@ -31,10 +31,15 @@
 #include "HydrogenApp.h"
 #include "MainForm.h"
 #include "PlaylistEditor/PlaylistEditor.h"
+#include "Rack/ComponentEditor/ComponentEditor.h"
+#include "Rack/InstrumentEditor.h"
+#include "Rack/Rack.h"
+#include "Rack/SoundLibrary/SoundLibraryPanel.h"
 #include "ShortcutHandler.h"
 
 #include <QAction>
 #include <QList>
+#include <QUndoStack>
 
 #include <cmath>
 #include <memory>
@@ -213,5 +218,56 @@ void GuiShortcutHandlerTest::testExecuteShortcutWithMissingArgs()
 		"volume of the second instrument was not set"
 	);
 	CPPUNIT_ASSERT_EQUAL( fFirstVolume, pFirst->getVolume() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutHandlerTest::testRackShowsTabOfShortcut()
+{
+	___INFOLOG( "" );
+	auto pHydrogenApp = helper()->getHydrogenApp();
+	auto pRack = pHydrogenApp->getRack();
+	CPPUNIT_ASSERT( pRack != nullptr );
+	const bool bRackWasVisible = pRack->isVisible();
+	const int nRackTab = pRack->currentIndex();
+	auto pUndoStack = helper()->getUndoStack();
+
+	const std::vector<std::pair<Action, QWidget*>> cases{
+		{ Action::InstrumentFilterToggle, pRack->getInstrumentEditor() },
+		{ Action::SelectNextComponent, pRack->getComponentEditor() },
+		{ Action::LoadNextDrumkit, pRack->getSoundLibraryPanel() },
+	};
+	for ( const auto& [action, pTab] : cases ) {
+		pHydrogenApp->showRack( false );
+		// Any other tab.
+		pRack->setCurrentIndex(
+			( pRack->indexOf( pTab ) + 1 ) % pRack->count()
+		);
+		CPPUNIT_ASSERT( pRack->currentWidget() != pTab );
+		const int nUndoSteps = pUndoStack->count();
+
+		helper()->trigger( action );
+		CPPUNIT_ASSERT_MESSAGE(
+			QString( "[%1] did not show the rack" )
+				.arg( static_cast<int>( action ) )
+				.toStdString(),
+			pRack->isVisible()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			QString( "[%1] did not show its tab" )
+				.arg( static_cast<int>( action ) )
+				.toStdString(),
+			pRack->currentWidget() == pTab
+		);
+
+		if ( action != Action::SelectNextComponent ) {
+			helper()->waitUntil(
+				[=]() { return pUndoStack->count() == nUndoSteps + 1; },
+				"action was not done"
+			);
+		}
+	}
+
+	pRack->setCurrentIndex( nRackTab );
+	pHydrogenApp->showRack( bRackWasVisible );
 	___INFOLOG( "passed" );
 }

@@ -58,6 +58,8 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHeaderView>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QTreeWidget>
 #include <QUndoStack>
@@ -680,5 +682,79 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 	}
 	selectCategory( Category::PatternEditor );
 	CPPUNIT_ASSERT( !listed( Action::NewPattern ) );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMainMenuTest::testPreferencesShortcutOrder()
+{
+	___INFOLOG( "" );
+	using Category = Shortcuts::Category;
+	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
+
+	PreferencesDialog dialog( nullptr );
+	auto pCategories =
+		dialog.findChild<QTreeWidget*>( "shortcutCategoryListView" );
+	auto pList = dialog.findChild<QTreeWidget*>( "shortcutListView" );
+	auto pDescriptionFilter =
+		dialog.findChild<QLineEdit*>( "shortcutDescriptionFilter" );
+	CPPUNIT_ASSERT(
+		pCategories != nullptr && pList != nullptr &&
+		pDescriptionFilter != nullptr
+	);
+
+	auto selectCategory = [&]( Category category ) {
+		const QString sLabel =
+			Shortcuts::categoryToQString( category, *pCommonStrings );
+		const auto items =
+			pCategories->findItems( sLabel, Qt::MatchExactly, 0 );
+		CPPUNIT_ASSERT_EQUAL( 1, static_cast<int>( items.size() ) );
+		emit pCategories->itemClicked( items[0], 0 );
+	};
+	auto checkSortedByCategory = [&]() {
+		CPPUNIT_ASSERT( pList->isSortingEnabled() );
+		CPPUNIT_ASSERT_EQUAL( 2, pList->header()->sortIndicatorSection() );
+		CPPUNIT_ASSERT_EQUAL(
+			Qt::AscendingOrder, pList->header()->sortIndicatorOrder()
+		);
+	};
+	auto checkInIdOrder = [&]( Category category ) {
+		CPPUNIT_ASSERT( !pList->isSortingEnabled() );
+		CPPUNIT_ASSERT( pList->topLevelItemCount() > 1 );
+		int nLastId = -1;
+		for ( int ii = 0; ii < pList->topLevelItemCount(); ++ii ) {
+			auto pItem =
+				dynamic_cast<IndexedTreeItem*>( pList->topLevelItem( ii ) );
+			CPPUNIT_ASSERT( pItem != nullptr );
+			CPPUNIT_ASSERT_MESSAGE(
+				QString( "[%1] listed after [%2] in [%3]" )
+					.arg( pItem->getId() )
+					.arg( nLastId )
+					.arg( Shortcuts::categoryToQString(
+						category, *pCommonStrings
+					) )
+					.toStdString(),
+				pItem->getId() >= nLastId
+			);
+			nLastId = pItem->getId();
+		}
+	};
+
+	// "All" is selected when the dialog opens.
+	checkSortedByCategory();
+
+	for ( const auto category :
+		  { Category::MainMenu, Category::Mixer, Category::SoundLibrary } ) {
+		selectCategory( category );
+		checkInIdOrder( category );
+	}
+
+	// Filtering keeps the order.
+	selectCategory( Category::MainMenu );
+	pDescriptionFilter->setText( "e" );
+	emit pDescriptionFilter->textEdited( "e" );
+	checkInIdOrder( Category::MainMenu );
+
+	selectCategory( Category::All );
+	checkSortedByCategory();
 	___INFOLOG( "passed" );
 }
