@@ -53,6 +53,8 @@
 #include "../../Widgets/Rotary.h"
 #include "Widgets/ColoredButton.h"
 
+#include <algorithm>
+
 using namespace H2Core;
 
 namespace {
@@ -463,7 +465,7 @@ ComponentView::ComponentView( QWidget* pParent,
 	m_pLayerGainRotary = new Rotary(
 		m_pToolBarLayer, Rotary::Type::Normal,
 		pCommonStrings->getActionSetLayerGain(), false,
-		0.0, 5.0 );
+		ComponentView::fLayerGainMinimum, ComponentView::fLayerGainMaximum );
 	m_pLayerGainRotary->setModifierTarget( Modifier::Drumkit );
 	m_pLayerGainRotary->setDefaultValue( 1.0 );
 	m_pLayerGainRotary->setObjectName( "LayerGainRotary" );
@@ -586,20 +588,10 @@ ComponentView::ComponentView( QWidget* pParent,
 	m_pLayerPitchCoarseRotary->setModifierTarget( Modifier::Drumkit );
 	m_pLayerPitchCoarseRotary->setObjectName( "LayerPitchCoarseRotary" );
 	connect( m_pLayerPitchCoarseRotary, &Rotary::valueChanged, [&]() {
-		const float fNewPitch = round( m_pLayerPitchCoarseRotary->getValue() ) +
-								m_pLayerPitchFineRotary->getValue() / 100.0;
-		int nInstrument, nComponent;
-		if ( ! resolveIndices( nInstrument, nComponent ) ) {
-			return;
-		}
-		auto pLayer = m_pComponent->getLayer( m_nSelectedLayer );
-		if ( pLayer == nullptr ) {
-			return;
-		}
-		pushLayerUndo( nInstrument, nComponent, m_nSelectedLayer,
-			SE_setLayerPropertyAction::Property::PitchOffset, "pitch",
-			pLayer->getPitchOffset(), fNewPitch );
-		updatePitchDisplay();
+		setLayerPitch(
+			round( m_pLayerPitchCoarseRotary->getValue() ) +
+			m_pLayerPitchFineRotary->getValue() / 100.0
+		);
 	} );
 	pLayerPropCoarseLayout->addWidget( m_pLayerPitchCoarseRotary );
 	m_pLayerPitchCoarseLbl = new ClickableLabel(
@@ -624,20 +616,10 @@ ComponentView::ComponentView( QWidget* pParent,
 	m_pLayerPitchFineRotary->setModifierTarget( Modifier::Drumkit );
 	m_pLayerPitchFineRotary->setObjectName( "LayerPitchFineRotary" );
 	connect( m_pLayerPitchFineRotary, &Rotary::valueChanged, [&]() {
-		const float fNewPitch = round( m_pLayerPitchCoarseRotary->getValue() ) +
-								m_pLayerPitchFineRotary->getValue() / 100.0;
-		int nInstrument, nComponent;
-		if ( ! resolveIndices( nInstrument, nComponent ) ) {
-			return;
-		}
-		auto pLayer = m_pComponent->getLayer( m_nSelectedLayer );
-		if ( pLayer == nullptr ) {
-			return;
-		}
-		pushLayerUndo( nInstrument, nComponent, m_nSelectedLayer,
-			SE_setLayerPropertyAction::Property::PitchOffset, "pitch",
-			pLayer->getPitchOffset(), fNewPitch );
-		updatePitchDisplay();
+		setLayerPitch(
+			round( m_pLayerPitchCoarseRotary->getValue() ) +
+			m_pLayerPitchFineRotary->getValue() / 100.0
+		);
 	} );
 	pLayerPropFineLayout->addWidget( m_pLayerPitchFineRotary );
 	m_pLayerPitchFineLbl = new ClickableLabel(
@@ -833,6 +815,33 @@ void ComponentView::stepLayerPitchCoarse( int nSteps )
 void ComponentView::stepLayerPitchFine( int nSteps )
 {
 	m_pLayerPitchFineRotary->stepValue( nSteps );
+}
+
+void ComponentView::setLayerGain( float fGain )
+{
+	m_pLayerGainRotary->setValue( fGain, true );
+}
+
+void ComponentView::setLayerPitch( float fPitch )
+{
+	int nInstrument, nComponent;
+	if ( !resolveIndices( nInstrument, nComponent ) ) {
+		return;
+	}
+	auto pLayer = m_pComponent->getLayer( m_nSelectedLayer );
+	if ( pLayer == nullptr ) {
+		return;
+	}
+	pushLayerUndo(
+		nInstrument, nComponent, m_nSelectedLayer,
+		SE_setLayerPropertyAction::Property::PitchOffset, "pitch",
+		pLayer->getPitchOffset(),
+		std::clamp(
+			fPitch, Instrument::fPitchOffsetMinimum,
+			Instrument::fPitchOffsetMaximum
+		)
+	);
+	updatePitchDisplay();
 }
 
 void ComponentView::setIsCurrent( bool bIsCurrent )

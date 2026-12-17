@@ -1052,6 +1052,25 @@ Implemented on 2026-12-17:
 | `StripFilterCutoff` | selects the instrument, then the cutoff rotary of `InstrumentEditor` | existing (`SE_setInstrumentPropertyAction`), merged |
 | `LayerPitch`, `LayerGain` | selects instrument, component and layer, then the pitch / gain rotaries of `ComponentView` | existing (`SE_setLayerPropertyAction`), merged |
 
+Implemented on 2026-12-17:
+
+- The values are asked in the unit and range of the rotaries: cutoff
+  0–1, layer gain 0–5, layer pitch in semitones from −24.5 to 24.5, as the
+  pitch display shows it. Rotaries and prompts share the range constants of
+  `InstrumentEditor` and `ComponentView`. The labels stay, so no string was
+  added.
+- `InstrumentEditor::setFilterCutoff()` turns the cutoff rotary.
+  `ComponentEditor::showLayer()` makes the component current, expands it
+  and selects the layer, `ComponentView::setLayerGain()` turns the gain
+  rotary and `ComponentView::setLayerPitch()` is called by the coarse and
+  fine rotaries as well.
+- The selection reaches the editors by event only. So the shortcuts update
+  the editor right after selecting, before setting the value.
+- Like its rotary, `StripFilterCutoff` does nothing but select the
+  instrument while its filter is bypassed. So far, it activated the filter.
+- The tests moved from `GuiShortcutsCommandsTest` to
+  `GuiShortcutsInstrumentEditorTest` and `GuiShortcutsComponentEditorTest`.
+
 ## Phase 11: `SongEditorPanel`
 
 Added on 2026-12-16. All actions are no-ops while their widget is disabled

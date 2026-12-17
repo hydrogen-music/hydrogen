@@ -789,6 +789,86 @@ void GuiShortcutsComponentEditorTest::testLayerPitch()
 	___INFOLOG( "passed" );
 }
 
+void GuiShortcutsComponentEditorTest::testLayerPitchAndGainOfLayer()
+{
+	___INFOLOG( "" );
+	selectInstrumentWithComponents( 2 );
+	collapseAll();
+	selectInstrument( 4 );
+	const float fOtherPitch = layer( 0, 2 )->getPitchOffset();
+	const float fOtherGain = layer( 1, 0 )->getGain();
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->expectInputs( { "0", "1", "2", "3.5" } );
+	helper()->trigger( Action::LayerPitch );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		0, HydrogenApp::pEngine()->getSelectedInstrumentNumber()
+	);
+	checkCurrent( 1 );
+	CPPUNIT_ASSERT( view( 1 )->getIsExpanded() );
+	CPPUNIT_ASSERT_EQUAL( 2, view( 1 )->getSelectedLayer() );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 3.5, layer( 1, 2 )->getPitchOffset(), 1e-4 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		3.5,
+		std::round( rotary( 1, "LayerPitchCoarseRotary" )->getValue() ) +
+			rotary( 1, "LayerPitchFineRotary" )->getValue() / 100.0,
+		1e-4
+	);
+
+	helper()->expectInputs( { "0", "1", "2", "-2.25" } );
+	helper()->trigger( Action::LayerPitch );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		-2.25, layer( 1, 2 )->getPitchOffset(), 1e-4
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fOtherPitch, layer( 0, 2 )->getPitchOffset(), 1e-6
+	);
+	endUndoContext();
+	checkUndoStep( 1, commonStrings().getActionSetLayerPitch() );
+
+	helper()->expectInputs( { "0", "1", "2", "2.5" } );
+	helper()->trigger( Action::LayerGain );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 2.5, layer( 1, 2 )->getGain(), 1e-4 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		2.5, rotary( 1, "LayerGainRotary" )->getValue(), 1e-4
+	);
+	helper()->expectInputs( { "0", "1", "2", "4" } );
+	helper()->trigger( Action::LayerGain );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 4.0, layer( 1, 2 )->getGain(), 1e-4 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( fOtherGain, layer( 1, 0 )->getGain(), 1e-6 );
+	endUndoContext();
+	checkUndoStep( 2, commonStrings().getActionSetLayerGain() );
+	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
+
+	// The rotary shows the gain of the layer asked for, so the value shown
+	// for the previous layer is set as well. A collapsed view is expanded.
+	CPPUNIT_ASSERT( std::abs( fOtherGain - 4.0 ) > 1e-4 );
+	view( 1 )->collapse();
+	helper()->expectInputs( { "0", "1", "0", "4" } );
+	helper()->trigger( Action::LayerGain );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( view( 1 )->getIsExpanded() );
+	CPPUNIT_ASSERT_EQUAL( 0, view( 1 )->getSelectedLayer() );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 4.0, layer( 1, 0 )->getGain(), 1e-4 );
+
+	// Out of range of the rotaries: the MIDI maximum and beyond the pitch
+	// range.
+	helper()->expectInputs( { "0", "1", "2", "127" } );
+	helper()->trigger( Action::LayerGain );
+	helper()->expectInputs( { "0", "1", "2", "-25" } );
+	helper()->trigger( Action::LayerPitch );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 4.0, layer( 1, 2 )->getGain(), 1e-4 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		-2.25, layer( 1, 2 )->getPitchOffset(), 1e-4
+	);
+	___INFOLOG( "passed" );
+}
+
 void GuiShortcutsComponentEditorTest::testLayerActionsWithoutLayer()
 {
 	___INFOLOG( "" );

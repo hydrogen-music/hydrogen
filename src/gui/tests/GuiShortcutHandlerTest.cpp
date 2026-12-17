@@ -321,7 +321,7 @@ void GuiShortcutHandlerTest::testMixerShowsForShortcut()
 	handler()->executeShortcut(
 		Action::StripFilterCutoff,
 		ShortcutArgs{
-			{ Argument::Instrument, "0" }, { Argument::FilterCutoff, "64" }
+			{ Argument::Instrument, "0" }, { Argument::FilterCutoff, "0.5" }
 		}
 	);
 	helper()->waitForEvents();

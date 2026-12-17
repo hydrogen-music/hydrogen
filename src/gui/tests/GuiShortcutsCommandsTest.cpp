@@ -533,7 +533,7 @@ void GuiShortcutsCommandsTest::testStripMuteAndSoloToggle()
 	___INFOLOG( "passed" );
 }
 
-void GuiShortcutsCommandsTest::testStripVolumePanAndFilterCutoff()
+void GuiShortcutsCommandsTest::testStripVolumeAndPan()
 {
 	___INFOLOG( "" );
 	auto pInstrument = instrument( 4 );
@@ -560,19 +560,7 @@ void GuiShortcutsCommandsTest::testStripVolumePanAndFilterCutoff()
 		"strip pan was not set"
 	);
 
-	helper()->expectInputs( { "4", "64" } );
-	helper()->trigger( Action::StripFilterCutoff );
-	helper()->waitUntil(
-		[=]() {
-			return pInstrument->isFilterActive() &&
-				   std::abs(
-					   pInstrument->getFilterCutoff() -
-					   64.0 / static_cast<float>( Midi::ParameterMaximum )
-				   ) < 1e-4;
-		},
-		"strip filter cutoff was not set"
-	);
-	checkNotUndoable( Action::StripFilterCutoff );
+	checkNotUndoable( Action::StripPan );
 	___INFOLOG( "passed" );
 }
 
@@ -625,67 +613,6 @@ void GuiShortcutsCommandsTest::testToggleGridCell()
 		"grid cell was not deactivated"
 	);
 	checkNotUndoable( Action::ToggleGridCell );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testLayerPitchAndGain()
-{
-	___INFOLOG( "" );
-	auto pLayer = instrument( 0 )->getComponent( 0 )->getLayer( 0 );
-	CPPUNIT_ASSERT( pLayer != nullptr );
-	const float fMidiMax = static_cast<float>( Midi::ParameterMaximum );
-
-	helper()->expectInputs( { "0", "0", "0", "127" } );
-	helper()->trigger( Action::LayerPitch );
-	helper()->waitUntil(
-		[=]() {
-			return std::abs(
-					   pLayer->getPitchOffset() -
-					   Instrument::fPitchOffsetMaximum
-				   ) < 1e-3;
-		},
-		"layer pitch was not set"
-	);
-
-	helper()->expectInputs( { "0", "0", "0", "64" } );
-	helper()->trigger( Action::LayerGain );
-	helper()->waitUntil(
-		[=]() {
-			return std::abs( pLayer->getGain() - 5.0 * 64 / fMidiMax ) < 1e-4;
-		},
-		"layer gain was not set"
-	);
-
-	// Another component and layer.
-	auto pOld = instrument( 0 );
-	auto pNew = std::make_shared<Instrument>( pOld );
-	pNew->addComponent(
-		std::make_shared<InstrumentComponent>( pNew->getComponent( 0 ) )
-	);
-	CPPUNIT_ASSERT( controller()->replaceInstrument( pNew, pOld ) );
-	helper()->waitForEvents();
-	auto pOther = instrument( 0 )->getComponent( 1 )->getLayer( 2 );
-	CPPUNIT_ASSERT( pOther != nullptr );
-	auto pFirst = instrument( 0 )->getComponent( 0 )->getLayer( 2 );
-	const float fFirstGain = pFirst->getGain();
-	const float fOtherLayerGain =
-		instrument( 0 )->getComponent( 1 )->getLayer( 0 )->getGain();
-
-	helper()->expectInputs( { "0", "1", "2", "32" } );
-	helper()->trigger( Action::LayerGain );
-	helper()->waitUntil(
-		[=]() {
-			return std::abs( pOther->getGain() - 5.0 * 32 / fMidiMax ) < 1e-4;
-		},
-		"gain of the layer of the other component was not set"
-	);
-	assertFloat( fFirstGain, pFirst->getGain(), "gain of component 0" );
-	assertFloat(
-		fOtherLayerGain,
-		instrument( 0 )->getComponent( 1 )->getLayer( 0 )->getGain(),
-		"gain of layer 0"
-	);
-	checkNotUndoable( Action::LayerGain );
 	___INFOLOG( "passed" );
 }
 
@@ -761,8 +688,9 @@ void GuiShortcutsCommandsTest::testArgumentsOutOfRangeAreIgnored()
 		{ Action::StripPan, { "4", "-1" } },
 		{ Action::TimelineAddMarker, { "1", "1000" } },
 		{ Action::ToggleGridCell, { "0", QString::number( nPatterns ) } },
-		{ Action::LayerGain, { "0", "0", "0", "128" } },
-		{ Action::LayerPitch, { "0", "0", "0", "-1" } },
+		{ Action::LayerGain, { "0", "0", "0", "5.5" } },
+		{ Action::LayerPitch, { "0", "0", "0", "-25" } },
+		{ Action::StripFilterCutoff, { "4", "1.5" } },
 	};
 	for ( const auto& [action, inputList] : secondInputs ) {
 		expectLastRejected( inputList );

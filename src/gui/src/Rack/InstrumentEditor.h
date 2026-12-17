@@ -56,6 +56,9 @@ class InstrumentEditor : public QWidget,
 		 * as well as for the layer pitch. */
 		static constexpr float nPitchFineControl = 0.5;
 		static constexpr int nMargin = 5;
+		/** Range of the filter cutoff rotary. */
+		static constexpr float fFilterCutoffMinimum = 0.0;
+		static constexpr float fFilterCutoffMaximum = 1.0;
 
 		explicit InstrumentEditor( QWidget* pParent );
 		~InstrumentEditor();
@@ -95,6 +98,10 @@ class InstrumentEditor : public QWidget,
 		 * while the widget is inactive, e.g. cutoff and resonance while
 		 * the filter is bypassed. */
 		void step( Stepped property, int nSteps );
+		/** Sets the filter cutoff of the selected instrument by its rotary,
+		 * as turning it does. Nothing happens while the filter is
+		 * bypassed. */
+		void setFilterCutoff( float fCutoff );
 
 		/** Properties of the selected instrument toggled by the shortcuts
 		 * of the editor. */

@@ -303,7 +303,9 @@ font-size: 21px;" );
 
 	m_pCutoffRotary = new Rotary(
 		m_pInstrumentProp, Rotary::Type::Normal,
-		pCommonStrings->getActionSetFilterCutoff(), false );
+		pCommonStrings->getActionSetFilterCutoff(), false,
+		InstrumentEditor::fFilterCutoffMinimum,
+		InstrumentEditor::fFilterCutoffMaximum );
 	m_pCutoffRotary->setModifierTarget( Modifier::Drumkit );
 	m_pCutoffRotary->setObjectName( "InstrumentCutoffRotary" );
 	m_pCutoffRotary->setDefaultValue( m_pCutoffRotary->getMax() );
@@ -863,6 +865,11 @@ void InstrumentEditor::step( Stepped property, int nSteps )
 		m_pHihatMaxRangeLCD->stepValue( nSteps );
 		break;
 	}
+}
+
+void InstrumentEditor::setFilterCutoff( float fCutoff )
+{
+	m_pCutoffRotary->setValue( fCutoff, true );
 }
 
 void InstrumentEditor::toggle( Toggled property )

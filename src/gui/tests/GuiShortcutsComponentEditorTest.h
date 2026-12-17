@@ -49,6 +49,7 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testLayerMuteAndSolo );
 	CPPUNIT_TEST( testLayerGain );
 	CPPUNIT_TEST( testLayerPitch );
+	CPPUNIT_TEST( testLayerPitchAndGainOfLayer );
 	CPPUNIT_TEST( testLayerActionsWithoutLayer );
 	CPPUNIT_TEST_SUITE_END();
 
@@ -96,6 +97,10 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	/** Coarse steps by semitones, fine by cents, both clamped to the pitch
 	 * range. Consecutive presses are one undo step. */
 	void testLayerPitch();
+	/** Select instrument, component and layer asked for and set the value
+	 * through the rotaries, pitch in semitones, gain in the range of its
+	 * rotary. Consecutive presses are one undo step. */
+	void testLayerPitchAndGainOfLayer();
 	/** Except for adding one, the layer actions do nothing in a component
 	 * without layers. */
 	void testLayerActionsWithoutLayer();

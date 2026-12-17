@@ -373,17 +373,24 @@ bool ShortcutHandler::captureArgs( H2Core::Shortcuts::Action action,
 			type = InputCaptureDialog::Type::IntMidi;
 			sLabel = pCommonStrings->getNotePropertyPan();
 			break;
+		// In the unit and range of the widget setting the value.
 		case Argument::FilterCutoff:
-			type = InputCaptureDialog::Type::IntMidi;
+			type = InputCaptureDialog::Type::Float;
 			sLabel = pCommonStrings->getInputCaptureFilterCutoff();
+			fMin = InstrumentEditor::fFilterCutoffMinimum;
+			fMax = InstrumentEditor::fFilterCutoffMaximum;
 			break;
 		case Argument::Pitch:
-			type = InputCaptureDialog::Type::IntMidi;
+			type = InputCaptureDialog::Type::Float;
 			sLabel = pCommonStrings->getPitchLabel();
+			fMin = Instrument::fPitchOffsetMinimum;
+			fMax = Instrument::fPitchOffsetMaximum;
 			break;
 		case Argument::Gain:
-			type = InputCaptureDialog::Type::IntMidi;
+			type = InputCaptureDialog::Type::Float;
 			sLabel = pCommonStrings->getGainLabel();
+			fMin = ComponentView::fLayerGainMinimum;
+			fMax = ComponentView::fLayerGainMaximum;
 			break;
 		case Argument::TagText:
 			type = InputCaptureDialog::Type::String;
@@ -1449,20 +1456,31 @@ void ShortcutHandler::executeInstrumentEditor(
 	const ShortcutArgs& args
 )
 {
-	// Acts on the instrument asked for instead of the selected one.
-	if ( action == Shortcuts::Action::StripFilterCutoff ) {
-		auto pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::FilterCutoffLevelAbsolute );
-		pAction->setInstrument(
-			args.get( Shortcuts::Argument::Instrument ).toInt() );
-		pAction->setValue(
-			args.get( Shortcuts::Argument::FilterCutoff ).toInt() );
-		HydrogenApp::pEngine()->handleMidiAction( pAction );
+	auto pEditor = HydrogenApp::get_instance()->getInstrumentEditor();
+	if ( pEditor == nullptr ) {
 		return;
 	}
 
-	auto pEditor = HydrogenApp::get_instance()->getInstrumentEditor();
-	if ( pEditor == nullptr ) {
+	// Selects the instrument asked for, as a click on its row does, and
+	// acts on it.
+	if ( action == Shortcuts::Action::StripFilterCutoff ) {
+		const int nInstrument =
+			args.get( Shortcuts::Argument::Instrument ).toInt();
+		auto pSong = HydrogenApp::pHydrogen()->getSong();
+		if ( pSong->getDrumkit()->getInstruments()->get( nInstrument ) ==
+			 nullptr ) {
+			ERRORLOG( QString( "Unable to retrieve instrument [%1]" )
+						  .arg( nInstrument ) );
+			return;
+		}
+		HydrogenApp::pEngine()->setSelectedInstrumentNumber(
+			nInstrument, Event::Trigger::Default
+		);
+		// The selection reaches the editor by event only.
+		pEditor->updateEditor();
+		pEditor->setFilterCutoff(
+			args.get( Shortcuts::Argument::FilterCutoff ).toFloat()
+		);
 		return;
 	}
 	using Stepped = InstrumentEditor::Stepped;
@@ -1591,16 +1609,15 @@ void ShortcutHandler::executeComponentEditor(
 	const ShortcutArgs& args
 )
 {
-	// Act on the layer asked for instead of the selected one.
-	if ( action == Shortcuts::Action::LayerPitch ||
-		 action == Shortcuts::Action::LayerGain ) {
-		executeLayerValue( action, args );
-		return;
-	}
-
 	auto pComponentEditor = HydrogenApp::get_instance()->getComponentEditor();
 	if ( pComponentEditor == nullptr ) {
 		ERRORLOG( "no ComponentEditor" );
+		return;
+	}
+
+	if ( action == Shortcuts::Action::LayerPitch ||
+		 action == Shortcuts::Action::LayerGain ) {
+		executeLayerValue( action, args, pComponentEditor );
 		return;
 	}
 
@@ -1624,7 +1641,8 @@ void ShortcutHandler::executeComponentEditor(
 
 void ShortcutHandler::executeLayerValue(
 	H2Core::Shortcuts::Action action,
-	const ShortcutArgs& args
+	const ShortcutArgs& args,
+	ComponentEditor* pComponentEditor
 )
 {
 	using Argument = Shortcuts::Argument;
@@ -1659,21 +1677,23 @@ void ShortcutHandler::executeLayerValue(
 		return;
 	}
 
-	std::shared_ptr<MidiAction> pAction = nullptr;
+	// Selects instrument, component and layer, as clicks on them do, and
+	// acts on the selected layer.
+	HydrogenApp::pEngine()->setSelectedInstrumentNumber(
+		nInstrument, Event::Trigger::Default
+	);
+	pComponentEditor->showLayer( nComponent, nLayer );
+	auto pView = pComponentEditor->getCurrentView();
+	if ( pView == nullptr ) {
+		ERRORLOG( "no ComponentView" );
+		return;
+	}
 	if ( action == Shortcuts::Action::LayerPitch ) {
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PitchLevelAbsolute );
-		pAction->setValue( args.get( Argument::Pitch ).toInt() );
+		pView->setLayerPitch( args.get( Argument::Pitch ).toFloat() );
 	}
 	else {
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::GainLevelAbsolute );
-		pAction->setValue( args.get( Argument::Gain ).toInt() );
+		pView->setLayerGain( args.get( Argument::Gain ).toFloat() );
 	}
-	pAction->setInstrument( nInstrument );
-	pAction->setComponent( nComponent );
-	pAction->setLayer( nLayer );
-	HydrogenApp::pEngine()->handleMidiAction( pAction );
 }
 
 void ShortcutHandler::executeComponentView(

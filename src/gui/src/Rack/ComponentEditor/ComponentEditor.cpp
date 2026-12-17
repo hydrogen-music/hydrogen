@@ -295,7 +295,10 @@ void ComponentEditor::moveCurrentComponent( int nDelta ) {
 		return;
 	}
 	setCurrentComponent( m_nCurrentComponent + nDelta );
+	showCurrentView();
+}
 
+void ComponentEditor::showCurrentView() {
 	auto pView = getCurrentView();
 	if ( pView == nullptr ) {
 		return;
@@ -305,6 +308,20 @@ void ComponentEditor::moveCurrentComponent( int nDelta ) {
 		updateSize();
 	}
 	m_pScrollArea->ensureWidgetVisible( pView );
+}
+
+void ComponentEditor::showLayer( int nComponent, int nLayer ) {
+	// Another instrument selected reaches the editor by event only.
+	updateComponents();
+	setCurrentComponent( nComponent );
+	showCurrentView();
+
+	auto pView = getCurrentView();
+	if ( pView == nullptr ) {
+		return;
+	}
+	pView->setSelectedLayer( nLayer );
+	pView->updateView();
 }
 
 void ComponentEditor::moveSelectedLayer( int nDelta ) {

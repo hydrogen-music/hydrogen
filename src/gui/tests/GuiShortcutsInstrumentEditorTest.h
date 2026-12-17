@@ -36,6 +36,7 @@ class GuiShortcutsInstrumentEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testHihatRange );
 	CPPUNIT_TEST( testToggles );
 	CPPUNIT_TEST( testFilterBypassed );
+	CPPUNIT_TEST( testStripFilterCutoff );
 	CPPUNIT_TEST( testWithoutInstrument );
 	CPPUNIT_TEST_SUITE_END();
 
@@ -56,6 +57,11 @@ class GuiShortcutsInstrumentEditorTest : public GuiTestFixture {
 	/** As the rotaries, cutoff and resonance are inactive while the filter is
 	 * bypassed. */
 	void testFilterBypassed();
+	/** Selects the instrument asked for and sets the cutoff through its
+	 * rotary, in the range of the rotary. Consecutive presses are one undo
+	 * step. Like the rotary, it does nothing while the filter is
+	 * bypassed. */
+	void testStripFilterCutoff();
 	void testWithoutInstrument();
 };
 

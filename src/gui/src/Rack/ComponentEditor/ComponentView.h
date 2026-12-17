@@ -76,6 +76,9 @@ class ComponentView : public QWidget,
 		static constexpr int nWaveDisplayHeight = 58;
 		static constexpr int nLabelHeight = 10;
 		static constexpr int nMargin = 7;
+		/** Range of the layer gain rotary. */
+		static constexpr float fLayerGainMinimum = 0.0;
+		static constexpr float fLayerGainMaximum = 5.0;
 		static constexpr int nExpandedHeight =
 			ComponentView::nVerticalSpacing * 7 +
 			ComponentView::nHeaderHeight +
@@ -139,6 +142,11 @@ class ComponentView : public QWidget,
 		void stepLayerGain( int nSteps );
 		void stepLayerPitchCoarse( int nSteps );
 		void stepLayerPitchFine( int nSteps );
+		/** Sets the gain by its rotary, as turning it does. */
+		void setLayerGain( float fGain );
+		/** Sets the pitch in semitones, as the coarse and fine rotaries do
+		 * together. Clamped to the pitch range. */
+		void setLayerPitch( float fPitch );
 		/** @} */
 
 		std::shared_ptr<H2Core::InstrumentComponent> getComponent() const;

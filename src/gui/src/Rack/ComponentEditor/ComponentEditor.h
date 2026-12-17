@@ -83,6 +83,9 @@ class ComponentEditor : public QWidget,
 	void moveCurrentComponent( int nDelta );
 	/** Moves the selected layer of the current component by @a nDelta. */
 	void moveSelectedLayer( int nDelta );
+	/** Makes @a nComponent of the selected instrument current, expands its
+	 * view and selects its layer @a nLayer, as a click on the layer does. */
+	void showLayer( int nComponent, int nLayer );
 	const std::vector<ComponentView*>& getComponentViews() const;
 
 	void setVisible( bool bVisible ) override;
@@ -93,6 +96,8 @@ class ComponentEditor : public QWidget,
 
    private:
 	void updateSize();
+	/** Expands the view of the current component and scrolls to it. */
+	void showCurrentView();
 	/** Creates, assigns and removes views to match the components of the
 	 * selected instrument. */
 	void updateComponentViews();

@@ -34,6 +34,7 @@
 #include <core/Preferences/Shortcuts.h>
 
 #include "HydrogenApp.h"
+#include "ScriptedDialogProvider.h"
 #include "Rack/InstrumentEditor.h"
 #include "Widgets/LCDSpinBox.h"
 #include "Widgets/Rotary.h"
@@ -119,14 +120,25 @@ struct Stepped {
 	QString sUndo;
 };
 
-void setFilterActive( bool bActive )
+void selectInstrument( int nInstrument )
 {
-	if ( instrument( 0 )->isFilterActive() != bActive ) {
+	HydrogenApp::pEngine()->setSelectedInstrumentNumber(
+		nInstrument, Event::Trigger::Default
+	);
+	helper()->waitForEvents();
+}
+
+/** Of the selected instrument @a nInstrument, without undo step. */
+void setFilterActive( bool bActive, int nInstrument = 0 )
+{
+	if ( instrument( nInstrument )->isFilterActive() != bActive ) {
 		helper()->trigger( Action::InstrumentFilterToggle );
 		endUndoContext();
 		helper()->getUndoStack()->clear();
 	}
-	CPPUNIT_ASSERT_EQUAL( bActive, instrument( 0 )->isFilterActive() );
+	CPPUNIT_ASSERT_EQUAL(
+		bActive, instrument( nInstrument )->isFilterActive()
+	);
 }
 }  // namespace
 
@@ -423,6 +435,69 @@ void GuiShortcutsInstrumentEditorTest::testFilterBypassed()
 	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
 	GuiTestHelper::assertSavedSongEqual(
 		helper()->snapshotSong(), pBefore, "with filter bypassed"
+	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsInstrumentEditorTest::testStripFilterCutoff()
+{
+	___INFOLOG( "" );
+	selectInstrument( 5 );
+	setFilterActive( false, 5 );
+	selectInstrument( 4 );
+	setFilterActive( true, 4 );
+	selectInstrument( 0 );
+	auto pRotary = widget<Rotary>( "InstrumentCutoffRotary" );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, pRotary->getMin(), 1e-6 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.0, pRotary->getMax(), 1e-6 );
+	const float fOther = instrument( 0 )->getFilterCutoff();
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->expectInputs( { "4", "0.25" } );
+	helper()->trigger( Action::StripFilterCutoff );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		4, HydrogenApp::pEngine()->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		0.25, instrument( 4 )->getFilterCutoff(), 1e-4
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.25, pRotary->getValue(), 1e-4 );
+
+	helper()->expectInputs( { "4", "0.5" } );
+	helper()->trigger( Action::StripFilterCutoff );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		0.5, instrument( 4 )->getFilterCutoff(), 1e-4
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fOther, instrument( 0 )->getFilterCutoff(), 1e-6
+	);
+	endUndoContext();
+	checkUndoStep( 1, commonStrings().getActionSetFilterCutoff() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	// Bypassed: only selects the instrument.
+	const float fBypassed = instrument( 5 )->getFilterCutoff();
+	helper()->expectInputs( { "5", "0.3" } );
+	helper()->trigger( Action::StripFilterCutoff );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		5, HydrogenApp::pEngine()->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fBypassed, instrument( 5 )->getFilterCutoff(), 1e-6
+	);
+	CPPUNIT_ASSERT( !instrument( 5 )->isFilterActive() );
+	endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 1, helper()->getUndoStack()->count() );
+
+	// MIDI values are out of range.
+	helper()->expectInputs( { "4", "64" } );
+	helper()->trigger( Action::StripFilterCutoff );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		0.5, instrument( 4 )->getFilterCutoff(), 1e-4
 	);
 	___INFOLOG( "passed" );
 }

@@ -49,10 +49,9 @@ class GuiShortcutsCommandsTest : public GuiTestFixture {
 	CPPUNIT_TEST( testStripVolumeSteps );
 	CPPUNIT_TEST( testStripVolumeStepsStayInRange );
 	CPPUNIT_TEST( testStripMuteAndSoloToggle );
-	CPPUNIT_TEST( testStripVolumePanAndFilterCutoff );
+	CPPUNIT_TEST( testStripVolumeAndPan );
 	CPPUNIT_TEST( testTimelineAddMarkerAndTag );
 	CPPUNIT_TEST( testToggleGridCell );
-	CPPUNIT_TEST( testLayerPitchAndGain );
 	CPPUNIT_TEST( testArgumentsOutOfRangeAreIgnored );
 	CPPUNIT_TEST( testCanceledInputDoesNothing );
 	CPPUNIT_TEST_SUITE_END();
@@ -78,10 +77,9 @@ class GuiShortcutsCommandsTest : public GuiTestFixture {
 	void testStripMuteAndSoloToggle();
 
 	// Two and more arguments
-	void testStripVolumePanAndFilterCutoff();
+	void testStripVolumeAndPan();
 	void testTimelineAddMarkerAndTag();
 	void testToggleGridCell();
-	void testLayerPitchAndGain();
 
 	void testArgumentsOutOfRangeAreIgnored();
 	void testCanceledInputDoesNothing();

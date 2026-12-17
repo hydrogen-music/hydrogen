@@ -38,6 +38,7 @@
 #include <utility>
 #include <vector>
 
+class ComponentEditor;
 class ComponentView;
 
 QT_BEGIN_NAMESPACE
@@ -224,9 +225,11 @@ class ShortcutHandler : public QObject,
 	/** Properties of the selected instrument. */
 	void executeInstrumentEditor( H2Core::Shortcuts::Action action,
 								  const ShortcutArgs& args );
-	/** Sets pitch or gain of the layer addressed by @a args. */
+	/** Selects the layer addressed by @a args in @a pComponentEditor and
+	 * sets its pitch or gain. */
 	void executeLayerValue( H2Core::Shortcuts::Action action,
-							const ShortcutArgs& args );
+							const ShortcutArgs& args,
+							ComponentEditor* pComponentEditor );
 	/** Toolbar actions of the view of the current component. */
 	void executeComponentView( H2Core::Shortcuts::Action action,
 							   ComponentView* pView );
