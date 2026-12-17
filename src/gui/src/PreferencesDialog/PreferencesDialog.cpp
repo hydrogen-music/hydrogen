@@ -2824,15 +2824,12 @@ void PreferencesDialog::initializeShortcutsTab() {
 
 	updateShortcutsTab();
 
-	shortcutListView->setSortingEnabled( true );
 	// Allow selection of multiple columns at once.
 	shortcutListView->setSelectionMode( QAbstractItemView::ExtendedSelection );
 
 	shortcutListView->header()->resizeSection( 0, 70 );
 	shortcutListView->header()->resizeSection( 1, 200 );
 	// shortcutListView->header()->resizeSection( 2, 120 );
-
-	shortcutListView->sortByColumn( 2, Qt::AscendingOrder );
 }
 
 void PreferencesDialog::updateShortcutsTab() {
@@ -2863,6 +2860,18 @@ void PreferencesDialog::updateShortcutsTab() {
 
 	// Reset the view and clear all selections.
 	shortcutListView->clear();
+
+	// A single category lists its actions in the order of their IDs, which
+	// follows the layout of its GUI element. Only the list of all shortcuts
+	// is grouped by category. Sorting is reset just when switching between
+	// both, so a column picked by the user survives filtering.
+	const bool bSort = m_selectedCategory == Shortcuts::Category::All;
+	if ( shortcutListView->isSortingEnabled() != bSort ) {
+		shortcutListView->setSortingEnabled( bSort );
+		if ( bSort ) {
+			shortcutListView->sortByColumn( 2, Qt::AscendingOrder );
+		}
+	}
 
 	const QString sKeyFilter = shortcutKeyFilter->text();
 	const QString sDescriptionFilter = shortcutDescriptionFilter->text();
