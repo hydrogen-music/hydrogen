@@ -538,9 +538,6 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 
 	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
 	switch ( pShortcuts->getActionInfo( action ).homeCategory ) {
-	case Shortcuts::Category::CommandNoArgs:
-		executeCommandNoArgs( action, pQObject );
-		break;
 	case Shortcuts::Category::Command1Args:
 		executeCommand1Args( action, args );
 		break;
@@ -563,7 +560,7 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		executePatternEditor( action );
 		break;
 	case Shortcuts::Category::SongEditor:
-		executeSongEditor( action );
+		executeSongEditor( action, pQObject );
 		break;
 	case Shortcuts::Category::ComponentEditor:
 		executeComponentEditor( action );
@@ -571,17 +568,24 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 	case Shortcuts::Category::InstrumentEditor:
 		executeInstrumentEditor( action );
 		break;
+	case Shortcuts::Category::MainToolBar:
+		executeMainToolBar( action );
+		break;
+	case Shortcuts::Category::Mixer:
+		executeMixer( action );
+		break;
+	case Shortcuts::Category::SoundLibrary:
+		executeSoundLibrary( action );
+		break;
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
 	}
 }
 
-void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
-											QObject* pQObject ) {
+void ShortcutHandler::executeMainToolBar( H2Core::Shortcuts::Action action )
+{
 	auto pAccess = HydrogenApp::pEngine();
-	const auto pSoundLibraryDataBase =
-		HydrogenApp::pHydrogen()->getSoundLibraryDatabase();
 	std::shared_ptr<MidiAction> pAction = nullptr;
 	auto pMainToolBar = HydrogenApp::get_instance()->getMainToolBar();
 
@@ -608,9 +612,6 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 		pAction = std::make_shared<MidiAction>(
 			MidiAction::Type::PlayStopToggle );
 		break;
-	case Shortcuts::Action::PlayPauseToggleAtCursor:
-		startPlaybackAtCursor( pQObject );
-		break;
 
 	case Shortcuts::Action::RecordReady:
 		pAction = std::make_shared<MidiAction>(
@@ -627,27 +628,6 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 	case Shortcuts::Action::RecordExit:
 		pAction = std::make_shared<MidiAction>(
 			MidiAction::Type::RecordExit );
-		break;
-
-	case Shortcuts::Action::MasterMute:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Mute );
-		break;
-	case Shortcuts::Action::MasterUnmute:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Unmute );
-		break;
-	case Shortcuts::Action::MasterMuteToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MuteToggle );
-		break;
-	case Shortcuts::Action::MasterVolumeIncrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MasterVolumeRelative );
-		pAction->setValue( 1 );
-		break;
-	case Shortcuts::Action::MasterVolumeDecrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MasterVolumeRelative );
-		pAction->setValue( -1 );
 		break;
 
 	case Shortcuts::Action::JumpToStart:
@@ -691,18 +671,6 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 		HydrogenApp::pEngine()->onTapTempoAccelEvent();
 		break;
 
-	case Shortcuts::Action::PlaylistNextSong:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlaylistNextSong );
-		break;
-	case Shortcuts::Action::PlaylistPrevSong:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlaylistPrevSong );
-		break;
-
-	case Shortcuts::Action::TimelineToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleTimeline();
-		break;
 	case Shortcuts::Action::MetronomeToggle:
 		pAction = std::make_shared<MidiAction>(
 			MidiAction::Type::ToggleMetronome );
@@ -722,15 +690,6 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 		break;
 	case Shortcuts::Action::LoopModeToggle:
 		HydrogenApp::pEngine()->getCoreActionController()->toggleLoopMode();
-		break;
-
-	case Shortcuts::Action::LoadNextDrumkit:
-		MainForm::switchDrumkit( std::shared_ptr<Drumkit>(
-						   pSoundLibraryDataBase->getNextDrumkit() ) );
-		break;
-	case Shortcuts::Action::LoadPrevDrumkit:
-		MainForm::switchDrumkit( std::shared_ptr<Drumkit>(
-						   pSoundLibraryDataBase->getPreviousDrumkit() ) );
 		break;
 
 	case Shortcuts::Action::CountIn:
@@ -778,6 +737,64 @@ void ShortcutHandler::executeCommandNoArgs( H2Core::Shortcuts::Action action,
 
 	if ( pAction != nullptr ) {
 		pAccess->handleMidiAction( pAction );
+	}
+}
+
+void ShortcutHandler::executeMixer( H2Core::Shortcuts::Action action )
+{
+	auto pAccess = HydrogenApp::pEngine();
+	std::shared_ptr<MidiAction> pAction = nullptr;
+
+	switch ( action ) {
+	case Shortcuts::Action::MasterMute:
+		pAction = std::make_shared<MidiAction>( MidiAction::Type::Mute );
+		break;
+	case Shortcuts::Action::MasterUnmute:
+		pAction = std::make_shared<MidiAction>( MidiAction::Type::Unmute );
+		break;
+	case Shortcuts::Action::MasterMuteToggle:
+		pAction = std::make_shared<MidiAction>(
+			MidiAction::Type::MuteToggle );
+		break;
+	case Shortcuts::Action::MasterVolumeIncrease:
+		pAction = std::make_shared<MidiAction>(
+			MidiAction::Type::MasterVolumeRelative );
+		pAction->setValue( 1 );
+		break;
+	case Shortcuts::Action::MasterVolumeDecrease:
+		pAction = std::make_shared<MidiAction>(
+			MidiAction::Type::MasterVolumeRelative );
+		pAction->setValue( -1 );
+		break;
+
+	default:
+		WARNINGLOG( QString( "Action [%1] not properly handled" )
+					.arg( static_cast<int>(action) ) );
+	}
+
+	if ( pAction != nullptr ) {
+		pAccess->handleMidiAction( pAction );
+	}
+}
+
+void ShortcutHandler::executeSoundLibrary( H2Core::Shortcuts::Action action )
+{
+	const auto pSoundLibraryDataBase =
+		HydrogenApp::pHydrogen()->getSoundLibraryDatabase();
+
+	switch ( action ) {
+	case Shortcuts::Action::LoadNextDrumkit:
+		MainForm::switchDrumkit( std::shared_ptr<Drumkit>(
+						   pSoundLibraryDataBase->getNextDrumkit() ) );
+		break;
+	case Shortcuts::Action::LoadPrevDrumkit:
+		MainForm::switchDrumkit( std::shared_ptr<Drumkit>(
+						   pSoundLibraryDataBase->getPreviousDrumkit() ) );
+		break;
+
+	default:
+		WARNINGLOG( QString( "Action [%1] not properly handled" )
+					.arg( static_cast<int>(action) ) );
 	}
 }
 
@@ -1330,7 +1347,21 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action ) {
 	}
 }
 
-void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action ) {
+void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action,
+										 QObject* pQObject ) {
+	// Unlike the pattern list actions below, these do not act on the
+	// selected pattern.
+	switch ( action ) {
+	case Shortcuts::Action::PlayPauseToggleAtCursor:
+		startPlaybackAtCursor( pQObject );
+		return;
+	case Shortcuts::Action::TimelineToggle:
+		HydrogenApp::pEngine()->getCoreActionController()->toggleTimeline();
+		return;
+	default:
+		break;
+	}
+
 	auto pSongEditorPanel = HydrogenApp::get_instance()->getSongEditorPanel();
 	if ( pSongEditorPanel == nullptr ) {
 		ERRORLOG( "no SongEditorPanel" );
@@ -1395,6 +1426,25 @@ void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action ) {
 }
 
 void ShortcutHandler::executePlaylistEditor( H2Core::Shortcuts::Action action ) {
+	// Switching songs works without the editor as well.
+	std::shared_ptr<MidiAction> pAction = nullptr;
+	switch ( action ) {
+	case Shortcuts::Action::PlaylistNextSong:
+		pAction = std::make_shared<MidiAction>(
+			MidiAction::Type::PlaylistNextSong );
+		break;
+	case Shortcuts::Action::PlaylistPrevSong:
+		pAction = std::make_shared<MidiAction>(
+			MidiAction::Type::PlaylistPrevSong );
+		break;
+	default:
+		break;
+	}
+	if ( pAction != nullptr ) {
+		HydrogenApp::pEngine()->handleMidiAction( pAction );
+		return;
+	}
+
 	auto pPlaylistEditor = HydrogenApp::get_instance()->getPlaylistEditor();
 	if ( pPlaylistEditor == nullptr ) {
 		ERRORLOG( "no PlaylistEditor" );

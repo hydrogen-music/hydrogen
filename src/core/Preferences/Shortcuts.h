@@ -44,7 +44,7 @@ public:
 	/**
 	 * Each #Category owns one block of 100 IDs, see categoryOf():
 	 *
-	 *    0 –   99  #Category::CommandNoArgs
+	 *    0 –   99  unused (the dropped `CommandNoArgs`)
 	 *  100 –  199  #Category::Command1Args
 	 *  200 –  299  #Category::Command2Args
 	 *  300 –  399  #Category::CommandManyArgs
@@ -55,74 +55,15 @@ public:
 	 *  800 –  899  #Category::SongEditor
 	 *  900 –  999  #Category::ComponentEditor
 	 * 1000 – 1099  #Category::InstrumentEditor
+	 * 1100 – 1199  #Category::MainToolBar
+	 * 1200 – 1299  #Category::Mixer
+	 * 1300 – 1399  #Category::SoundLibrary
+	 * 1400 – 1499  #Category::SampleEditor
 	 *
 	 * The IDs are stored in the preferences. Removed actions leave a gap
 	 * and their IDs must not be reused.
 	 */
 	enum class Action {
-		// Command-based shortcuts with 0 arguments
-		FirstWith0Args			 	=   0,
-		Panic					 	=   1,
-		Play					 	=   2,
-		Pause					 	=   3,
-		Stop					 	=   4,
-		PlayPauseToggle			 	=   5,
-		PlayStopToggle			 	=   6,
-		PlayPauseToggleAtCursor	 	=   7,
-
-		RecordReady				 	=   8,
-		RecordStrobe			 	=   9,
-		RecordStrobeToggle		 	=  10,
-		RecordExit				 	=  11,
-
-		MasterMute				 	=  12,
-		MasterUnmute			 	=  13,
-		MasterMuteToggle		 	=  14,
-		MasterVolumeIncrease	 	=  15,
-		MasterVolumeDecrease	 	=  16,
-
-		JumpToStart				 	=  17,
-		JumpBarForward			 	=  18,
-		JumpBarBackward			 	=  19,
-
-		BPMIncreaseCoarse		 	=  20,
-		BPMDecreaseCoarse		 	=  21,
-		BPMIncreaseFine			 	=  22,
-		BPMDecreaseFine			 	=  23,
-
-		BeatCounter				 	=  24,
-		TapTempo				 	=  25,
-
-		PlaylistNextSong		 	=  26,
-		PlaylistPrevSong		 	=  27,
-
-		TimelineToggle			 	=  28,
-		MetronomeToggle			 	=  29,
-		JackTransportToggle		 	=  30,
-		JackTimebaseToggle		 	=  31,
-		SongModeToggle			 	=  32,
-		LoopModeToggle			 	=  33,
-
-		LoadNextDrumkit			 	=  34,
-		LoadPrevDrumkit			 	=  35,
-
-		CountIn						=  36,
-		CountInPauseToggle			=  37,
-		CountInStopToggle			=  38,
-
-		EditorInputModeSelect = 39,
-		EditorInputModeDraw = 40,
-		PatternMode = 41,
-		SongMode = 42,
-		RubberBandBatchModeToggle = 43,
-		IpcConnectionToggle = 44,
-		BeatCounterBeatLengthIncrease = 45,
-		BeatCounterBeatLengthDecrease = 46,
-		BeatCounterTotalBeatsIncrease = 47,
-		BeatCounterTotalBeatsDecrease = 48,
-
-		LastWith0Args			 	=  99,
-
 		// Command-based shortcuts with 1 arguments
 		FirstWith1Args			 	= 100,
 		BPM						 	= 101,
@@ -269,6 +210,8 @@ public:
 		PlaylistEditScript		 	= 608,
 		PlaylistRemoveScript	 	= 609,
 		PlaylistCreateScript	 	= 610,
+		PlaylistNextSong = 611,
+		PlaylistPrevSong = 612,
 
 		// Pattern editor
 		AlignNotesToGrid		 	= 700,
@@ -305,6 +248,9 @@ public:
 		ToggleVirtualPattern	 	= 805,
 		SelectNextPatternRow	 	= 806,
 		SelectPreviousPatternRow = 807,
+		/** Also offered in the pattern editor. */
+		PlayPauseToggleAtCursor = 808,
+		TimelineToggle = 809,
 
 		// Component editor, acting on the current component
 		SelectNextComponent		 	= 900,
@@ -369,6 +315,56 @@ public:
 		InstrumentHihatMaxRangeIncrease = 1033,
 		InstrumentHihatMaxRangeDecrease = 1034,
 
+		// Main toolbar, also actions of the transport without a widget
+		Panic = 1100,
+		Play = 1101,
+		Pause = 1102,
+		Stop = 1103,
+		PlayPauseToggle = 1104,
+		PlayStopToggle = 1105,
+		RecordReady = 1106,
+		RecordStrobe = 1107,
+		RecordStrobeToggle = 1108,
+		RecordExit = 1109,
+		JumpToStart = 1110,
+		JumpBarForward = 1111,
+		JumpBarBackward = 1112,
+		BPMIncreaseCoarse = 1113,
+		BPMDecreaseCoarse = 1114,
+		BPMIncreaseFine = 1115,
+		BPMDecreaseFine = 1116,
+		BeatCounter = 1117,
+		TapTempo = 1118,
+		MetronomeToggle = 1119,
+		JackTransportToggle = 1120,
+		JackTimebaseToggle = 1121,
+		SongModeToggle = 1122,
+		LoopModeToggle = 1123,
+		CountIn = 1124,
+		CountInPauseToggle = 1125,
+		CountInStopToggle = 1126,
+		EditorInputModeSelect = 1127,
+		EditorInputModeDraw = 1128,
+		PatternMode = 1129,
+		SongMode = 1130,
+		RubberBandBatchModeToggle = 1131,
+		IpcConnectionToggle = 1132,
+		BeatCounterBeatLengthIncrease = 1133,
+		BeatCounterBeatLengthDecrease = 1134,
+		BeatCounterTotalBeatsIncrease = 1135,
+		BeatCounterTotalBeatsDecrease = 1136,
+
+		// Mixer
+		MasterMute = 1200,
+		MasterUnmute = 1201,
+		MasterMuteToggle = 1202,
+		MasterVolumeIncrease = 1203,
+		MasterVolumeDecrease = 1204,
+
+		// Sound library
+		LoadNextDrumkit = 1300,
+		LoadPrevDrumkit = 1301,
+
 		/** null element indicating that no action was set*/
 		Null					 	= -1
 	};
@@ -376,7 +372,6 @@ public:
 	/** Scope the shortcut is applicable to*/
 	enum class Category {
 		None = -1,
-		CommandNoArgs = 0,
 		/** Enabled in all windows of Hydrogen */
 		Command1Args = 1,
 		Command2Args = 2,
@@ -390,6 +385,10 @@ public:
 		SongEditor = 8,
 		ComponentEditor = 9,
 		InstrumentEditor = 10,
+		MainToolBar = 11,
+		Mixer = 12,
+		SoundLibrary = 13,
+		SampleEditor = 14,
 		/** Not intended to be assigned to a shortcut but used for
 			filtering instead.*/
 		All = 100
@@ -405,8 +404,6 @@ public:
 			return Category::None;
 		}
 		switch ( nAction / 100 ) {
-		case 0:
-			return Category::CommandNoArgs;
 		case 1:
 			return Category::Command1Args;
 		case 2:
@@ -427,6 +424,14 @@ public:
 			return Category::ComponentEditor;
 		case 10:
 			return Category::InstrumentEditor;
+		case 11:
+			return Category::MainToolBar;
+		case 12:
+			return Category::Mixer;
+		case 13:
+			return Category::SoundLibrary;
+		case 14:
+			return Category::SampleEditor;
 		default:
 			return Category::None;
 		}
@@ -604,11 +609,6 @@ inline bool Shortcuts::requiresDefaults() const {
 }
 
 // The first and last action of each block must stay in it.
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::Panic ) ==
-			   Shortcuts::Category::CommandNoArgs );
-static_assert( Shortcuts::categoryOf(
-				   Shortcuts::Action::BeatCounterTotalBeatsDecrease ) ==
-			   Shortcuts::Category::CommandNoArgs );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::BPM ) ==
 			   Shortcuts::Category::Command1Args );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::StripSoloToggle ) ==
@@ -671,6 +671,24 @@ static_assert( Shortcuts::categoryOf(
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::InstrumentHihatMaxRangeDecrease ) ==
 			   Shortcuts::Category::InstrumentEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::Panic ) ==
+			   Shortcuts::Category::MainToolBar );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::BeatCounterTotalBeatsDecrease ) ==
+			   Shortcuts::Category::MainToolBar );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::MasterMute ) ==
+			   Shortcuts::Category::Mixer );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::MasterVolumeDecrease ) ==
+			   Shortcuts::Category::Mixer );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::LoadNextDrumkit ) ==
+			   Shortcuts::Category::SoundLibrary );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::LoadPrevDrumkit ) ==
+			   Shortcuts::Category::SoundLibrary );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistNextSong ) ==
+			   Shortcuts::Category::PlaylistEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::TimelineToggle ) ==
+			   Shortcuts::Category::SongEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::Null ) ==
 			   Shortcuts::Category::None );
 };

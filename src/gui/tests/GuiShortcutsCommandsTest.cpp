@@ -651,6 +651,23 @@ void GuiShortcutsCommandsTest::testTimelineToggle()
 		[]() { return !song()->getIsTimelineActivated(); },
 		"timeline was not deactivated"
 	);
+
+	// The timeline does not depend on the pattern the other song editor
+	// actions act on.
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	pHydrogen->setSelectedPatternNumber( -1 );
+	CPPUNIT_ASSERT_EQUAL( -1, pHydrogen->getSelectedPatternNumber() );
+	helper()->trigger( Action::TimelineToggle );
+	helper()->waitUntil(
+		[]() { return song()->getIsTimelineActivated(); },
+		"timeline was not activated without a selected pattern"
+	);
+	helper()->trigger( Action::TimelineToggle );
+	helper()->waitUntil(
+		[]() { return !song()->getIsTimelineActivated(); },
+		"timeline was not deactivated without a selected pattern"
+	);
+	pHydrogen->setSelectedPatternNumber( 0 );
 	checkNotUndoable( Action::TimelineToggle );
 	___INFOLOG( "passed" );
 }

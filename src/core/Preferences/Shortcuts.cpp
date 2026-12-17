@@ -410,7 +410,7 @@ std::vector<KeySequence> Shortcuts::getKeySequences( const Action& action ) cons
 void Shortcuts::createActionInfoMap() {
 	m_actionInfoMap.clear();
 
-	// Core commands
+	// Transport, master and drumkit actions (the former CommandNoArgs)
 	insertActionInfo( Shortcuts::Action::Panic,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Pause transport and stop all playing notes" ) );
@@ -1200,6 +1200,20 @@ void Shortcuts::createActionInfoMap() {
 
 	// Actions offered by more than one GUI element.
 	addExtraCategories( Action::NewPattern, { Category::SongEditor } );
+	for ( const auto action :
+		  { Action::ShowPlaylist, Action::ShowDirector, Action::ShowMixer,
+			Action::ShowRack, Action::ShowAutomation, Action::ShowPlaybackTrack,
+			Action::ShowPreferencesDialog, Action::ShowMidiControlDialog } ) {
+		addExtraCategories( action, { Category::MainToolBar } );
+	}
+	for ( const auto action :
+		  { Action::ImportDrumkit, Action::ImportOnlineDrumkit,
+			Action::ImportOnlinePattern } ) {
+		addExtraCategories( action, { Category::SoundLibrary } );
+	}
+	addExtraCategories(
+		Action::PlayPauseToggleAtCursor, { Category::PatternEditor }
+	);
 }
 
 QString Shortcuts::categoryToQString( const Category& category,
@@ -1209,9 +1223,6 @@ QString Shortcuts::categoryToQString( const Category& category,
 	switch ( category ) {
 	case Category::None:
 		return QString();
-	case Category::CommandNoArgs:
-		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (0 args)" );
-		break;
 	case Category::Command1Args:
 		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "Commands (1 arg)" );
 		break;
@@ -1238,6 +1249,14 @@ QString Shortcuts::categoryToQString( const Category& category,
 		return commonStrings.getComponentEditorName();
 	case Category::InstrumentEditor:
 		return commonStrings.getInstrumentEditorName();
+	case Category::MainToolBar:
+		return commonStrings.getMainToolBarName();
+	case Category::Mixer:
+		return commonStrings.getMixerTab();
+	case Category::SoundLibrary:
+		return commonStrings.getSoundLibraryName();
+	case Category::SampleEditor:
+		return commonStrings.getSampleEditorName();
 	case Category::All:
 		sLegacy = QT_TRANSLATE_NOOP( "Shortcuts", "All Categories" );
 		break;

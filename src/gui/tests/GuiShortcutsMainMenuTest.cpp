@@ -594,13 +594,9 @@ void GuiShortcutsMainMenuTest::testShowDonate()
 void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 {
 	___INFOLOG( "" );
+	using Category = Shortcuts::Category;
 	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
 	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
-	const auto info = pShortcuts->getActionInfo( Action::NewPattern );
-	const QString sDescription =
-		pShortcuts->describe( Action::NewPattern, *pCommonStrings );
-	const QString sColumn =
-		Shortcuts::categoriesToQString( info, *pCommonStrings );
 
 	PreferencesDialog dialog( nullptr );
 	auto pCategories =
@@ -608,7 +604,30 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 	auto pList = dialog.findChild<QTreeWidget*>( "shortcutListView" );
 	CPPUNIT_ASSERT( pCategories != nullptr && pList != nullptr );
 
-	auto selectCategory = [&]( Shortcuts::Category category ) {
+	// Categories without any action are not offered yet.
+	QStringList categoryLabels;
+	for ( int ii = 0; ii < pCategories->topLevelItemCount(); ++ii ) {
+		categoryLabels << pCategories->topLevelItem( ii )->text( 0 );
+	}
+	QStringList expectedLabels;
+	for ( const auto category :
+		  { Category::Command1Args, Category::Command2Args,
+			Category::CommandManyArgs, Category::MainMenu,
+			Category::MainToolBar, Category::VirtualKeyboard,
+			Category::PlaylistEditor, Category::PatternEditor,
+			Category::SongEditor, Category::Mixer, Category::ComponentEditor,
+			Category::InstrumentEditor, Category::SoundLibrary,
+			Category::All } ) {
+		expectedLabels << Shortcuts::categoryToQString(
+			category, *pCommonStrings
+		);
+	}
+	CPPUNIT_ASSERT_EQUAL(
+		expectedLabels.join( "|" ).toStdString(),
+		categoryLabels.join( "|" ).toStdString()
+	);
+
+	auto selectCategory = [&]( Category category ) {
 		const QString sLabel =
 			Shortcuts::categoryToQString( category, *pCommonStrings );
 		const auto items =
@@ -616,7 +635,12 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 		CPPUNIT_ASSERT_EQUAL( 1, static_cast<int>( items.size() ) );
 		emit pCategories->itemClicked( items[0], 0 );
 	};
-	auto listed = [&]() {
+	auto listed = [&]( Action action ) {
+		const QString sDescription =
+			pShortcuts->describe( action, *pCommonStrings );
+		const QString sColumn = Shortcuts::categoriesToQString(
+			pShortcuts->getActionInfo( action ), *pCommonStrings
+		);
 		for ( const auto* pItem :
 			  pList->findItems( sDescription, Qt::MatchExactly, 1 ) ) {
 			if ( pItem->text( 2 ) == sColumn ) {
@@ -626,17 +650,33 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 		return false;
 	};
 
-	for ( const auto category :
-		  { Shortcuts::Category::MainMenu, Shortcuts::Category::SongEditor,
-			Shortcuts::Category::All } ) {
-		selectCategory( category );
-		CPPUNIT_ASSERT_MESSAGE(
-			Shortcuts::categoryToQString( category, *pCommonStrings )
-				.toStdString(),
-			listed()
-		);
+	const std::vector<std::pair<Action, std::vector<Category>>> expected{
+		{ Action::NewPattern, { Category::MainMenu, Category::SongEditor } },
+		{ Action::ShowMixer, { Category::MainMenu, Category::MainToolBar } },
+		{ Action::ImportDrumkit,
+		  { Category::MainMenu, Category::SoundLibrary } },
+		{ Action::PlayPauseToggleAtCursor,
+		  { Category::SongEditor, Category::PatternEditor } },
+		{ Action::MasterMute, { Category::Mixer } },
+		{ Action::LoadNextDrumkit, { Category::SoundLibrary } },
+	};
+	for ( const auto& [action, categories] : expected ) {
+		auto all = categories;
+		all.push_back( Category::All );
+		for ( const auto category : all ) {
+			selectCategory( category );
+			CPPUNIT_ASSERT_MESSAGE(
+				QString( "[%1] in [%2]" )
+					.arg( static_cast<int>( action ) )
+					.arg( Shortcuts::categoryToQString(
+						category, *pCommonStrings
+					) )
+					.toStdString(),
+				listed( action )
+			);
+		}
 	}
-	selectCategory( Shortcuts::Category::PatternEditor );
-	CPPUNIT_ASSERT( !listed() );
+	selectCategory( Category::PatternEditor );
+	CPPUNIT_ASSERT( !listed( Action::NewPattern ) );
 	___INFOLOG( "passed" );
 }

@@ -158,9 +158,13 @@ class ShortcutHandler : public QObject,
 					  const H2Core::Shortcuts::ActionInfo& info,
 					  ShortcutArgs* pArgs );
 
-	/** One per #H2Core::Shortcuts::Category. */
-	void executeCommandNoArgs( H2Core::Shortcuts::Action action,
-							   QObject* pQObject );
+	// One per #H2Core::Shortcuts::Category.
+
+	/** Transport, tempo and the toolbar buttons, as well as transport
+	 * actions without a widget of their own. */
+	void executeMainToolBar( H2Core::Shortcuts::Action action );
+	void executeMixer( H2Core::Shortcuts::Action action );
+	void executeSoundLibrary( H2Core::Shortcuts::Action action );
 	/** Settings of the BeatCounter in the main toolbar. */
 	void stepBeatCounter( H2Core::Shortcuts::Action action );
 	void executeCommand1Args( H2Core::Shortcuts::Action action,
@@ -175,9 +179,11 @@ class ShortcutHandler : public QObject,
 	/** Acts on the selection of the visible editor or, if there is none,
 	 * on the note at its keyboard cursor. */
 	void executePatternEditor( H2Core::Shortcuts::Action action );
-	/** Acts on the selected pattern, as the popup of the pattern list does
-	 * on the pattern it was opened on. */
-	void executeSongEditor( H2Core::Shortcuts::Action action );
+	/** The pattern list actions act on the selected pattern, as the popup
+	 * of the pattern list does on the pattern it was opened on.
+	 * @a pQObject received the key event. */
+	void executeSongEditor( H2Core::Shortcuts::Action action,
+							QObject* pQObject );
 	/** Acts on the current component of the component editor. */
 	void executeComponentEditor( H2Core::Shortcuts::Action action );
 	/** Properties of the selected instrument. */

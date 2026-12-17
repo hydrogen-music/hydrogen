@@ -1138,6 +1138,17 @@ CommonStrings::CommonStrings(){
 	/*: Name of the editor of an instrument's general parameters. Also a
 	 *  category in Preferences > Shortcuts. */
 	m_sInstrumentEditorName = tr( "Instrument Editor" );
+	/*: Name of the toolbar at the top of the main window holding the
+	 *  transport controls. Also a category in Preferences > Shortcuts. */
+	m_sMainToolBarName = tr( "Main Toolbar" );
+	/*: Descriptive text in the tab to view the sound library at the
+	 *  bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure
+	 *  to check the corresponding tab bar! Also a category in Preferences >
+	 *  Shortcuts. */
+	m_sSoundLibraryName = tr( "Library" );
+	/*: Name of the dialog editing the sample of an instrument layer. Also a
+	 *  category in Preferences > Shortcuts. */
+	m_sSampleEditorName = tr( "Sample Editor" );
 
 	/*: Presented as an option to always e.g. perform an action. */
 	m_sOptionAlways = tr( "Always" );
@@ -1225,7 +1236,7 @@ CommonStrings::CommonStrings(){
 	 *  loading as well as the MIDI configuration. */
 	m_sMappingTab = tr( "Mapping" );
 	/*: Tab of the embedded plugin UI showing per-instrument mixer
-	 *  strips. */
+	 *  strips. Also a category in Preferences > Shortcuts. */
 	m_sMixerTab = tr( "Mixer" );
 	m_sLoadSongButton = tr( "Load song" );
 	m_sLoadPatternButton = tr( "Load pattern" );

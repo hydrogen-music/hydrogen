@@ -764,10 +764,10 @@ New categories, each with its own block of IDs:
 
 | Category | IDs | Label |
 |---|---|---|
-| `MainToolBar` | 1100–1199 | new string, see [Open decisions](#open-decisions-2026-12-16) |
+| `MainToolBar` | 1100–1199 | "Main Toolbar" (new, approved 2026-12-16) |
 | `Mixer` | 1200–1299 | `getMixerTab()` "Mixer" |
-| `SoundLibrary` | 1300–1399 | "Library", moved from `Rack` (open) |
-| `SampleEditor` | 1400–1499 | new string (open) |
+| `SoundLibrary` | 1300–1399 | "Library", moved from `Rack` (approved) |
+| `SampleEditor` | 1400–1499 | "Sample Editor" (new, approved) |
 
 The block 0–99 stays unused. The `CommandNoArgs` actions move to the block
 of their new home and get new IDs. No release contains the shortcut code
@@ -791,13 +791,34 @@ actions keep their behaviour in this phase. `PlayPauseToggleAtCursor` keeps
 receiving the object the key event was sent to. The plugin-host gate
 (`isShortcutGatedUnderPluginHost`) is keyed by action and stays as it is.
 
+Implemented on 2026-12-17:
+
+- IDs: `MainToolBar` 1100–1136 and `Mixer` 1200–1204 in the order of the
+  old block, `SoundLibrary` 1300–1301, `PlaylistNextSong` /
+  `PlaylistPrevSong` 611–612, `PlayPauseToggleAtCursor` 808 and
+  `TimelineToggle` 809. The markers `FirstWith0Args` / `LastWith0Args` are
+  gone.
+- The extra categories of the 10a table naming `MainToolBar` and
+  `SoundLibrary` are added here.
+- `executeMainToolBar()`, `executeMixer()` and `executeSoundLibrary()` are
+  new. `executeSongEditor()` receives the object of the key event and runs
+  `PlayPauseToggleAtCursor` and `TimelineToggle` before looking for a
+  selected pattern. `executePlaylistEditor()` switches songs before looking
+  for the editor.
+- *Preferences > Shortcuts* lists `SampleEditor` once it holds actions
+  (Phase 15).
+- `PlayPauseToggleAtCursor` keeps its default bindings. It is the only
+  action of an editor category with defaults.
+- The bindings stored in `src/tests/data/preferences/current.conf` and
+  `midi-instrument-mapping.conf` are moved to the new IDs.
+
 ### 10c: `Command*Args` become `Midi*Args`
 
 `Command1Args`, `Command2Args` and `CommandManyArgs` are renamed to
 `Midi1Args`, `Midi2Args` and `MidiManyArgs`, along with their executors
 (`executeMidi1Args`, …). These actions mirror `MidiAction`s with parameters
 and ask for them in `InputCaptureDialog`. Their IDs (100–399) stay. Their
-labels "Commands (1 arg)" etc. change accordingly (open).
+labels change to "MIDI actions (1 arg)" etc. (approved 2026-12-16).
 
 ### 10d: The Rack and the Mixer follow the shortcut
 

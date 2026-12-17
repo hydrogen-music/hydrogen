@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <vector>
 
 #include <QCoreApplication>
@@ -45,13 +46,17 @@ using Category = Shortcuts::Category;
 using Description = Shortcuts::Description;
 
 /** All categories an action can belong to. */
+/** The category owning each block of 100 IDs, indexed by block. The first
+ * block belonged to the dropped `CommandNoArgs` and stays unused. */
 const std::vector<Category> actionCategories{
-	Category::CommandNoArgs,   Category::Command1Args,
+	Category::None,			   Category::Command1Args,
 	Category::Command2Args,	   Category::CommandManyArgs,
 	Category::VirtualKeyboard, Category::MainMenu,
 	Category::PlaylistEditor,  Category::PatternEditor,
 	Category::SongEditor,	   Category::ComponentEditor,
-	Category::InstrumentEditor
+	Category::InstrumentEditor, Category::MainToolBar,
+	Category::Mixer,		   Category::SoundLibrary,
+	Category::SampleEditor
 };
 
 /** Marks every string of the "Shortcuts" context as translated. */
@@ -678,12 +683,117 @@ void ShortcutsTest::testDescribeUnknownAction() {
 	const CommonStrings strings;
 	const auto pShortcuts = createShortcuts();
 	for ( const auto action :
-		  { Shortcuts::Action::Null, Shortcuts::Action::LastWith0Args,
+		  { Shortcuts::Action::Null, static_cast<Shortcuts::Action>( 1 ),
 			static_cast<Shortcuts::Action>( 4711 ) } ) {
 		CPPUNIT_ASSERT( pShortcuts->describe( action, strings ).isEmpty() );
 		CPPUNIT_ASSERT(
 			pShortcuts->getActionInfo( action ).homeCategory == Category::None
 		);
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testCommandNoArgsMoved() {
+	___INFOLOG( "" );
+
+	struct Expected {
+		Action action;
+		Category home;
+		std::vector<Category> extra;
+	};
+	std::vector<Expected> expected;
+	for ( const auto action :
+		  { Action::Panic,
+			Action::Play,
+			Action::Pause,
+			Action::Stop,
+			Action::PlayPauseToggle,
+			Action::PlayStopToggle,
+			Action::RecordReady,
+			Action::RecordStrobe,
+			Action::RecordStrobeToggle,
+			Action::RecordExit,
+			Action::JumpToStart,
+			Action::JumpBarForward,
+			Action::JumpBarBackward,
+			Action::BPMIncreaseCoarse,
+			Action::BPMDecreaseCoarse,
+			Action::BPMIncreaseFine,
+			Action::BPMDecreaseFine,
+			Action::BeatCounter,
+			Action::TapTempo,
+			Action::MetronomeToggle,
+			Action::JackTransportToggle,
+			Action::JackTimebaseToggle,
+			Action::SongModeToggle,
+			Action::LoopModeToggle,
+			Action::CountIn,
+			Action::CountInPauseToggle,
+			Action::CountInStopToggle,
+			Action::EditorInputModeSelect,
+			Action::EditorInputModeDraw,
+			Action::PatternMode,
+			Action::SongMode,
+			Action::RubberBandBatchModeToggle,
+			Action::IpcConnectionToggle,
+			Action::BeatCounterBeatLengthIncrease,
+			Action::BeatCounterBeatLengthDecrease,
+			Action::BeatCounterTotalBeatsIncrease,
+			Action::BeatCounterTotalBeatsDecrease } ) {
+		expected.push_back( { action, Category::MainToolBar, {} } );
+	}
+	for ( const auto action :
+		  { Action::MasterMute, Action::MasterUnmute, Action::MasterMuteToggle,
+			Action::MasterVolumeIncrease, Action::MasterVolumeDecrease } ) {
+		expected.push_back( { action, Category::Mixer, {} } );
+	}
+	expected.push_back(
+		{ Action::PlayPauseToggleAtCursor,
+		  Category::SongEditor,
+		  { Category::PatternEditor } }
+	);
+	expected.push_back( { Action::TimelineToggle, Category::SongEditor, {} } );
+	for ( const auto action :
+		  { Action::PlaylistNextSong, Action::PlaylistPrevSong } ) {
+		expected.push_back( { action, Category::PlaylistEditor, {} } );
+	}
+	for ( const auto action :
+		  { Action::LoadNextDrumkit, Action::LoadPrevDrumkit } ) {
+		expected.push_back( { action, Category::SoundLibrary, {} } );
+	}
+	// Offered by the main menu and by buttons or popup menus elsewhere.
+	for ( const auto action :
+		  { Action::ShowPlaylist, Action::ShowDirector, Action::ShowMixer,
+			Action::ShowRack, Action::ShowAutomation, Action::ShowPlaybackTrack,
+			Action::ShowPreferencesDialog, Action::ShowMidiControlDialog } ) {
+		expected.push_back(
+			{ action, Category::MainMenu, { Category::MainToolBar } }
+		);
+	}
+	for ( const auto action :
+		  { Action::ImportDrumkit, Action::ImportOnlineDrumkit,
+			Action::ImportOnlinePattern } ) {
+		expected.push_back(
+			{ action, Category::MainMenu, { Category::SoundLibrary } }
+		);
+	}
+	expected.push_back(
+		{ Action::NewPattern, Category::MainMenu, { Category::SongEditor } }
+	);
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, home, extra] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.homeCategory == home );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.extraCategories == extra );
+	}
+
+	// The block of the dropped category holds no action anymore.
+	for ( const auto& [action, info] : pDefaults->getActionInfoMap() ) {
+		CPPUNIT_ASSERT( static_cast<int>( action ) >= 100 );
 	}
 
 	___INFOLOG( "passed" );
@@ -741,6 +851,9 @@ void ShortcutsTest::testCategoryLabels() {
 	auto categories = actionCategories;
 	categories.push_back( Category::All );
 	for ( const auto category : categories ) {
+		if ( category == Category::None ) {
+			continue;
+		}
 		const auto sLabel = Shortcuts::categoryToQString( category, strings );
 		CPPUNIT_ASSERT_MESSAGE(
 			QString::number( static_cast<int>( category ) ).toStdString(),
@@ -753,6 +866,22 @@ void ShortcutsTest::testCategoryLabels() {
 	CPPUNIT_ASSERT(
 		Shortcuts::categoryToQString( Category::PatternEditor, strings ) ==
 		strings.getPatternEditorName()
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::MainToolBar, strings ) ==
+		strings.getMainToolBarName()
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::Mixer, strings ) ==
+		strings.getMixerTab()
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::SoundLibrary, strings ) ==
+		strings.getSoundLibraryName()
+	);
+	CPPUNIT_ASSERT(
+		Shortcuts::categoryToQString( Category::SampleEditor, strings ) ==
+		strings.getSampleEditorName()
 	);
 	CPPUNIT_ASSERT(
 		Shortcuts::categoryToQString( Category::SongEditor, strings ) ==
@@ -773,8 +902,16 @@ void ShortcutsTest::testCategoryLabels() {
 void ShortcutsTest::testEditorCategoriesHaveNoDefaults() {
 	___INFOLOG( "" );
 
+	// Moved from the dropped `CommandNoArgs` (Phase 10b) along with its
+	// default bindings.
+	const std::set<Action> movedWithDefaults{ Action::PlayPauseToggleAtCursor };
+
 	const auto pDefaults = createDefaults();
 	for ( const auto& [action, info] : pDefaults->getActionInfoMap() ) {
+		if ( movedWithDefaults.count( action ) > 0 ) {
+			CPPUNIT_ASSERT( !pDefaults->getKeySequence( action ).isEmpty() );
+			continue;
+		}
 		if ( info.homeCategory != Category::PatternEditor &&
 			 info.homeCategory != Category::SongEditor &&
 			 info.homeCategory != Category::ComponentEditor &&
@@ -1074,7 +1211,7 @@ void ShortcutsTest::testMainToolBarActions() {
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
 			sAction, pDefaults->getActionInfo( action ).homeCategory ==
-						 Category::CommandNoArgs
+						 Category::MainToolBar
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(
 			sAction, sDescription.toStdString(),

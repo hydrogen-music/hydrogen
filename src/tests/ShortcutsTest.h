@@ -51,6 +51,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testEveryActionIsDescribed );
 	CPPUNIT_TEST( testDescriptionsAreUnique );
 	CPPUNIT_TEST( testDescribeUnknownAction );
+	CPPUNIT_TEST( testCommandNoArgsMoved );
 	CPPUNIT_TEST( testExtraCategories );
 	CPPUNIT_TEST( testCategoryLabels );
 	CPPUNIT_TEST( testEditorCategoriesHaveNoDefaults );
@@ -88,6 +89,9 @@ public:
 	/** Catches ambiguous composed descriptions. */
 	void testDescriptionsAreUnique();
 	void testDescribeUnknownAction();
+	/** Phase 10b: every former `CommandNoArgs` action has the home of its
+	 * GUI element. */
+	void testCommandNoArgsMoved();
 	void testExtraCategories();
 	void testCategoryLabels();
 	/** The defaults are meant to be unique throughout Hydrogen and the

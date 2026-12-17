@@ -29,6 +29,7 @@
 #include "../HydrogenApp.h"
 #include "../Skin.h"
 
+#include <core/CommonStrings.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Preferences/Theme.h>
 
@@ -143,10 +144,8 @@ void Rack::updateIcons()
 		m_pComponentEditor, QIcon( sIconPath + "component-editor.svg" ),
 		tr( "Comp." )
 	);
-	/*: Descriptive text in the tab to view the sound library at the
-	 * bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure to
-	 * check the corresponding tab bar! */
 	addTab(
-		m_pSoundLibraryPanel, QIcon( sIconPath + "folder.svg" ), tr( "Library" )
+		m_pSoundLibraryPanel, QIcon( sIconPath + "folder.svg" ),
+		HydrogenApp::get_instance()->getCommonStrings()->getSoundLibraryName()
 	);
 }

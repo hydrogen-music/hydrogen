@@ -25,8 +25,9 @@
 
 #include "GuiTestFixture.h"
 
-/** Shortcuts of the categories `CommandNoArgs`, `Command1Args`,
- * `Command2Args` and `CommandManyArgs` (proposal 0007, Phase T).
+/** Shortcuts of the categories `Command1Args`, `Command2Args` and
+ * `CommandManyArgs` and of those of the dropped `CommandNoArgs` (proposal
+ * 0007, Phase T and 10b).
  *
  * Arguments are typed into the input dialogs the GUI shows for them. None of
  * these actions is undoable so far, which the tests record by checking the
