@@ -42,7 +42,6 @@
 #include "HydrogenApp.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
 #include "Rack/ComponentEditor/ComponentView.h"
-#include "Rack/Rack.h"
 #include "SampleEditor/SampleEditor.h"
 #include "Skin.h"
 #include "Widgets/InlineEdit.h"
@@ -220,28 +219,7 @@ void collapseAll()
 void GuiShortcutsComponentEditorTest::setUp()
 {
 	GuiTestFixture::setUp();
-	auto pRack = helper()->getHydrogenApp()->getRack();
-	CPPUNIT_ASSERT( pRack != nullptr );
-	m_bRackWasVisible = pRack->isVisible();
-	m_nRackTab = pRack->currentIndex();
-	helper()->getHydrogenApp()->showRack( true );
-	for ( int ii = 0; ii < pRack->count(); ++ii ) {
-		auto pTab = pRack->widget( ii );
-		if ( pTab == editor() || pTab->isAncestorOf( editor() ) ) {
-			pRack->setTabEnabled( ii, true );
-			pRack->setCurrentIndex( ii );
-		}
-	}
 	selectInstrument( 0 );
-	CPPUNIT_ASSERT( editor()->isVisible() );
-}
-
-void GuiShortcutsComponentEditorTest::tearDown()
-{
-	auto pRack = helper()->getHydrogenApp()->getRack();
-	pRack->setCurrentIndex( m_nRackTab );
-	helper()->getHydrogenApp()->showRack( m_bRackWasVisible );
-	GuiTestFixture::tearDown();
 }
 
 void GuiShortcutsComponentEditorTest::testFirstComponentIsCurrent()

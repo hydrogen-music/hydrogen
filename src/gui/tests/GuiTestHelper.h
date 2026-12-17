@@ -34,6 +34,7 @@
 #include <QWidget>
 
 #include <core/Preferences/Shortcuts.h>
+#include <core/SoundLibrary/SoundLibraryInfo.h>
 
 #include "ScriptedDialogProvider.h"
 
@@ -204,6 +205,10 @@ class GuiTestHelper {
 	bool m_bInitialShowAutomationArea;
 	bool m_bInitialShowPlaybackTrack;
 	QString m_sInitialDefaultEditor;
+	/** Shortcuts bring tabs of the Rack and the sound library to the
+	 * front. */
+	int m_nInitialRackTab;
+	H2Core::SoundLibraryInfo::Type m_initialLibraryType;
 	std::unique_ptr<UrlCatcher> m_pUrlCatcher;
 };
 

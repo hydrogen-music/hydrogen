@@ -27,14 +27,17 @@
 #include <core/Basics/Song.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Preferences/Shortcuts.h>
+#include <core/SoundLibrary/SoundLibraryInfo.h>
 
 #include "HydrogenApp.h"
 #include "MainForm.h"
+#include "Mixer/Mixer.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/ComponentEditor/ComponentEditor.h"
 #include "Rack/InstrumentEditor.h"
 #include "Rack/Rack.h"
 #include "Rack/SoundLibrary/SoundLibraryPanel.h"
+#include "Rack/SoundLibrary/SoundLibraryTree.h"
 #include "ShortcutHandler.h"
 
 #include <QAction>
@@ -224,50 +227,106 @@ void GuiShortcutHandlerTest::testExecuteShortcutWithMissingArgs()
 void GuiShortcutHandlerTest::testRackShowsTabOfShortcut()
 {
 	___INFOLOG( "" );
+	using Type = SoundLibraryInfo::Type;
 	auto pHydrogenApp = helper()->getHydrogenApp();
 	auto pRack = pHydrogenApp->getRack();
 	CPPUNIT_ASSERT( pRack != nullptr );
-	const bool bRackWasVisible = pRack->isVisible();
-	const int nRackTab = pRack->currentIndex();
+	auto pLibrary = pRack->getSoundLibraryPanel();
 	auto pUndoStack = helper()->getUndoStack();
 
-	const std::vector<std::pair<Action, QWidget*>> cases{
-		{ Action::InstrumentFilterToggle, pRack->getInstrumentEditor() },
-		{ Action::SelectNextComponent, pRack->getComponentEditor() },
-		{ Action::LoadNextDrumkit, pRack->getSoundLibraryPanel() },
+	struct Case {
+		Action action;
+		QWidget* pTab;
+		/** Number of undo steps the action itself adds. */
+		int nUndoSteps;
 	};
-	for ( const auto& [action, pTab] : cases ) {
+	const std::vector<Case> cases{
+		{ Action::InstrumentFilterToggle, pRack->getInstrumentEditor(), 1 },
+		{ Action::SelectNextComponent, pRack->getComponentEditor(), 0 },
+		{ Action::LoadNextDrumkit, pLibrary, 1 },
+	};
+	for ( const auto& [action, pTab, nUndoSteps] : cases ) {
+		const auto sAction = QString::number( static_cast<int>( action ) );
 		pHydrogenApp->showRack( false );
 		// Any other tab.
 		pRack->setCurrentIndex(
 			( pRack->indexOf( pTab ) + 1 ) % pRack->count()
 		);
 		CPPUNIT_ASSERT( pRack->currentWidget() != pTab );
-		const int nUndoSteps = pUndoStack->count();
+		pLibrary->showTab( Type::Pattern );
+		const int nUndoStepsBefore = pUndoStack->count();
 
 		helper()->trigger( action );
 		CPPUNIT_ASSERT_MESSAGE(
 			QString( "[%1] did not show the rack" )
-				.arg( static_cast<int>( action ) )
+				.arg( sAction )
 				.toStdString(),
 			pRack->isVisible()
 		);
 		CPPUNIT_ASSERT_MESSAGE(
-			QString( "[%1] did not show its tab" )
-				.arg( static_cast<int>( action ) )
-				.toStdString(),
+			QString( "[%1] did not show its tab" ).arg( sAction ).toStdString(),
 			pRack->currentWidget() == pTab
 		);
+		// Loading a drumkit shows the drumkits of the library.
+		const auto expectedType =
+			pTab == pLibrary ? Type::Drumkit : Type::Pattern;
+		CPPUNIT_ASSERT_MESSAGE(
+			QString( "[%1] inner library tab" ).arg( sAction ).toStdString(),
+			pLibrary->getCurrentTree()->getType() == expectedType
+		);
 
-		if ( action != Action::SelectNextComponent ) {
-			helper()->waitUntil(
-				[=]() { return pUndoStack->count() == nUndoSteps + 1; },
-				"action was not done"
-			);
-		}
+		// Showing a tab is a view change and adds no undo step.
+		helper()->waitUntil(
+			[=]() {
+				return pUndoStack->count() == nUndoStepsBefore + nUndoSteps;
+			},
+			"action was not done"
+		);
+		helper()->waitForEvents();
+		CPPUNIT_ASSERT_EQUAL(
+			nUndoStepsBefore + nUndoSteps, pUndoStack->count()
+		);
 	}
+	___INFOLOG( "passed" );
+}
 
-	pRack->setCurrentIndex( nRackTab );
-	pHydrogenApp->showRack( bRackWasVisible );
+void GuiShortcutHandlerTest::testMixerShowsForShortcut()
+{
+	___INFOLOG( "" );
+	using Argument = Shortcuts::Argument;
+	auto pHydrogenApp = helper()->getHydrogenApp();
+	auto pMixer = pHydrogenApp->getMixer();
+	auto pRack = pHydrogenApp->getRack();
+	auto pSong = helper()->getSong();
+	const bool bWasMuted = pSong->getIsMuted();
+
+	pHydrogenApp->showMixer( false );
+	CPPUNIT_ASSERT( !pMixer->isVisible() );
+	helper()->trigger( Action::MasterMuteToggle );
+	CPPUNIT_ASSERT( pMixer->isVisible() );
+	helper()->waitUntil(
+		[=]() { return pSong->getIsMuted() != bWasMuted; },
+		"master mute was not toggled"
+	);
+	helper()->trigger( Action::MasterMuteToggle );
+	helper()->waitUntil(
+		[=]() { return pSong->getIsMuted() == bWasMuted; },
+		"master mute was not toggled back"
+	);
+
+	// Only the home category counts. This action is also listed under the
+	// Mixer, but belongs to the instrument editor.
+	pHydrogenApp->showMixer( false );
+	pHydrogenApp->showRack( false );
+	handler()->executeShortcut(
+		Action::StripFilterCutoff,
+		ShortcutArgs{
+			{ Argument::Instrument, "0" }, { Argument::FilterCutoff, "64" }
+		}
+	);
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pMixer->isVisible() );
+	CPPUNIT_ASSERT( pRack->isVisible() );
+	CPPUNIT_ASSERT( pRack->currentWidget() == pRack->getInstrumentEditor() );
 	___INFOLOG( "passed" );
 }

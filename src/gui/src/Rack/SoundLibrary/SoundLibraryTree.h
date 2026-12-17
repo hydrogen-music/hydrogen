@@ -53,6 +53,7 @@ class SoundLibraryTree : public QTreeWidget,
 
 	const std::map<QTreeWidgetItem*, std::shared_ptr<H2Core::SoundLibraryInfo>>&
 	getRegistry() const;
+	H2Core::SoundLibraryInfo::Type getType() const;
 
 	void updateFont();
 	void updateInfo();
@@ -163,6 +164,10 @@ inline const std::
 	SoundLibraryTree::getRegistry() const
 {
 	return m_registry;
+}
+inline H2Core::SoundLibraryInfo::Type SoundLibraryTree::getType() const
+{
+	return m_type;
 }
 
 #endif

@@ -331,6 +331,26 @@ SoundLibraryTree* SoundLibraryPanel::getCurrentTree()
 	}
 }
 
+void SoundLibraryPanel::showTab( SoundLibraryInfo::Type type )
+{
+	if ( m_pTabWidget == nullptr ) {
+		return;
+	}
+
+	switch ( type ) {
+	case SoundLibraryInfo::Type::Drumkit:
+	case SoundLibraryInfo::Type::Instrument:
+		m_pTabWidget->setCurrentWidget( m_pDrumkitTree );
+		break;
+	case SoundLibraryInfo::Type::Pattern:
+		m_pTabWidget->setCurrentWidget( m_pPatternTree );
+		break;
+	case SoundLibraryInfo::Type::Song:
+		m_pTabWidget->setCurrentWidget( m_pSongTree );
+		break;
+	}
+}
+
 void SoundLibraryPanel::soundLibraryChangedEvent()
 {
 	updateTree();

@@ -101,6 +101,21 @@ void Rack::showSoundLibrary()
 	HydrogenApp::pPreferences()->setRackLastTab( 2 );
 }
 
+void Rack::showTab( Tab tab )
+{
+	switch ( tab ) {
+	case Tab::InstrumentEditor:
+		setCurrentWidget( m_pInstrumentEditor );
+		break;
+	case Tab::ComponentEditor:
+		setCurrentWidget( m_pComponentEditor );
+		break;
+	case Tab::SoundLibrary:
+		setCurrentWidget( m_pSoundLibraryPanel );
+		break;
+	}
+}
+
 void Rack::updateStyleSheet()
 {
 	const auto pColorTheme = HydrogenApp::pPreferences()->getColorTheme();

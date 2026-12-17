@@ -39,6 +39,7 @@ class GuiShortcutHandlerTest : public GuiTestFixture {
 	CPPUNIT_TEST( testExecuteShortcutWithArgs );
 	CPPUNIT_TEST( testExecuteShortcutWithMissingArgs );
 	CPPUNIT_TEST( testRackShowsTabOfShortcut );
+	CPPUNIT_TEST( testMixerShowsForShortcut );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -51,8 +52,12 @@ class GuiShortcutHandlerTest : public GuiTestFixture {
 	void testExecuteShortcutWithArgs();
 	void testExecuteShortcutWithMissingArgs();
 	/** Shortcuts of the instrument editor, the component editor and the
-	 * sound library show the rack and bring their tab to the front. */
+	 * sound library show the rack and bring their tab to the front. Library
+	 * actions about one kind of artifact show its inner tab. */
 	void testRackShowsTabOfShortcut();
+	/** Shortcuts of the Mixer show it. Actions merely listed under the
+	 * Mixer do not. */
+	void testMixerShowsForShortcut();
 };
 
 #endif	// H2C_GUI_SHORTCUT_HANDLER_TEST_H

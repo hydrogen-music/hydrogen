@@ -53,10 +53,7 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST_SUITE_END();
 
    public:
-	/** Shows the component editor, since some of its widgets only react
-	 * while visible. */
 	void setUp() override;
-	void tearDown() override;
 
 	/** Only the view of the current component is highlighted. */
 	void testFirstComponentIsCurrent();
@@ -102,10 +99,6 @@ class GuiShortcutsComponentEditorTest : public GuiTestFixture {
 	/** Except for adding one, the layer actions do nothing in a component
 	 * without layers. */
 	void testLayerActionsWithoutLayer();
-
-   private:
-	bool m_bRackWasVisible = false;
-	int m_nRackTab = 0;
 };
 
 #endif	// H2C_GUI_SHORTCUTS_COMPONENT_EDITOR_TEST_H

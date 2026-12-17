@@ -38,6 +38,7 @@
 #include <core/Midi/Midi.h>
 #include <core/Midi/MidiAction.h>
 #include <core/SoundLibrary/SoundLibraryDatabase.h>
+#include <core/SoundLibrary/SoundLibraryInfo.h>
 
 #include "DialogProvider.h"
 #include "HydrogenApp.h"
@@ -63,6 +64,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 
 using namespace H2Core;
 
@@ -452,7 +454,7 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		}
 	}
 
-	showRackTab( info.homeCategory );
+	showElementOf( action, info.homeCategory );
 
 	switch ( info.homeCategory ) {
 	case Shortcuts::Category::VirtualKeyboard:
@@ -491,34 +493,58 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 	}
 }
 
-void ShortcutHandler::showRackTab( H2Core::Shortcuts::Category category )
+namespace {
+/** The kind of artifact a library action is about, so the sound library
+ * shows its inner tab. Empty for actions about no particular kind. */
+std::optional<SoundLibraryInfo::Type> libraryTypeOf(
+	H2Core::Shortcuts::Action action
+)
+{
+	switch ( action ) {
+	case Shortcuts::Action::LoadNextDrumkit:
+	case Shortcuts::Action::LoadPrevDrumkit:
+		return SoundLibraryInfo::Type::Drumkit;
+	default:
+		return std::nullopt;
+	}
+}
+}  // namespace
+
+void ShortcutHandler::showElementOf( H2Core::Shortcuts::Action action,
+									 H2Core::Shortcuts::Category category )
 {
 	auto pHydrogenApp = HydrogenApp::get_instance();
-	auto pRack = pHydrogenApp->getRack();
-	if ( pRack == nullptr ) {
-		ERRORLOG( "no Rack" );
-		return;
-	}
 
-	QWidget* pTab = nullptr;
+	Rack::Tab tab;
 	switch ( category ) {
+	case Shortcuts::Category::Mixer:
+		pHydrogenApp->showMixer( true );
+		return;
 	case Shortcuts::Category::InstrumentEditor:
-		pTab = pRack->getInstrumentEditor();
+		tab = Rack::Tab::InstrumentEditor;
 		break;
 	case Shortcuts::Category::ComponentEditor:
-		pTab = pRack->getComponentEditor();
+		tab = Rack::Tab::ComponentEditor;
 		break;
 	case Shortcuts::Category::SoundLibrary:
-		pTab = pRack->getSoundLibraryPanel();
+		tab = Rack::Tab::SoundLibrary;
 		break;
 	default:
 		return;
 	}
 
-	if ( !pRack->isVisible() ) {
-		pHydrogenApp->showRack( true );
+	auto pRack = pHydrogenApp->getRack();
+	if ( pRack == nullptr ) {
+		ERRORLOG( "no Rack" );
+		return;
 	}
-	pRack->setCurrentWidget( pTab );
+	pHydrogenApp->showRack( true );
+	pRack->showTab( tab );
+
+	const auto libraryType = libraryTypeOf( action );
+	if ( libraryType.has_value() ) {
+		pRack->getSoundLibraryPanel()->showTab( *libraryType );
+	}
 }
 
 void ShortcutHandler::executeMainToolBar( H2Core::Shortcuts::Action action,

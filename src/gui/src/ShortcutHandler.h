@@ -186,10 +186,13 @@ class ShortcutHandler : public QObject,
 					  const H2Core::Shortcuts::ActionInfo& info,
 					  ShortcutArgs* pArgs );
 
-	/** Shows the rack with the tab of @a category in front, so the user
-	 * sees what a shortcut of the instrument editor, the component editor
-	 * or the sound library acts on. Other categories are left alone. */
-	void showRackTab( H2Core::Shortcuts::Category category );
+	/** Shows the GUI element of the home category of @a action before it
+	 * runs, so the user sees what it acts on and inline editors are
+	 * visible: the Mixer, or the Rack with the tab of the instrument
+	 * editor, the component editor or the sound library in front. Other
+	 * categories are left alone. */
+	void showElementOf( H2Core::Shortcuts::Action action,
+						H2Core::Shortcuts::Category category );
 
 	// One per #H2Core::Shortcuts::Category.
 

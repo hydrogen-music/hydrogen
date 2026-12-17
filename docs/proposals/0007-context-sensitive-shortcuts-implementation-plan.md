@@ -933,6 +933,22 @@ category, check the Rack, its tab and the inner library tab. The same with
 the Mixer hidden and a `Mixer` action. Showing a tab or window is a view
 change and adds no undo step.
 
+Implemented on 2026-12-17:
+
+- `ShortcutHandler::showElementOf()` runs in `executeShortcut()` after the
+  plugin-host gate and the argument check, before the executor.
+- `Rack::Tab` is `InstrumentEditor`, `ComponentEditor` or `SoundLibrary`.
+  `SoundLibraryPanel::showTab()` shows instruments on the "Drumkits" tab and
+  does nothing in an Open from Library dialog. `SoundLibraryTree::getType()`
+  is new.
+- So far, only `LoadNextDrumkit` / `LoadPrevDrumkit` select an inner
+  library tab ("Drumkits"). Phase 14 adds its actions to `libraryTypeOf()`
+  in `ShortcutHandler.cpp`.
+- `GuiTestHelper::resetState()` restores the Rack tab and the inner library
+  tab, since any shortcut may now change them. `GuiShortcutsComponentEditorTest`
+  no longer shows its tab itself. `GuiShortcutsInstrumentEditorTest` never
+  did.
+
 ### Shortcuts run through their widgets (10e, 10f, Phases 11–13)
 
 Added on 2026-12-17. Many existing shortcuts call a `MidiAction` or

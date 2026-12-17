@@ -44,6 +44,8 @@
 #include "Mixer/Mixer.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 #include "Rack/Rack.h"
+#include "Rack/SoundLibrary/SoundLibraryPanel.h"
+#include "Rack/SoundLibrary/SoundLibraryTree.h"
 #include "ScriptedDialogProvider.h"
 #include "ShortcutHandler.h"
 #include "SongEditor/SongEditorPanel.h"
@@ -105,6 +107,10 @@ GuiTestHelper::GuiTestHelper(
 	m_bInitialShowAutomationArea = pPref->getShowAutomationArea();
 	m_bInitialShowPlaybackTrack = pPref->getShowPlaybackTrack();
 	m_sInitialDefaultEditor = pPref->getDefaultEditor();
+	auto pRack = getHydrogenApp()->getRack();
+	m_nInitialRackTab = pRack->currentIndex();
+	m_initialLibraryType =
+		pRack->getSoundLibraryPanel()->getCurrentTree()->getType();
 }
 
 GuiTestHelper::~GuiTestHelper() = default;
@@ -215,6 +221,9 @@ void GuiTestHelper::resetState()
 		);
 	}
 	hideWindows();
+	auto pRack = pHydrogenApp->getRack();
+	pRack->setCurrentIndex( m_nInitialRackTab );
+	pRack->getSoundLibraryPanel()->showTab( m_initialLibraryType );
 
 	const auto state = pHydrogen->getAudioEngine()->getState();
 	if ( state == H2Core::AudioEngine::State::Playing ||
