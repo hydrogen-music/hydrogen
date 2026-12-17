@@ -2872,7 +2872,7 @@ void PreferencesDialog::updateShortcutsTab() {
 	for ( const auto& [aaction, aactionInfo] : actionInfoMap ) {
 		// Filter by selected category
 		if ( m_selectedCategory == Shortcuts::Category::All ||
-			 m_selectedCategory == aactionInfo.category ) {
+			 aactionInfo.hasCategory( m_selectedCategory ) ) {
 
 			const std::vector<KeySequence> keySequences =
 				m_pShortcuts->getKeySequences( aaction );
@@ -2890,8 +2890,8 @@ void PreferencesDialog::updateShortcutsTab() {
 
 					QStringList labels = {
 						sKeySequence, sDescription,
-						Shortcuts::categoryToQString( aactionInfo.category,
-													  *pCommonStrings ) };
+						Shortcuts::categoriesToQString( aactionInfo,
+														*pCommonStrings ) };
 					auto pItem = new IndexedTreeItem( static_cast<int>(aaction),
 													  shortcutListView, labels );
 

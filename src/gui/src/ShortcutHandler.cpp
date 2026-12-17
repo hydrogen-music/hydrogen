@@ -300,7 +300,7 @@ bool ShortcutHandler::captureArgs( H2Core::Shortcuts::Action action,
 	const QString sTitle =
 		pPref->getShortcuts()->describe( action, *pCommonStrings );
 
-	if ( info.category == Shortcuts::Category::Command1Args ) {
+	if ( info.homeCategory == Shortcuts::Category::Command1Args ) {
 		// Core actions with a single input argument
 
 		auto inputType = InputCaptureDialog::Type::IntMidi;
@@ -369,7 +369,7 @@ bool ShortcutHandler::captureArgs( H2Core::Shortcuts::Action action,
 		pArgs->sArg1 = pInputCaptureDialog->text();
 		delete pInputCaptureDialog;
 	}
-	else if ( info.category == Shortcuts::Category::Command2Args ) {
+	else if ( info.homeCategory == Shortcuts::Category::Command2Args ) {
 		// Core actions with two input arguments
 
 		auto inputType1 = InputCaptureDialog::Type::IntMidi;
@@ -443,7 +443,7 @@ bool ShortcutHandler::captureArgs( H2Core::Shortcuts::Action action,
 		pArgs->sArg2 = pInputCaptureDialog->text();
 		delete pInputCaptureDialog;
 	}
-	else if ( info.category == Shortcuts::Category::CommandManyArgs ) {
+	else if ( info.homeCategory == Shortcuts::Category::CommandManyArgs ) {
 		// Core actions with more than three input arguments
 
 		QString sLabel;
@@ -536,7 +536,8 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 		return;
 	}
 
-	switch ( HydrogenApp::pPreferences()->getShortcuts()->getActionInfo( action ).category ) {
+	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
+	switch ( pShortcuts->getActionInfo( action ).homeCategory ) {
 	case Shortcuts::Category::CommandNoArgs:
 		executeCommandNoArgs( action, pQObject );
 		break;

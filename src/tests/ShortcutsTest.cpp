@@ -497,13 +497,28 @@ void ShortcutsTest::testCategoriesFollowActionBlocks() {
 	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
-		CPPUNIT_ASSERT_MESSAGE( sAction, info.category != Category::None );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.homeCategory != Category::None );
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, info.category == Shortcuts::categoryOf( action )
+			sAction, info.homeCategory == Shortcuts::categoryOf( action )
 		);
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, info.category == pShortcuts->getActionInfo( action ).category
+			sAction,
+			info.homeCategory == pShortcuts->getActionInfo( action ).homeCategory
 		);
+
+		// The extra categories only list the action elsewhere. They must
+		// neither repeat the home nor each other, and filters like None and
+		// All are no place to be listed in.
+		QSet<int> categories{ static_cast<int>( info.homeCategory ) };
+		for ( const auto category : info.extraCategories ) {
+			CPPUNIT_ASSERT_MESSAGE(
+				sAction, category != Category::None && category != Category::All
+			);
+			CPPUNIT_ASSERT_MESSAGE(
+				sAction, !categories.contains( static_cast<int>( category ) )
+			);
+			categories.insert( static_cast<int>( category ) );
+		}
 	}
 
 	// Each category owns exactly one block.
@@ -667,9 +682,53 @@ void ShortcutsTest::testDescribeUnknownAction() {
 			static_cast<Shortcuts::Action>( 4711 ) } ) {
 		CPPUNIT_ASSERT( pShortcuts->describe( action, strings ).isEmpty() );
 		CPPUNIT_ASSERT(
-			pShortcuts->getActionInfo( action ).category == Category::None
+			pShortcuts->getActionInfo( action ).homeCategory == Category::None
 		);
 	}
+
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testExtraCategories() {
+	___INFOLOG( "" );
+
+	const CommonStrings strings;
+	const auto pShortcuts = createShortcuts();
+
+	// Shown in the main menu and as button in the song editor.
+	const auto info = pShortcuts->getActionInfo( Action::NewPattern );
+	CPPUNIT_ASSERT( info.homeCategory == Category::MainMenu );
+	CPPUNIT_ASSERT(
+		info.extraCategories ==
+		std::vector<Category>{ Category::SongEditor }
+	);
+	CPPUNIT_ASSERT( info.hasCategory( Category::MainMenu ) );
+	CPPUNIT_ASSERT( info.hasCategory( Category::SongEditor ) );
+	CPPUNIT_ASSERT( !info.hasCategory( Category::PatternEditor ) );
+	CPPUNIT_ASSERT( !info.hasCategory( Category::None ) );
+	CPPUNIT_ASSERT(
+		Shortcuts::categoriesToQString( info, strings ) ==
+		Shortcuts::categoryToQString( Category::MainMenu, strings ) + ", " +
+			Shortcuts::categoryToQString( Category::SongEditor, strings )
+	);
+
+	// Without extra categories, the column shows just the home.
+	const auto openInfo = pShortcuts->getActionInfo( Action::OpenSong );
+	CPPUNIT_ASSERT( openInfo.extraCategories.empty() );
+	CPPUNIT_ASSERT(
+		Shortcuts::categoriesToQString( openInfo, strings ) ==
+		Shortcuts::categoryToQString( Category::MainMenu, strings )
+	);
+
+	// An unknown action is in no category at all.
+	const auto unknown =
+		pShortcuts->getActionInfo( static_cast<Action>( 99999 ) );
+	CPPUNIT_ASSERT( unknown.homeCategory == Category::None );
+	CPPUNIT_ASSERT( unknown.extraCategories.empty() );
+	CPPUNIT_ASSERT( !unknown.hasCategory( Category::MainMenu ) );
+	CPPUNIT_ASSERT(
+		Shortcuts::categoriesToQString( unknown, strings ).isEmpty()
+	);
 
 	___INFOLOG( "passed" );
 }
@@ -716,10 +775,10 @@ void ShortcutsTest::testEditorCategoriesHaveNoDefaults() {
 
 	const auto pDefaults = createDefaults();
 	for ( const auto& [action, info] : pDefaults->getActionInfoMap() ) {
-		if ( info.category != Category::PatternEditor &&
-			 info.category != Category::SongEditor &&
-			 info.category != Category::ComponentEditor &&
-			 info.category != Category::InstrumentEditor ) {
+		if ( info.homeCategory != Category::PatternEditor &&
+			 info.homeCategory != Category::SongEditor &&
+			 info.homeCategory != Category::ComponentEditor &&
+			 info.homeCategory != Category::InstrumentEditor ) {
 			continue;
 		}
 		CPPUNIT_ASSERT_MESSAGE(
@@ -758,7 +817,7 @@ void ShortcutsTest::testMainMenuGapActions() {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, pDefaults->getActionInfo( action ).category ==
+			sAction, pDefaults->getActionInfo( action ).homeCategory ==
 						 Category::MainMenu
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(
@@ -796,7 +855,7 @@ void ShortcutsTest::testSongEditorPatternListActions() {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, pDefaults->getActionInfo( action ).category ==
+			sAction, pDefaults->getActionInfo( action ).homeCategory ==
 						 Category::SongEditor
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(
@@ -868,7 +927,7 @@ void ShortcutsTest::testComponentEditorActions() {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, pDefaults->getActionInfo( action ).category ==
+			sAction, pDefaults->getActionInfo( action ).homeCategory ==
 						 Category::ComponentEditor
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(
@@ -971,7 +1030,7 @@ void ShortcutsTest::testInstrumentEditorActions() {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, pDefaults->getActionInfo( action ).category ==
+			sAction, pDefaults->getActionInfo( action ).homeCategory ==
 						 Category::InstrumentEditor
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(
@@ -1014,7 +1073,7 @@ void ShortcutsTest::testMainToolBarActions() {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, pDefaults->getActionInfo( action ).category ==
+			sAction, pDefaults->getActionInfo( action ).homeCategory ==
 						 Category::CommandNoArgs
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(
@@ -1072,7 +1131,7 @@ void ShortcutsTest::testPatternEditorRowActions() {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, pDefaults->getActionInfo( action ).category ==
+			sAction, pDefaults->getActionInfo( action ).homeCategory ==
 						 Category::PatternEditor
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(
@@ -1102,7 +1161,7 @@ void ShortcutsTest::testPatternEditorActions() {
 		const auto sAction =
 			QString::number( static_cast<int>( action ) ).toStdString();
 		CPPUNIT_ASSERT_MESSAGE(
-			sAction, pDefaults->getActionInfo( action ).category ==
+			sAction, pDefaults->getActionInfo( action ).homeCategory ==
 						 Category::PatternEditor
 		);
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(

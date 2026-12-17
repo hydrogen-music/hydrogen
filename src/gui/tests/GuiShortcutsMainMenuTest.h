@@ -57,6 +57,7 @@ class GuiShortcutsMainMenuTest : public GuiTestFixture {
 	CPPUNIT_TEST( testOpenManual );
 	CPPUNIT_TEST( testShowReportBug );
 	CPPUNIT_TEST( testShowDonate );
+	CPPUNIT_TEST( testPreferencesListsExtraCategories );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -86,6 +87,9 @@ class GuiShortcutsMainMenuTest : public GuiTestFixture {
 	void testOpenManual();
 	void testShowReportBug();
 	void testShowDonate();
+	/** *Preferences > Shortcuts* lists an action under each of its
+	 * categories. */
+	void testPreferencesListsExtraCategories();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_MAIN_MENU_TEST_H

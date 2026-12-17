@@ -59,6 +59,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMessageBox>
+#include <QTreeWidget>
 #include <QUndoStack>
 #include <QUndoView>
 
@@ -587,5 +588,55 @@ void GuiShortcutsMainMenuTest::testShowDonate()
 	CPPUNIT_ASSERT_EQUAL(
 		std::string( "www.paypal.com" ), urls[0].host().toStdString()
 	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
+{
+	___INFOLOG( "" );
+	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
+	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
+	const auto info = pShortcuts->getActionInfo( Action::NewPattern );
+	const QString sDescription =
+		pShortcuts->describe( Action::NewPattern, *pCommonStrings );
+	const QString sColumn =
+		Shortcuts::categoriesToQString( info, *pCommonStrings );
+
+	PreferencesDialog dialog( nullptr );
+	auto pCategories =
+		dialog.findChild<QTreeWidget*>( "shortcutCategoryListView" );
+	auto pList = dialog.findChild<QTreeWidget*>( "shortcutListView" );
+	CPPUNIT_ASSERT( pCategories != nullptr && pList != nullptr );
+
+	auto selectCategory = [&]( Shortcuts::Category category ) {
+		const QString sLabel =
+			Shortcuts::categoryToQString( category, *pCommonStrings );
+		const auto items =
+			pCategories->findItems( sLabel, Qt::MatchExactly, 0 );
+		CPPUNIT_ASSERT_EQUAL( 1, static_cast<int>( items.size() ) );
+		emit pCategories->itemClicked( items[0], 0 );
+	};
+	auto listed = [&]() {
+		for ( const auto* pItem :
+			  pList->findItems( sDescription, Qt::MatchExactly, 1 ) ) {
+			if ( pItem->text( 2 ) == sColumn ) {
+				return true;
+			}
+		}
+		return false;
+	};
+
+	for ( const auto category :
+		  { Shortcuts::Category::MainMenu, Shortcuts::Category::SongEditor,
+			Shortcuts::Category::All } ) {
+		selectCategory( category );
+		CPPUNIT_ASSERT_MESSAGE(
+			Shortcuts::categoryToQString( category, *pCommonStrings )
+				.toStdString(),
+			listed()
+		);
+	}
+	selectCategory( Shortcuts::Category::PatternEditor );
+	CPPUNIT_ASSERT( !listed() );
 	___INFOLOG( "passed" );
 }

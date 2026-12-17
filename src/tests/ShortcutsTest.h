@@ -51,6 +51,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testEveryActionIsDescribed );
 	CPPUNIT_TEST( testDescriptionsAreUnique );
 	CPPUNIT_TEST( testDescribeUnknownAction );
+	CPPUNIT_TEST( testExtraCategories );
 	CPPUNIT_TEST( testCategoryLabels );
 	CPPUNIT_TEST( testEditorCategoriesHaveNoDefaults );
 	CPPUNIT_TEST( testMainMenuGapActions );
@@ -87,6 +88,7 @@ public:
 	/** Catches ambiguous composed descriptions. */
 	void testDescriptionsAreUnique();
 	void testDescribeUnknownAction();
+	void testExtraCategories();
 	void testCategoryLabels();
 	/** The defaults are meant to be unique throughout Hydrogen and the
 	 * plain keys are taken by the virtual keyboard. Editor actions are

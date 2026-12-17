@@ -20,6 +20,7 @@
  *
  */
 #include <QCoreApplication>
+#include <QStringList>
 #include <QtGlobal>
 
 #include <core/Preferences/Shortcuts.h>
@@ -27,6 +28,8 @@
 #include <core/CommonStrings.h>
 #include <core/config.h>
 #include <core/Helpers/Xml.h>
+
+#include <algorithm>
 
 namespace H2Core {
 Shortcuts::Shortcuts() :
@@ -300,7 +303,7 @@ Shortcuts::ActionInfo Shortcuts::getActionInfo( const Action& action ) const {
 		return it->second;
 	}
 	else {
-		return ActionInfo{ Category::None, Description() };
+		return ActionInfo{ Category::None, {}, Description() };
 	}
 }
 
@@ -1194,6 +1197,9 @@ void Shortcuts::createActionInfoMap() {
 		Shortcuts::Action::ClearNotesInRowAllPatterns,
 		Description::Composed{ &CommonStrings::getActionEditAllPatterns,
 							   &CommonStrings::getActionClearAllNotes } );
+
+	// Actions offered by more than one GUI element.
+	addExtraCategories( Action::NewPattern, { Category::SongEditor } );
 }
 
 QString Shortcuts::categoryToQString( const Category& category,
@@ -1241,6 +1247,21 @@ QString Shortcuts::categoryToQString( const Category& category,
 		return QString();
 	}
 	return QCoreApplication::translate( "Shortcuts", sLegacy );
+}
+
+QString Shortcuts::categoriesToQString(
+	const ActionInfo& info,
+	const CommonStrings& commonStrings
+)
+{
+	if ( info.homeCategory == Category::None ) {
+		return QString();
+	}
+	QStringList labels{ categoryToQString( info.homeCategory, commonStrings ) };
+	for ( const auto category : info.extraCategories ) {
+		labels << categoryToQString( category, commonStrings );
+	}
+	return labels.join( ", " );
 }
 
 void Shortcuts::insertShortcut( Qt::Key key, const Action& action ) {
@@ -1302,7 +1323,42 @@ void Shortcuts::insertActionInfo( const Action& action,
 					  .arg( static_cast<int>( action ) ) );
 		return;
 	}
-	m_actionInfoMap[ action ] = { category, description };
+	m_actionInfoMap[ action ] = { category, {}, description };
+}
+
+void Shortcuts::addExtraCategories(
+	const Action& action,
+	const std::vector<Category>& extraCategories
+)
+{
+	auto it = m_actionInfoMap.find( action );
+	if ( it == m_actionInfoMap.end() ) {
+		ERRORLOG( QString( "Action [%1] has no info yet" )
+					  .arg( static_cast<int>( action ) ) );
+		return;
+	}
+	auto& info = it->second;
+	for ( const auto category : extraCategories ) {
+		if ( category == Category::None || category == Category::All ||
+			 info.hasCategory( category ) ) {
+			ERRORLOG( QString( "Invalid extra category [%1] for action [%2]" )
+						  .arg( static_cast<int>( category ) )
+						  .arg( static_cast<int>( action ) ) );
+			continue;
+		}
+		info.extraCategories.push_back( category );
+	}
+}
+
+bool Shortcuts::ActionInfo::hasCategory( const Category& category ) const
+{
+	if ( category == Category::None ) {
+		return false;
+	}
+	return homeCategory == category ||
+		   std::find(
+			   extraCategories.begin(), extraCategories.end(), category
+		   ) != extraCategories.end();
 }
 
 void Shortcuts::insertActionInfo( const Action& action, const char* sLegacy ) {
@@ -1320,7 +1376,7 @@ QString Shortcuts::toQString( const QString& sPrefix, bool bShort ) const {
 			sOutput.append( QString( "%1%2%2Action: %3 : [category: %4]\n" )
 							.arg( sPrefix ).arg( s )
 							.arg( static_cast<int>(it.first) )
-							.arg( static_cast<int>(it.second.category) ) );
+							.arg( static_cast<int>(it.second.homeCategory) ) );
 		}
 		sOutput.append( QString( "%1%2m_actionsMap: \n" ).arg( sPrefix ).arg( s ) );
 		for ( const auto& it : m_actionsMap ) {
@@ -1340,7 +1396,7 @@ QString Shortcuts::toQString( const QString& sPrefix, bool bShort ) const {
 		for ( const auto& it : m_actionInfoMap ) {
 			sOutput.append( QString( " , Action: %1 : [category: %2]" )
 							.arg( static_cast<int>(it.first) )
-							.arg( static_cast<int>(it.second.category) ) );
+							.arg( static_cast<int>(it.second.homeCategory) ) );
 		}
 		sOutput.append( QString( "], m_actionsMap: [" ) );
 		for ( const auto& it : m_actionsMap ) {

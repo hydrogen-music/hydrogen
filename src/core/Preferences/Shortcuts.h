@@ -492,9 +492,22 @@ public:
 
 	/** Some context for an #Action */
 	struct ActionInfo {
-		Category category;
+		/** Owns the ID block of the action (categoryOf()) and decides how
+		 * it is executed. */
+		Category homeCategory;
+		/** GUI elements the action is listed under as well. They neither
+		 * contain #homeCategory, #Category::None nor #Category::All and
+		 * change nothing about what the action does. */
+		std::vector<Category> extraCategories;
 		Description description;
+
+		bool hasCategory( const Category& category ) const;
 	};
+
+	/** Labels of all categories of @a info, the home first, separated by
+	 * ", ". Empty for an unknown action. */
+	static QString categoriesToQString( const ActionInfo& info,
+										const CommonStrings& commonStrings );
 	
 	Shortcuts();
 	Shortcuts( const std::shared_ptr<Shortcuts> pOther );
@@ -569,6 +582,10 @@ private:
 	/** @a sLegacy is a text marked with QT_TRANSLATE_NOOP in the
 	 * "Shortcuts" context. */
 	void insertActionInfo( const Action& action, const char* sLegacy );
+	/** Lists @a action, already inserted, under @a extraCategories as
+	 * well. */
+	void addExtraCategories( const Action& action,
+							 const std::vector<Category>& extraCategories );
 
 	std::map<Action, ActionInfo> m_actionInfoMap;
 	std::map<KeySequence, std::vector<Action>> m_actionsMap;

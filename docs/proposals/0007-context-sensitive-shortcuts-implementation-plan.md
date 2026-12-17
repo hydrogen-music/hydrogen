@@ -745,6 +745,19 @@ Tests: `ShortcutsTest` checks for every action that the home category is
 filters *Preferences > Shortcuts* by both categories of an action and finds
 it each time.
 
+Implemented on 2026-12-16:
+
+- `ActionInfo` holds `homeCategory` and `extraCategories` instead of one
+  list, so an action cannot lack a home. `hasCategory()` matches either.
+  `Shortcuts::categoriesToQString()` builds the column of *Preferences >
+  Shortcuts*.
+- The extra categories are added at the end of `createActionInfoMap()` by
+  `addExtraCategories()`, which rejects `None`, `All` and duplicates.
+- `ShortcutHandler` dispatches by `homeCategory`.
+- Deviation: only `NewPattern` (also `SongEditor`) is listed twice so far.
+  The rows of the table naming `MainToolBar` and `SoundLibrary` follow in
+  10b, which creates these categories.
+
 ### 10b: `CommandNoArgs` is dropped
 
 New categories, each with its own block of IDs:
