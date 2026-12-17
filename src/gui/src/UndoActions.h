@@ -624,6 +624,29 @@ class SE_setSongModeAction : public QUndoCommand {
 	H2Core::Song::Mode m_newMode;
 };
 
+/** Enables or disables looping of the song. */
+class SE_setLoopModeAction : public QUndoCommand {
+   public:
+	/** @a sText is the status message of the toolbar button. */
+	SE_setLoopModeAction( bool bActivate, const QString& sText )
+		: m_bActivate( bActivate )
+	{
+		setText( sText );
+	}
+	virtual void undo() { activate( !m_bActivate ); }
+	virtual void redo() { activate( m_bActivate ); }
+
+   private:
+	static void activate( bool bActivate )
+	{
+		HydrogenApp::pEngine()->getCoreActionController()->activateLoopMode(
+			bActivate
+		);
+	}
+
+	bool m_bActivate;
+};
+
 // ~time line commands
 //=====================================================================================================================================
 // pattern editor commands

@@ -505,3 +505,70 @@ void GuiShortcutsPlaylistEditorTest::testActionsWithoutSelection()
 	checkUnchanged( before, "after pressing" );
 	___INFOLOG( "passed" );
 }
+
+namespace {
+void waitForSong( const QString& sPath )
+{
+	helper()->waitUntil(
+		[=]() { return helper()->getSong()->getPath() == sPath; },
+		QString( "song [%1] was not loaded" ).arg( sPath )
+	);
+}
+
+/** The song @a nIndex is active and its row is the current one of the
+ * table, as after a double click on it. */
+void checkActive( int nIndex, const QString& sPath )
+{
+	waitForSong( sPath );
+	CPPUNIT_ASSERT_EQUAL( nIndex, playlist()->getActiveSongNumber() );
+	auto pTable = editor()->findChild<QTableWidget*>( "m_pPlaylistTable" );
+	CPPUNIT_ASSERT( pTable != nullptr );
+	CPPUNIT_ASSERT_EQUAL( nIndex, pTable->currentRow() );
+}
+}  // namespace
+
+void GuiShortcutsPlaylistEditorTest::testNextAndPreviousSong()
+{
+	___INFOLOG( "" );
+	const auto paths = setUpEntries( 2 );
+
+	helper()->trigger( Action::PlaylistNextSong );
+	checkActive( 0, paths[0] );
+	helper()->trigger( Action::PlaylistNextSong );
+	checkActive( 1, paths[1] );
+
+	// Stays at the last song.
+	helper()->trigger( Action::PlaylistNextSong );
+	helper()->waitForEvents();
+	checkActive( 1, paths[1] );
+
+	helper()->trigger( Action::PlaylistPrevSong );
+	checkActive( 0, paths[0] );
+	helper()->trigger( Action::PlaylistPrevSong );
+	helper()->waitForEvents();
+	checkActive( 0, paths[0] );
+
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	CPPUNIT_ASSERT_EQUAL( 0, undoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPlaylistEditorTest::testPlaylistSong()
+{
+	___INFOLOG( "" );
+	const auto paths = setUpEntries( 2 );
+
+	helper()->expectInputs( { "1" } );
+	helper()->trigger( Action::PlaylistSong );
+	checkActive( 1, paths[1] );
+
+	const auto pSong = helper()->getSong();
+	helper()->expectInputs( { "1" } );
+	helper()->trigger( Action::PlaylistSong );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( helper()->getSong() == pSong );
+
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	CPPUNIT_ASSERT_EQUAL( 0, undoStack()->count() );
+	___INFOLOG( "passed" );
+}

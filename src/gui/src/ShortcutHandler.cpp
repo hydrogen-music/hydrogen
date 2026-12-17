@@ -550,128 +550,143 @@ void ShortcutHandler::showElementOf( H2Core::Shortcuts::Action action,
 void ShortcutHandler::executeMainToolBar( H2Core::Shortcuts::Action action,
 										  const ShortcutArgs& args )
 {
-	auto pAccess = HydrogenApp::pEngine();
-	std::shared_ptr<MidiAction> pAction = nullptr;
+	auto pController = HydrogenApp::pEngine()->getCoreActionController();
 	auto pMainToolBar = HydrogenApp::get_instance()->getMainToolBar();
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	const auto state = pHydrogen->getAudioEngine()->getState();
+	const bool bStopped = state == AudioEngine::State::Ready ||
+						  state == AudioEngine::State::CountIn;
+	const bool bPlaying = state == AudioEngine::State::Playing;
 
 	switch ( action ) {
-
+	// Nothing in the GUI does the same.
 	case Shortcuts::Action::Panic:
-		HydrogenApp::pEngine()->getCoreActionController()->panic();
+		pController->panic();
+		break;
+	case Shortcuts::Action::RecordStrobe:
+		pController->activateRecordMode( true );
+		break;
+	case Shortcuts::Action::RecordStrobeToggle:
+		pController->toggleRecordMode();
+		break;
+	case Shortcuts::Action::RecordExit:
+		pController->activateRecordMode( false );
 		break;
 
 	case Shortcuts::Action::Play:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Play );
+		if ( bStopped ) {
+			pMainToolBar->startPlayback( false );
+		}
 		break;
 	case Shortcuts::Action::Pause:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Pause );
+		pMainToolBar->pausePlayback();
 		break;
 	case Shortcuts::Action::Stop:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Stop );
+		pMainToolBar->stopPlayback();
 		break;
 	case Shortcuts::Action::PlayPauseToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlayPauseToggle );
+		if ( bStopped ) {
+			pMainToolBar->startPlayback( false );
+		}
+		else if ( bPlaying ) {
+			pMainToolBar->pausePlayback();
+		}
 		break;
 	case Shortcuts::Action::PlayStopToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlayStopToggle );
+		if ( bStopped ) {
+			pMainToolBar->startPlayback( false );
+		}
+		else if ( bPlaying ) {
+			pMainToolBar->stopPlayback();
+		}
+		break;
+	case Shortcuts::Action::CountIn:
+		pMainToolBar->startPlayback( true );
+		break;
+	// Pressing again during the count-in aborts it.
+	case Shortcuts::Action::CountInPauseToggle:
+		if ( state == AudioEngine::State::Ready ) {
+			pMainToolBar->startPlayback( true );
+		}
+		else if ( state == AudioEngine::State::CountIn || bPlaying ) {
+			pMainToolBar->pausePlayback();
+		}
+		break;
+	case Shortcuts::Action::CountInStopToggle:
+		if ( state == AudioEngine::State::Ready ) {
+			pMainToolBar->startPlayback( true );
+		}
+		else if ( state == AudioEngine::State::CountIn || bPlaying ) {
+			pMainToolBar->stopPlayback();
+		}
 		break;
 
 	case Shortcuts::Action::RecordReady:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordReady );
-		break;
-	case Shortcuts::Action::RecordStrobe:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordStrobe );
-		break;
-	case Shortcuts::Action::RecordStrobeToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordStrobeToggle );
-		break;
-	case Shortcuts::Action::RecordExit:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordExit );
+		pMainToolBar->setRecordMode( !pHydrogen->getRecordEnabled() );
 		break;
 
 	case Shortcuts::Action::JumpToStart:
-		HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( 0 );
+		pMainToolBar->jumpToStart();
 		break;
 	case Shortcuts::Action::JumpBarForward:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::NextBar );
+		pMainToolBar->jumpBarForward();
 		break;
 	case Shortcuts::Action::JumpBarBackward:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PreviousBar );
+		pMainToolBar->jumpBarBackward();
 		break;
 
 	case Shortcuts::Action::BPMIncreaseCoarse:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmIncr );
-		pAction->setFactor( 0.1 );
+		pMainToolBar->stepBpm( 0.1 );
 		break;
 	case Shortcuts::Action::BPMDecreaseCoarse:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmDecr );
-		pAction->setFactor( 0.1 );
+		pMainToolBar->stepBpm( -0.1 );
 		break;
 	case Shortcuts::Action::BPMIncreaseFine:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmIncr );
-		pAction->setFactor( 0.01 );
+		pMainToolBar->stepBpm( 0.01 );
 		break;
 	case Shortcuts::Action::BPMDecreaseFine:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmDecr );
-		pAction->setFactor( 0.01 );
+		pMainToolBar->stepBpm( -0.01 );
 		break;
 	case Shortcuts::Action::BPM:
-		HydrogenApp::pEngine()->getCoreActionController()->setBpm(
-			args.get( Shortcuts::Argument::Bpm ).toFloat() );
+		pMainToolBar->setBpm(
+			args.get( Shortcuts::Argument::Bpm ).toDouble()
+		);
 		break;
 
+	// Like the tap button, unavailable while something else controls the
+	// tempo.
 	case Shortcuts::Action::BeatCounter:
-		HydrogenApp::pEngine()->handleBeatCounter();
+		if ( BpmTap::isTapAvailable() ) {
+			pMainToolBar->getBpmTap()->countBeat();
+		}
 		break;
-
 	case Shortcuts::Action::TapTempo:
-		HydrogenApp::pEngine()->onTapTempoAccelEvent();
+		if ( BpmTap::isTapAvailable() ) {
+			pMainToolBar->getBpmTap()->tapTempo();
+		}
 		break;
 
 	case Shortcuts::Action::MetronomeToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::ToggleMetronome );
+		pMainToolBar->setMetronome(
+			!HydrogenApp::pPreferences()->m_bUseMetronome
+		);
 		break;
 	case Shortcuts::Action::JackTransportToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleJackTransport();
+		pMainToolBar->toggleJackTransport();
 		break;
 	case Shortcuts::Action::JackTimebaseToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleJackTimebaseControl();
+		pMainToolBar->toggleJackTimebase();
 		break;
 	case Shortcuts::Action::SongModeToggle:
 		pMainToolBar->setSongMode(
-			HydrogenApp::pHydrogen()->getMode() == Song::Mode::Song
-				? Song::Mode::Pattern
-				: Song::Mode::Song
+			pHydrogen->getMode() == Song::Mode::Song ? Song::Mode::Pattern
+													 : Song::Mode::Song
 		);
 		break;
 	case Shortcuts::Action::LoopModeToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleLoopMode();
-		break;
-
-	case Shortcuts::Action::CountIn:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::CountIn );
-		break;
-	case Shortcuts::Action::CountInPauseToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::CountInPauseToggle );
-		break;
-	case Shortcuts::Action::CountInStopToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::CountInStopToggle );
+		pMainToolBar->setLoopMode(
+			pHydrogen->getSong()->getLoopMode() != Song::LoopMode::Enabled
+		);
 		break;
 
 	case Shortcuts::Action::EditorInputModeSelect:
@@ -702,10 +717,6 @@ void ShortcutHandler::executeMainToolBar( H2Core::Shortcuts::Action action,
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
-	}
-
-	if ( pAction != nullptr ) {
-		pAccess->handleMidiAction( pAction );
 	}
 }
 
@@ -1293,34 +1304,37 @@ void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action,
 
 void ShortcutHandler::executePlaylistEditor( H2Core::Shortcuts::Action action,
 											 const ShortcutArgs& args ) {
-	// Switching songs works without the editor as well.
-	std::shared_ptr<MidiAction> pAction = nullptr;
-	switch ( action ) {
-	case Shortcuts::Action::PlaylistSong:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlaylistSong );
-		pAction->setSong(
-			args.get( Shortcuts::Argument::PlaylistSong ).toInt() );
-		break;
-	case Shortcuts::Action::PlaylistNextSong:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlaylistNextSong );
-		break;
-	case Shortcuts::Action::PlaylistPrevSong:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlaylistPrevSong );
-		break;
-	default:
-		break;
-	}
-	if ( pAction != nullptr ) {
-		HydrogenApp::pEngine()->handleMidiAction( pAction );
-		return;
-	}
-
 	auto pPlaylistEditor = HydrogenApp::get_instance()->getPlaylistEditor();
 	if ( pPlaylistEditor == nullptr ) {
 		ERRORLOG( "no PlaylistEditor" );
+		return;
+	}
+
+	// Switching songs works without the editor being shown.
+	if ( action == Shortcuts::Action::PlaylistSong ||
+		 action == Shortcuts::Action::PlaylistNextSong ||
+		 action == Shortcuts::Action::PlaylistPrevSong ) {
+		const auto pPlaylist = HydrogenApp::pEngine()->getPlaylist();
+		if ( pPlaylist == nullptr ) {
+			ERRORLOG( "no playlist" );
+			return;
+		}
+		const int nActive = pPlaylist->getActiveSongNumber();
+		int nIndex;
+		if ( action == Shortcuts::Action::PlaylistSong ) {
+			nIndex = args.get( Shortcuts::Argument::PlaylistSong ).toInt();
+		}
+		else if ( action == Shortcuts::Action::PlaylistNextSong ) {
+			nIndex = nActive + 1;
+		}
+		else {
+			nIndex = nActive - 1;
+		}
+		// The active song is not loaded again.
+		if ( nIndex != nActive && nIndex >= 0 &&
+			 nIndex < pPlaylist->size() ) {
+			pPlaylistEditor->loadSong( nIndex );
+		}
 		return;
 	}
 
@@ -1379,7 +1393,7 @@ void ShortcutHandler::startPlaybackAtCursor( QObject* pObject ) {
 	if ( pObject->inherits( "SongEditorPanel" ) ) {
 			
 		if ( pHydrogen->getMode() != Song::Mode::Song ) {
-			HydrogenApp::pEngine()->getCoreActionController()->activateSongMode( true );
+			pHydrogenApp->getMainToolBar()->setSongMode( Song::Mode::Song );
 		}
 
 		const int nCursorColumn = pHydrogenApp->getSongEditorPanel()->
@@ -1408,7 +1422,7 @@ void ShortcutHandler::startPlaybackAtCursor( QObject* pObject ) {
 		// NotePropertiesRuler.
 			
 		if ( pHydrogen->getMode() != Song::Mode::Pattern ) {
-			HydrogenApp::pEngine()->getCoreActionController()->activateSongMode( false );
+			pHydrogenApp->getMainToolBar()->setSongMode( Song::Mode::Pattern );
 		}
 
 		// To provide a similar behaviour as when pressing
@@ -1426,7 +1440,7 @@ void ShortcutHandler::startPlaybackAtCursor( QObject* pObject ) {
 
 	if ( pAudioEngine->getState() == H2Core::AudioEngine::State::Ready ||
 		 pAudioEngine->getState() == H2Core::AudioEngine::State::CountIn ) {
-		HydrogenApp::pEngine()->sequencerPlay();
+		pHydrogenApp->getMainToolBar()->startPlayback( false );
 	}
 }
 

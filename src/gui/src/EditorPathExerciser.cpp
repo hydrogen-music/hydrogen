@@ -132,6 +132,10 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::ClearAllInstruments,
 		Shortcuts::Action::PlaylistAddSong,
 		Shortcuts::Action::PlaylistAddCurrentSong,
+		// Warn in a modal dialog without the JACK driver, like their
+		// buttons.
+		Shortcuts::Action::JackTransportToggle,
+		Shortcuts::Action::JackTimebaseToggle,
 	};
 
 	// The info map holds exactly the actions offered to the user, ordered

@@ -36,6 +36,7 @@ https://www.gnu.org/licenses
 #include "../Skin.h"
 #include "../SongEditor/PlaybackTrackWaveDisplay.h"
 #include "../SongEditor/SongEditorPanel.h"
+#include "../DialogProvider.h"
 #include "../Widgets/AutomationPathView.h"
 #include "../Widgets/LCDDisplay.h"
 #include "../Widgets/LCDSpinBox.h"
@@ -216,7 +217,7 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	m_pRwdButton = createLearnableButton( tr( "Rewind" ), false );
 	m_pRwdButton->setObjectName( "MainToolBarRewindButton" );
 	connect( m_pRwdButton, &QToolButton::clicked, [&]() {
-		rewindBtnClicked();
+		jumpBarBackward();
 	} );
 	m_pRwdButton->setMidiAction(
 		std::make_shared<MidiAction>( MidiAction::Type::PreviousBar )
@@ -226,7 +227,9 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	// Record button
 	m_pRecButton = createLearnableButton( tr( "Record" ), true );
 	m_pRecButton->setObjectName( "MainToolBarRecordButton" );
-	connect( m_pRecButton, &QToolButton::clicked, [&]() { recBtnClicked(); } );
+	connect( m_pRecButton, &QToolButton::clicked, [&]() {
+		setRecordMode( m_pRecButton->isChecked() );
+	} );
 	m_pRecButton->setMidiAction(
 		std::make_shared<MidiAction>( MidiAction::Type::RecordReady )
 	);
@@ -286,7 +289,7 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	m_pStopButton = createLearnableButton( tr( "Stop" ), false );
 	m_pStopButton->setObjectName( "MainToolBarStopButton" );
 	connect( m_pStopButton, &QToolButton::clicked, [&]() {
-		stopBtnClicked();
+		stopPlayback();
 	} );
 	m_pStopButton->setMidiAction(
 		std::make_shared<MidiAction>( MidiAction::Type::Stop )
@@ -297,7 +300,7 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	m_pFfwdButton = createLearnableButton( tr( "Fast Forward" ), false );
 	m_pFfwdButton->setObjectName( "MainToolBarForwardButton" );
 	connect( m_pFfwdButton, &QToolButton::clicked, [&]() {
-		fastForwardBtnClicked();
+		jumpBarForward();
 	} );
 	m_pFfwdButton->setMidiAction(
 		std::make_shared<MidiAction>( MidiAction::Type::NextBar )
@@ -307,16 +310,8 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	// Loop song button button
 	m_pSongLoopButton = createButton( tr( "Loop song" ) );
 	m_pSongLoopButton->setObjectName( "MainToolBarLoopButton" );
-	connect( m_pSongLoopButton, &QToolButton::clicked, [=]( bool bChecked ) {
-		auto pHydrogenApp = HydrogenApp::get_instance();
-		HydrogenApp::pEngine()->getCoreActionController()->activateLoopMode( m_pSongLoopButton->isChecked()
-		);
-		if ( m_pSongLoopButton->isChecked() ) {
-			pHydrogenApp->showStatusBarMessage( tr( "Loop song = On" ) );
-		}
-		else {
-			pHydrogenApp->showStatusBarMessage( tr( "Loop song = Off" ) );
-		}
+	connect( m_pSongLoopButton, &QToolButton::clicked, [&]( bool bChecked ) {
+		setLoopMode( bChecked );
 	} );
 	addWidget( m_pSongLoopButton );
 
@@ -326,8 +321,8 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	m_pMetronomeButton =
 		createLearnableButton( tr( "Switch metronome on/off" ), true );
 	m_pMetronomeButton->setObjectName( "MetronomeButton" );
-	connect( m_pMetronomeButton, &QToolButton::clicked, []( bool bChecked ) {
-		HydrogenApp::pEngine()->getCoreActionController()->setMetronomeIsActive( bChecked );
+	connect( m_pMetronomeButton, &QToolButton::clicked, [&]( bool bChecked ) {
+		setMetronome( bChecked );
 	} );
 	m_pMetronomeButton->setMidiAction(
 		std::make_shared<MidiAction>( MidiAction::Type::ToggleMetronome )
@@ -376,14 +371,14 @@ MainToolBar::MainToolBar( QWidget* pParent )
 	m_pJackTransportAction = createAction( tr( "JACK transport on/off" ) );
 	m_pJackTransportAction->setObjectName( "MainToolBarJackTransportButton" );
 	connect( m_pJackTransportAction, &QAction::triggered, [&]() {
-		jackTransportBtnClicked();
+		toggleJackTransport();
 	} );
 
 	m_pJackTimebaseButton =
 		createLearnableButton( pCommonStrings->getJackTimebaseToolTip(), true );
 	m_pJackTimebaseButton->setObjectName( "JackTimebaseButton" );
 	connect( m_pJackTimebaseButton, &QToolButton::clicked, [&]() {
-		jackTimebaseBtnClicked();
+		toggleJackTimebase();
 	} );
 	m_pJackTimebaseAction = addWidget( m_pJackTimebaseButton );
 
@@ -732,56 +727,73 @@ void MainToolBar::updateSongEvent( int nValue )
 }
 
 /// Toggle record mode
-void MainToolBar::recBtnClicked()
+void MainToolBar::setRecordMode( bool bActivate )
 {
-	if ( HydrogenApp::pEngine()->getAudioEngine()->getState() !=
+	if ( HydrogenApp::pEngine()->getAudioEngine()->getState() ==
 		 H2Core::AudioEngine::State::Playing ) {
-		if ( m_pRecButton->isChecked() ) {
-			HydrogenApp::pEngine()->getCoreActionController()->activateRecordMode( true );
-			( HydrogenApp::get_instance() )
-				->showStatusBarMessage( tr( "Record midi events = On" ) );
-		}
-		else {
-			HydrogenApp::pEngine()->getCoreActionController()->activateRecordMode( false );
-			( HydrogenApp::get_instance() )
-				->showStatusBarMessage( tr( "Record midi events = Off" ) );
-		}
+		// A click checks the button anyway.
+		updateRecordMode();
+		return;
 	}
-}
 
-/// Start audio engine
-void MainToolBar::playBtnClicked()
-{
-	auto pHydrogenApp = HydrogenApp::get_instance();
-	const auto pCommonStrings = pHydrogenApp->getCommonStrings();
-	auto pHydrogen = HydrogenApp::pHydrogen();
-	const auto pPref = HydrogenApp::pPreferences();
-
-	if ( pHydrogen->getAudioEngine()->getState() !=
-		 AudioEngine::State::Playing ) {
-		if ( pPref->getCountIn() ) {
-			HydrogenApp::pEngine()->getCoreActionController()->startCountIn();
-			pHydrogenApp->showStatusBarMessage( tr( "Counting in" ) );
-		}
-		else {
-			HydrogenApp::pEngine()->sequencerPlay();
-			pHydrogenApp->showStatusBarMessage( tr( "Playing." ) );
-		}
+	HydrogenApp::pEngine()->getCoreActionController()->activateRecordMode(
+		bActivate
+	);
+	if ( bActivate ) {
+		( HydrogenApp::get_instance() )
+			->showStatusBarMessage( tr( "Record midi events = On" ) );
 	}
 	else {
-		HydrogenApp::pEngine()->sequencerStop();
-		pHydrogenApp->showStatusBarMessage( tr( "Pause." ) );
+		( HydrogenApp::get_instance() )
+			->showStatusBarMessage( tr( "Record midi events = Off" ) );
 	}
 }
 
-/// Stop audio engine
-void MainToolBar::stopBtnClicked()
+void MainToolBar::playBtnClicked()
 {
-	auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
+	if ( HydrogenApp::pHydrogen()->getAudioEngine()->getState() !=
+		 AudioEngine::State::Playing ) {
+		startPlayback( HydrogenApp::pPreferences()->getCountIn() );
+	}
+	else {
+		pausePlayback();
+	}
+}
 
+void MainToolBar::startPlayback( bool bCountIn )
+{
+	if ( HydrogenApp::pHydrogen()->getAudioEngine()->getState() ==
+		 AudioEngine::State::Playing ) {
+		return;
+	}
+
+	auto pHydrogenApp = HydrogenApp::get_instance();
+	if ( bCountIn ) {
+		HydrogenApp::pEngine()->getCoreActionController()->startCountIn();
+		pHydrogenApp->showStatusBarMessage( tr( "Counting in" ) );
+	}
+	else {
+		HydrogenApp::pEngine()->sequencerPlay();
+		pHydrogenApp->showStatusBarMessage( tr( "Playing." ) );
+	}
+}
+
+void MainToolBar::pausePlayback()
+{
 	HydrogenApp::pEngine()->sequencerStop();
-	HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( 0 );
+	HydrogenApp::get_instance()->showStatusBarMessage( tr( "Pause." ) );
+}
+
+void MainToolBar::stopPlayback()
+{
+	HydrogenApp::pEngine()->sequencerStop();
+	jumpToStart();
 	( HydrogenApp::get_instance() )->showStatusBarMessage( tr( "Stopped." ) );
+}
+
+void MainToolBar::jumpToStart()
+{
+	HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( 0 );
 }
 
 void MainToolBar::updateTime()
@@ -830,6 +842,48 @@ void MainToolBar::setSongMode( Song::Mode mode )
 	else {
 		pHydrogenApp->showStatusBarMessage( tr( "Pattern mode selected." ) );
 	}
+}
+
+void MainToolBar::setBpm( double fBpm )
+{
+	// The spin box pushes the undo step. It is read-only while the
+	// Timeline or a JACK Timebase controller sets the tempo.
+	if ( !m_pBpmSpinBox->getIsActive() ) {
+		return;
+	}
+	m_pBpmSpinBox->setValue( fBpm );
+}
+
+void MainToolBar::stepBpm( double fDelta )
+{
+	setBpm( m_pBpmSpinBox->value() + fDelta );
+}
+
+void MainToolBar::setMetronome( bool bActive )
+{
+	HydrogenApp::pEngine()->getCoreActionController()->setMetronomeIsActive(
+		bActive
+	);
+}
+
+void MainToolBar::setLoopMode( bool bActivate )
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr ) {
+		ERRORLOG( "no song set" );
+		return;
+	}
+
+	const QString sText =
+		bActivate ? tr( "Loop song = On" ) : tr( "Loop song = Off" );
+	if ( ( pSong->getLoopMode() == Song::LoopMode::Enabled ) != bActivate ) {
+		HydrogenApp::get_instance()->pushUndoCommand(
+			new SE_setLoopModeAction( bActivate, sText )
+		);
+	}
+	// Immediate update and keeps the button in sync if nothing changed.
+	updateLoopMode();
+	HydrogenApp::get_instance()->showStatusBarMessage( sText );
 }
 
 void MainToolBar::bpmChanged( double fNewBpm )
@@ -911,10 +965,10 @@ void MainToolBar::beatCounterEvent()
 	m_pBpmTap->updateBpmTap();
 }
 
-void MainToolBar::jackTransportBtnClicked()
+void MainToolBar::toggleJackTransport()
 {
 	if ( !HydrogenApp::pEngine()->coreUsesJackDriver() ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			tr( "JACK-transport will work only with JACK driver." )
 		);
@@ -933,11 +987,11 @@ void MainToolBar::jackTransportBtnClicked()
 	}
 }
 
-void MainToolBar::jackTimebaseBtnClicked()
+void MainToolBar::toggleJackTimebase()
 {
 #ifdef H2CORE_HAVE_JACK
 	if ( !HydrogenApp::pEngine()->coreUsesJackTransport() ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			tr( "JACK transport will work only with JACK driver." )
 		);
@@ -956,7 +1010,7 @@ void MainToolBar::jackTimebaseBtnClicked()
 #endif
 }
 
-void MainToolBar::fastForwardBtnClicked()
+void MainToolBar::jumpBarForward()
 {
 	auto pHydrogen = HydrogenApp::pHydrogen();
 	auto pSong = pHydrogen->getSong();
@@ -965,12 +1019,17 @@ void MainToolBar::fastForwardBtnClicked()
 	}
 
 	if ( pHydrogen->getMode() == Song::Mode::Song ) {
-		const int nCurrentColumn =
-			pHydrogen->getAudioEngine()->getPlayhead()->getColumn();
-		if ( nCurrentColumn < pSong->getPatternGroupVector()->size() - 1 ) {
+		// Before transport entered the song, the column is -1. Compared as
+		// signed values, so it does not count as beyond the last column.
+		const int nCurrentColumn = std::max(
+			pHydrogen->getAudioEngine()->getPlayhead()->getColumn(), 0
+		);
+		const int nColumns =
+			static_cast<int>( pSong->getPatternGroupVector()->size() );
+		if ( nCurrentColumn < nColumns - 1 ) {
 			// Not within the last column
 			HydrogenApp::pEngine()->getCoreActionController()->locateToColumn(
-				std::max( nCurrentColumn, 0 ) + 1
+				nCurrentColumn + 1
 			);
 		}
 		else {
@@ -980,13 +1039,13 @@ void MainToolBar::fastForwardBtnClicked()
 				HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( 0 );
 			}
 			else {
-				stopBtnClicked();
+				stopPlayback();
 			}
 		}
 	}
 }
 
-void MainToolBar::rewindBtnClicked()
+void MainToolBar::jumpBarBackward()
 {
 	auto pHydrogen = HydrogenApp::pHydrogen();
 	auto pSong = pHydrogen->getSong();

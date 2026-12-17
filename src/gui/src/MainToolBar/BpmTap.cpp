@@ -148,12 +148,10 @@ BpmTap::BpmTap( QWidget *pParent ) : QWidget( pParent )
 	connect( m_pTapButton, &QToolButton::clicked, [&]() {
 		if ( HydrogenApp::pPreferences()->m_bpmTap ==
 			 Preferences::BpmTap::TapTempo ) {
-			HydrogenApp::pEngine()->onTapTempoAccelEvent();
+			tapTempo();
 		} else {
-			HydrogenApp::pEngine()->handleBeatCounter();
+			countBeat();
 		}
-		// For instantaneous update.
-		updateBpmTap();
 	} );
 	pOverallLayout->addWidget( m_pTapButton );
 
@@ -267,6 +265,20 @@ bool BpmTap::isTapAvailable()
 	return tempoSource != H2Core::Hydrogen::Tempo::Jack &&
 		   tempoSource != H2Core::Hydrogen::Tempo::Midi &&
 		   !pHydrogen->isTimelineEnabled();
+}
+
+void BpmTap::tapTempo()
+{
+	HydrogenApp::pEngine()->onTapTempoAccelEvent();
+	// For instantaneous update.
+	updateBpmTap();
+}
+
+void BpmTap::countBeat()
+{
+	HydrogenApp::pEngine()->handleBeatCounter();
+	// For instantaneous update.
+	updateBpmTap();
 }
 
 void BpmTap::stepBeatLength( int nSteps )

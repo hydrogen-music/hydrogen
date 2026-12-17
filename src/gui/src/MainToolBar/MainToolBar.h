@@ -103,6 +103,34 @@ class MainToolBar : public QToolBar,
 	/** Does nothing unless Hydrogen runs in connect-via-IPC mode. */
 	void toggleIpcConnection();
 
+	/** Starts playback, after a count-in for @a bCountIn, like the play
+	 * button. Does nothing while playing. */
+	void startPlayback( bool bCountIn );
+	/** Stops playback at the current position, like the play button while
+	 * playing. Aborts a count-in. */
+	void pausePlayback();
+	/** Stops playback and returns to the start, like the stop button. */
+	void stopPlayback();
+	/** Returns to the start without stopping. */
+	void jumpToStart();
+	/** Like the fast forward and rewind buttons, only in song mode. Beyond
+	 * the last bar, the song wraps with loop mode and stops without. */
+	void jumpBarForward();
+	void jumpBarBackward();
+	/** Like the record button: does nothing while playing. */
+	void setRecordMode( bool bActivate );
+	/** Through the BPM spin box, which pushes the undo step. Consecutive
+	 * changes are merged. Does nothing while the spin box is read-only. */
+	void setBpm( double fBpm );
+	void stepBpm( double fDelta );
+	void setMetronome( bool bActive );
+	/** Pushes an undo step, unless the loop mode is already set. Unlike its
+	 * button, this works in pattern mode as well. */
+	void setLoopMode( bool bActivate );
+	/** Warn without JACK, like their buttons. */
+	void toggleJackTransport();
+	void toggleJackTimebase();
+
 	void audioDriverChangedEvent() override;
 	void beatCounterEvent() override;
 	void jackTimebaseStateChangedEvent( int nState ) override;
@@ -121,14 +149,8 @@ class MainToolBar : public QToolBar,
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
 
    private slots:
-	void recBtnClicked();
 	void playBtnClicked();
-	void stopBtnClicked();
-	void jackTransportBtnClicked();
-	void jackTimebaseBtnClicked();
 	void bpmChanged( double );
-	void fastForwardBtnClicked();
-	void rewindBtnClicked();
 
 	void updateTime();
 

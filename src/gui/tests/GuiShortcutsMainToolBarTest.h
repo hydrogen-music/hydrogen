@@ -39,6 +39,28 @@ class GuiShortcutsMainToolBarTest : public GuiTestFixture {
 	CPPUNIT_TEST( testBeatCounterBeatLength );
 	CPPUNIT_TEST( testBeatCounterTotalBeats );
 	CPPUNIT_TEST( testBeatCounterWithTimeline );
+	CPPUNIT_TEST( testPanic );
+	CPPUNIT_TEST( testPlayPauseStop );
+	CPPUNIT_TEST( testPlayPauseToggle );
+	CPPUNIT_TEST( testPlayStopToggle );
+	CPPUNIT_TEST( testCountIn );
+	CPPUNIT_TEST( testCountInToggles );
+	CPPUNIT_TEST( testRecordReady );
+	CPPUNIT_TEST( testRecordStrobeAndExit );
+	CPPUNIT_TEST( testJumpToStart );
+	CPPUNIT_TEST( testJumpBar );
+	CPPUNIT_TEST( testJumpBarInPatternMode );
+	CPPUNIT_TEST( testBpmSteps );
+	CPPUNIT_TEST( testBpm );
+	CPPUNIT_TEST( testBpmWithTimeline );
+	CPPUNIT_TEST( testTapTempo );
+	CPPUNIT_TEST( testBeatCounter );
+	CPPUNIT_TEST( testTapWithTimeline );
+	CPPUNIT_TEST( testMetronomeToggle );
+	CPPUNIT_TEST( testLoopModeToggle );
+	CPPUNIT_TEST( testLoopButton );
+	CPPUNIT_TEST( testJackTogglesWithoutJack );
+	CPPUNIT_TEST( testSongModeToggle );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -67,6 +89,53 @@ class GuiShortcutsMainToolBarTest : public GuiTestFixture {
 	void testBeatCounterTotalBeats();
 	/** Ignored while the Timeline is active, like the tap button. */
 	void testBeatCounterWithTimeline();
+	/** Calls the core directly, as nothing in the GUI does the same. */
+	void testPanic();
+	/** Like the play and stop buttons, including their status messages.
+	 * Play keeps playing and pause keeps the position. Transport: no undo
+	 * step. */
+	void testPlayPauseStop();
+	void testPlayPauseToggle();
+	void testPlayStopToggle();
+	/** Like the play button in count-in mode, without switching it. Does
+	 * nothing while playing. */
+	void testCountIn();
+	/** Pressing again aborts the count-in. While playing, the pause toggle
+	 * keeps the position and the stop toggle returns to the start. */
+	void testCountInToggles();
+	/** Like the record button: only while transport is stopped. */
+	void testRecordReady();
+	/** Calls the core directly, as nothing in the GUI does the same. */
+	void testRecordStrobeAndExit();
+	void testJumpToStart();
+	/** Like the fast forward and rewind buttons: wraps with loop mode and
+	 * stops at the end of the song without. */
+	void testJumpBar();
+	/** Like the buttons, they only act in song mode. */
+	void testJumpBarInPatternMode();
+	/** Through the BPM spin box. Consecutive presses are one undo step. */
+	void testBpmSteps();
+	void testBpm();
+	/** Ignored while the spin box is deactivated by the Timeline. The spin
+	 * box keeps showing the tempo of the Timeline. */
+	void testBpmWithTimeline();
+	void testTapTempo();
+	/** The tempo is set once all beats were counted. */
+	void testBeatCounter();
+	/** Both are ignored while the Timeline is active, like the tap
+	 * button. */
+	void testTapWithTimeline();
+	/** Toggles the button as well. An application setting: no undo step. */
+	void testMetronomeToggle();
+	/** The loop mode is a property of the song: one undo step per press.
+	 * The button follows. Unlike the button, it works in pattern mode. */
+	void testLoopModeToggle();
+	/** The button pushes the same undo step as the shortcut. */
+	void testLoopButton();
+	/** Warn like the buttons, without changing the mode. */
+	void testJackTogglesWithoutJack();
+	/** One undo step per press. */
+	void testSongModeToggle();
 
    private:
 	int m_nInitialRubberBandBatchMode;

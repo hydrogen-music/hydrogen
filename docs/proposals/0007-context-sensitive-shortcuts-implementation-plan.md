@@ -1008,6 +1008,43 @@ and tests them in the suite of their GUI element, undo and redo included.
 - `LoadNextDrumkit` / `LoadPrevDrumkit` already use
   `MainForm::switchDrumkit()` and stay as they are.
 
+Implemented on 2026-12-17:
+
+- `MainToolBar` offers `startPlayback( bCountIn )`, `pausePlayback()`,
+  `stopPlayback()`, `jumpToStart()`, `jumpBarForward()` /
+  `jumpBarBackward()`, `setRecordMode()`, `setBpm()` / `stepBpm()`,
+  `setMetronome()`, `setLoopMode()`, `toggleJackTransport()` and
+  `toggleJackTimebase()`. The buttons call them. `BpmTap` offers
+  `tapTempo()` and `countBeat()`, which the tap button calls.
+- The shortcuts keep their meaning on top of them: `Play` only starts,
+  `Pause` only pauses, the toggles decide by the transport state. The
+  count-in toggles abort a count-in through `pausePlayback()` /
+  `stopPlayback()`, which also deactivates record mode, as stopping does.
+- `SE_setLoopModeAction` is new. Its text is the existing status message
+  of the loop button, "Loop song = On" or "Loop song = Off", so no string
+  was added. Unlike its button, which is only enabled in song mode, the
+  shortcut keeps working in pattern mode.
+- `TapTempo` and `BeatCounter` are ignored while tapping is unavailable,
+  like the tap button.
+- The JACK buttons warn through `DialogProvider` now. The editor path
+  exerciser skips both JACK toggles because of the modal warning.
+- `PlaylistEditor::loadSong()` and `PlaylistTableWidget::loadRow()` make the
+  row current and load it like a double click. As before, the active song
+  is not loaded again.
+- Deviation: `HydrogenApp::openFile()` does not ask about unsaved changes,
+  so a double click on a playlist row discards them, and the playlist
+  shortcuts still do. Asking would change the double click as well and is
+  left open.
+- Fixed in passing: before transport entered the song (column -1), the fast
+  forward button stopped playback instead of moving to the second column,
+  as -1 was compared with an unsigned size.
+- `PlayPauseToggleAtCursor` switches the mode by `setSongMode()` and starts
+  by `startPlayback()`. Switching the mode adds one undo step.
+- The tests moved from `GuiShortcutsCommandsTest` to
+  `GuiShortcutsMainToolBarTest`, `GuiShortcutsPlaylistEditorTest` and
+  `GuiShortcutsSongEditorTest`. They check the status messages of the
+  buttons as a sign of the widget path.
+
 ### 10f: Instrument and component editor through their widgets
 
 | Action | Widget path | Undo |

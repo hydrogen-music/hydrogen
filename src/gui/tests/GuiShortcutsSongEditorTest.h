@@ -41,6 +41,7 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testCursorRowSelectsPattern );
 	CPPUNIT_TEST( testMouseClickSelectsPattern );
 	CPPUNIT_TEST( testSelectedCellsAreShownAtOnce );
+	CPPUNIT_TEST( testPlayPauseToggleAtCursor );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -63,6 +64,10 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	void testMouseClickSelectsPattern();
 	/** Cells selected via shortcut are painted as selected right away. */
 	void testSelectedCellsAreShownAtOnce();
+	/** Starts playback at the cursor of the song or pattern editor, in the
+	 * mode of that editor. Switching the mode is one undo step, as with
+	 * the toolbar buttons. */
+	void testPlayPauseToggleAtCursor();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_SONG_EDITOR_TEST_H

@@ -42,7 +42,7 @@ const QMap<QString, int> allowList = {
 	{ "DrumkitPropertiesDialog.cpp", 9 },
 	{ "ExportMidiDialog.cpp", 5 },
 	{ "ExportSongDialog.cpp", 10 },
-	{ "MainToolBar/MainToolBar.cpp", 4 },
+	{ "MainToolBar/MainToolBar.cpp", 2 },
 	{ "MainToolBar/MidiActionTable.cpp", 1 },
 	{ "Mixer/Mixer.cpp", 1 },
 	{ "Mixer/MixerSettingsDialog.cpp", 2 },

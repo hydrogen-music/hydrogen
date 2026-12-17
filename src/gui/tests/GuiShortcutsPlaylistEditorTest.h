@@ -41,6 +41,8 @@ class GuiShortcutsPlaylistEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testSaveAsPlaylist );
 	CPPUNIT_TEST( testScripts );
 	CPPUNIT_TEST( testActionsWithoutSelection );
+	CPPUNIT_TEST( testNextAndPreviousSong );
+	CPPUNIT_TEST( testPlaylistSong );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -56,6 +58,12 @@ class GuiShortcutsPlaylistEditorTest : public GuiTestFixture {
 	void testScripts();
 	/** Actions working on the selected entry. */
 	void testActionsWithoutSelection();
+	/** Load the row of the song like a double click on it, without the
+	 * editor being shown. They stop at the first and the last song.
+	 * Replacing the song: no undo step. */
+	void testNextAndPreviousSong();
+	/** The active song is not loaded again. */
+	void testPlaylistSong();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_PLAYLIST_EDITOR_TEST_H

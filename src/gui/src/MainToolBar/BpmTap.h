@@ -68,6 +68,10 @@ public:
 		/** Cycles the number of taps averaged through 2 to 16 like the buttons
 		 * do. */
 		void stepTotalBeats( int nSteps );
+		/** A tap of the tap button in tap tempo mode. */
+		void tapTempo();
+		/** A tap of the tap button in BeatCounter mode. */
+		void countBeat();
 
 private:
 		void updateBeatCounterSettings();

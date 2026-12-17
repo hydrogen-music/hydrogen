@@ -838,6 +838,10 @@ void PlaylistEditor::o_downBClicked() {
 	moveRow( nIndex, nIndex + 1 );
 }
 
+void PlaylistEditor::loadSong( int nIndex ) {
+	m_pPlaylistTable->loadRow( nIndex );
+}
+
 void PlaylistEditor::moveRow( int nFrom, int nTo ) {
 	if ( nFrom < 0 || nFrom >= m_pPlaylistTable->rowCount() ||
 		 nTo < 0 || nTo > m_pPlaylistTable->rowCount() ) {
@@ -1308,6 +1312,17 @@ void PlaylistTableWidget::dropEvent( QDropEvent* pEvent ) {
 	}
 
 	HydrogenApp::get_instance()->getPlaylistEditor()->moveRow( nFrom, nTo );
+}
+
+void PlaylistTableWidget::loadRow( int nRow ) {
+	if ( nRow < 0 || nRow >= rowCount() ) {
+		ERRORLOG( QString( "Row [%1] out of bound [0,%2]" )
+					  .arg( nRow )
+					  .arg( rowCount() - 1 ) );
+		return;
+	}
+	setCurrentCell( nRow, 0 );
+	loadCurrentRow();
 }
 
 void PlaylistTableWidget::loadCurrentRow() {

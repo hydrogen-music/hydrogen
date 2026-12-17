@@ -22,6 +22,9 @@
 
 #include "GuiShortcutsSongEditorTest.h"
 
+#include <core/AudioEngine/AudioEngine.h>
+#include <core/AudioEngine/Transport.h>
+#include <core/Basics/GridPoint.h>
 #include <core/Basics/Pattern.h>
 #include <core/Basics/PatternList.h>
 #include <core/Basics/Song.h>
@@ -32,6 +35,7 @@
 #include <core/Logger.h>
 
 #include "HydrogenApp.h"
+#include "PatternEditor/PatternEditorPanel.h"
 #include "ScriptedDialogProvider.h"
 #include "SongEditor/PatternFillDialog.h"
 #include "SongEditor/SongEditor.h"
@@ -532,5 +536,73 @@ void GuiShortcutsSongEditorTest::testSelectedCellsAreShownAtOnce()
 	const QImage expected = pSongEditor->grab().toImage();
 	CPPUNIT_ASSERT( expected != unselected );
 	CPPUNIT_ASSERT( shown == expected );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testPlayPauseToggleAtCursor()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pHydrogenApp = helper()->getHydrogenApp();
+	auto pController = HydrogenApp::pEngine()->getCoreActionController();
+	auto pUndoStack = helper()->getUndoStack();
+	auto state = [=]() { return pHydrogen->getAudioEngine()->getState(); };
+	auto waitForState = [=]( AudioEngine::State expected ) {
+		helper()->waitUntil(
+			[=]() { return state() == expected; }, "transport state"
+		);
+	};
+	for ( int nColumn = 1; nColumn < 3; ++nColumn ) {
+		CPPUNIT_ASSERT(
+			pController->toggleGridCell( GridPoint( nColumn, 0 ) )
+		);
+	}
+	helper()->waitForEvents();
+	pUndoStack->clear();
+	CPPUNIT_ASSERT( pHydrogen->getMode() == Song::Mode::Pattern );
+
+	// In the song editor playback starts in song mode at the cursor column.
+	const int nCursorColumn =
+		songEditorPanel()->getSongEditor()->getCursorPosition().getColumn();
+	helper()->trigger( Action::PlayPauseToggleAtCursor, songEditorPanel() );
+	waitForState( AudioEngine::State::Playing );
+	CPPUNIT_ASSERT( pHydrogen->getMode() == Song::Mode::Song );
+	CPPUNIT_ASSERT_EQUAL(
+		nCursorColumn, pHydrogen->getAudioEngine()->getPlayhead()->getColumn()
+	);
+	CPPUNIT_ASSERT_EQUAL( 1, pUndoStack->count() );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getSongMode().toStdString(),
+		pUndoStack->text( 0 ).toStdString()
+	);
+
+	HydrogenApp::pEngine()->sequencerStop();
+	waitForState( AudioEngine::State::Ready );
+
+	// In the pattern editor it starts in pattern mode.
+	helper()->trigger(
+		Action::PlayPauseToggleAtCursor, pHydrogenApp->getPatternEditorPanel()
+	);
+	waitForState( AudioEngine::State::Playing );
+	CPPUNIT_ASSERT( pHydrogen->getMode() == Song::Mode::Pattern );
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+
+	HydrogenApp::pEngine()->sequencerStop();
+	waitForState( AudioEngine::State::Ready );
+
+	// Without a change of mode, there is no undo step.
+	helper()->trigger(
+		Action::PlayPauseToggleAtCursor, pHydrogenApp->getPatternEditorPanel()
+	);
+	waitForState( AudioEngine::State::Playing );
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+
+	HydrogenApp::pEngine()->sequencerStop();
+	waitForState( AudioEngine::State::Ready );
+	pUndoStack->undo();
+	helper()->waitUntil(
+		[=]() { return pHydrogen->getMode() == Song::Mode::Song; },
+		"undo did not restore song mode"
+	);
 	___INFOLOG( "passed" );
 }

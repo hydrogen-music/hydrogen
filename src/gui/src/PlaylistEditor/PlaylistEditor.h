@@ -46,6 +46,9 @@ class PlaylistTableWidget : public QTableWidget,
 		explicit PlaylistTableWidget( QWidget* pParent );
 		void update();
 		void loadCurrentRow();
+		/** Makes @a nRow the current row and loads its song, as a double
+		 * click on it does. Rows outside the table are ignored. */
+		void loadRow( int nRow );
 
 	private:
 		virtual void dragEnterEvent( QDragEnterEvent* pEvent ) override;
@@ -85,6 +88,8 @@ class PlaylistEditor :  public QDialog,
 		void playlistChangedEvent( int nValue ) override;
 		void playlistLoadSongEvent() override;
 		void moveRow( int nFrom, int nTo );
+		/** Loads the song @a nIndex as a double click on its row does. */
+		void loadSong( int nIndex );
 		/** Deactivates the transport controls the host owns when the
 		 * editor is attached to a plugin-host engine (ADR 0026). */
 		void updatePluginHostGating();

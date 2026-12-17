@@ -34,37 +34,16 @@
  * undo stack stays empty. */
 class GuiShortcutsCommandsTest : public GuiTestFixture {
 	CPPUNIT_TEST_SUITE( GuiShortcutsCommandsTest );
-	CPPUNIT_TEST( testPanic );
-	CPPUNIT_TEST( testPlayPauseStop );
-	CPPUNIT_TEST( testPlayPauseToggle );
-	CPPUNIT_TEST( testPlayStopToggle );
-	CPPUNIT_TEST( testPlayPauseToggleAtCursor );
-	CPPUNIT_TEST( testRecordReady );
-	CPPUNIT_TEST( testRecordStrobeAndExit );
 	CPPUNIT_TEST( testMasterMute );
 	CPPUNIT_TEST( testMasterVolumeSteps );
 	CPPUNIT_TEST( testMasterVolumeStepsStayInRange );
-	CPPUNIT_TEST( testJumpToStart );
-	CPPUNIT_TEST( testJumpBar );
-	CPPUNIT_TEST( testBpmSteps );
-	CPPUNIT_TEST( testTapTempo );
-	CPPUNIT_TEST( testBeatCounter );
-	CPPUNIT_TEST( testPlaylistNextAndPreviousSong );
 	CPPUNIT_TEST( testTimelineToggle );
-	CPPUNIT_TEST( testMetronomeToggle );
-	CPPUNIT_TEST( testJackTogglesWithoutJack );
-	CPPUNIT_TEST( testSongModeToggle );
-	CPPUNIT_TEST( testLoopModeToggle );
 	CPPUNIT_TEST( testLoadNextAndPreviousDrumkit );
-	CPPUNIT_TEST( testCountIn );
-	CPPUNIT_TEST( testCountInToggles );
-	CPPUNIT_TEST( testBpm );
 	CPPUNIT_TEST( testMasterVolume );
 	CPPUNIT_TEST( testJumpToBar );
 	CPPUNIT_TEST( testSelectNextPattern );
 	CPPUNIT_TEST( testSelectOnlyNextPattern );
 	CPPUNIT_TEST( testSelectAndPlayPattern );
-	CPPUNIT_TEST( testPlaylistSong );
 	CPPUNIT_TEST( testTimelineDeleteMarkerAndTag );
 	CPPUNIT_TEST( testSelectInstrument );
 	CPPUNIT_TEST( testStripVolumeSteps );
@@ -80,39 +59,18 @@ class GuiShortcutsCommandsTest : public GuiTestFixture {
 
    public:
 	// Without arguments
-	void testPanic();
-	void testPlayPauseStop();
-	void testPlayPauseToggle();
-	void testPlayStopToggle();
-	void testPlayPauseToggleAtCursor();
-	void testRecordReady();
-	void testRecordStrobeAndExit();
 	void testMasterMute();
 	void testMasterVolumeSteps();
 	void testMasterVolumeStepsStayInRange();
-	void testJumpToStart();
-	void testJumpBar();
-	void testBpmSteps();
-	void testTapTempo();
-	void testBeatCounter();
-	void testPlaylistNextAndPreviousSong();
 	void testTimelineToggle();
-	void testMetronomeToggle();
-	void testJackTogglesWithoutJack();
-	void testSongModeToggle();
-	void testLoopModeToggle();
 	void testLoadNextAndPreviousDrumkit();
-	void testCountIn();
-	void testCountInToggles();
 
 	// One argument
-	void testBpm();
 	void testMasterVolume();
 	void testJumpToBar();
 	void testSelectNextPattern();
 	void testSelectOnlyNextPattern();
 	void testSelectAndPlayPattern();
-	void testPlaylistSong();
 	void testTimelineDeleteMarkerAndTag();
 	void testSelectInstrument();
 	void testStripVolumeSteps();
