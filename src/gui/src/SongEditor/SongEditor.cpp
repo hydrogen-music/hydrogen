@@ -519,6 +519,16 @@ void SongEditor::handleElements( QInputEvent* pEvent, Editor::Action action ) {
 		return;
 	}
 
+	editCell( gridPoint, action );
+}
+
+void SongEditor::editCell( const GridPoint& gridPoint, Editor::Action action )
+{
+	// As for a click, adding a cell moves the cursor to it.
+	if ( action == Editor::Action::Toggle &&
+		 m_gridCells.find( gridPoint ) == m_gridCells.end() ) {
+		setCursorTo( gridPoint );
+	}
 	HydrogenApp::get_instance()->pushUndoCommand(
 		new SE_addOrRemovePatternCellAction(
 			gridPoint, action, Editor::ActionModifier::MoveCursorTo ) );

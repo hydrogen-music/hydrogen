@@ -1119,6 +1119,43 @@ widgets](#shortcuts-run-through-their-widgets-10e-10f-phases-1113)):
 - Out of scope: the automation combo (one entry, no handler) and the scroll
   bars.
 
+Split on 2026-12-17 into 11a (the actions moved in 10c and
+`TimelineToggle`), 11b (playback track) and 11c (the remaining new
+actions).
+
+### 11a: Moved actions and `TimelineToggle`
+
+Implemented on 2026-12-17:
+
+- `SongEditorPositionRuler::locateToColumn()` is called by a click into the
+  ruler and by `JumpToBar`. In pattern mode, both switch to song mode by
+  `MainToolBar::setSongMode()`, as one undo step with status message
+  (decided 2026-12-17). So far, the click switched without undo step.
+- `SongEditorPatternList::selectPattern()` and `toggleNextPattern()` are
+  called by its clicks and by `SelectNextPattern`, `SelectOnlyNextPattern`
+  and `SelectAndPlayPattern`. The latter starts playback by
+  `MainToolBar::startPlayback()`.
+- Deviation: in stacked mode, `SelectOnlyNextPattern` keeps the
+  `MidiAction`, as nothing in the GUI drops the other next patterns and the
+  `CoreActionController` offers no such function (decided 2026-12-17).
+- `SongEditorPanel::toggleTimeline()` is called by the Timeline button and
+  `TimelineToggle`. It pushes the new `SE_activateTimelineAction`, whose
+  text is the status message "Timeline = On" / "Off", so no string was
+  added. Like the button, it does nothing in pattern mode. The status
+  message bug is fixed.
+- `SongEditorPanelBpmWidget::setTempoMarker()` / `deleteTempoMarker()` and
+  `SongEditorPanelTagWidget::setTag()` are called by the dialogs and the
+  timeline actions, which are undoable now. Like the ruler, the tempo
+  marker actions are ignored while the Timeline is disabled. Deleting where
+  there is no marker or tag adds no undo step.
+- The prompts of `TimelineAddMarker` and `TimelineAddTag` accept columns up
+  to the maximum number of bars, as the dialogs do. So far, only columns
+  within the song.
+- `SongEditor::editCell()` is called by clicks, Enter and `ToggleGridCell`.
+  As a click does, adding a cell moves the cursor to it.
+- The tests moved from `GuiShortcutsCommandsTest` to
+  `GuiShortcutsSongEditorTest`.
+
 ## Phase 12: `PatternEditorPanel`
 
 Added on 2026-12-16. Actions acting on the pattern size are no-ops while no

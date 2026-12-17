@@ -42,6 +42,13 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testMouseClickSelectsPattern );
 	CPPUNIT_TEST( testSelectedCellsAreShownAtOnce );
 	CPPUNIT_TEST( testPlayPauseToggleAtCursor );
+	CPPUNIT_TEST( testJumpToBar );
+	CPPUNIT_TEST( testSelectNextPattern );
+	CPPUNIT_TEST( testSelectAndPlayPattern );
+	CPPUNIT_TEST( testTimelineToggle );
+	CPPUNIT_TEST( testTimelineMarkers );
+	CPPUNIT_TEST( testTimelineTags );
+	CPPUNIT_TEST( testToggleGridCell );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -68,6 +75,25 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	 * mode of that editor. Switching the mode is one undo step, as with
 	 * the toolbar buttons. */
 	void testPlayPauseToggleAtCursor();
+	/** Like a click into the position ruler. In pattern mode, both switch
+	 * to song mode as one undo step. */
+	void testJumpToBar();
+	/** Like a click into the pattern list: selects the pattern, in stacked
+	 * mode toggles it as next pattern. SelectOnlyNextPattern drops the
+	 * other next patterns. */
+	void testSelectNextPattern();
+	/** Selects the pattern and starts playback like the play button. */
+	void testSelectAndPlayPattern();
+	/** Like the timeline button: one undo step, status message, disabled
+	 * in pattern mode. */
+	void testTimelineToggle();
+	/** Through the functions of the tempo marker dialog: undoable, and
+	 * ignored while the Timeline is disabled, like the ruler. */
+	void testTimelineMarkers();
+	/** Through the functions of the tag dialog: undoable. */
+	void testTimelineTags();
+	/** Like a click into a cell: one undo step, moves the cursor. */
+	void testToggleGridCell();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_SONG_EDITOR_TEST_H

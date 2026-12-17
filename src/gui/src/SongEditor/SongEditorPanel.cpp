@@ -335,26 +335,10 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	);
 	m_pEnableTimelineButton->setObjectName( "TimelineBtn" );
 	m_pEnableTimelineButton->setChecked( pSong->getIsTimelineActivated() );
-	connect( m_pEnableTimelineButton, &QToolButton::clicked, [=]() {
-		auto pSong = HydrogenApp::pEngine()->getSong();
-		if ( pSong == nullptr ) {
-			return;
-		}
-		HydrogenApp::pEngine()->getCoreActionController()->activateTimeline( !pSong->getIsTimelineActivated()
-		);
-		updateTimeline();
-
-		const QString sMessage =
-			QString( "%1 = %2" )
-				.arg( pCommonStrings->getTimelineBigButton() )
-				.arg(
-					m_pEnableTimelineButton->isChecked()
-						? pCommonStrings->getStatusOn()
-						: pCommonStrings->getStatusOff()
-				);
-		HydrogenApp::get_instance()->showStatusBarMessage( sMessage );
-		HydrogenApp::pEngine()->setSongModified( true );
-	} );
+	connect(
+		m_pEnableTimelineButton, &QToolButton::clicked,
+		[=]() { toggleTimeline(); }
+	);
 
     m_pTimelineToolBar->addSeparator();
 
@@ -1541,6 +1525,29 @@ QWidget#SongEditorToolBarContainer {\
 	m_pMutePlaybackTrackButton->setCheckedBackgroundTextColor(
 		Skin::toQColor( pColorTheme->m_muteTextColor )
 	);
+}
+
+void SongEditorPanel::toggleTimeline()
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pEnableTimelineButton->isEnabled() ) {
+		return;
+	}
+	auto pHydrogenApp = HydrogenApp::get_instance();
+	auto pCommonStrings = pHydrogenApp->getCommonStrings();
+	const bool bActivate = !pSong->getIsTimelineActivated();
+	const QString sMessage =
+		QString( "%1 = %2" )
+			.arg( pCommonStrings->getTimelineBigButton() )
+			.arg(
+				bActivate ? pCommonStrings->getStatusOn()
+						  : pCommonStrings->getStatusOff()
+			);
+	pHydrogenApp->pushUndoCommand(
+		new SE_activateTimelineAction( bActivate, sMessage )
+	);
+	updateTimeline();
+	pHydrogenApp->showStatusBarMessage( sMessage );
 }
 
 void SongEditorPanel::updateTimeline() {

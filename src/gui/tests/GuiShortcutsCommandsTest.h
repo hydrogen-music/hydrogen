@@ -37,21 +37,13 @@ class GuiShortcutsCommandsTest : public GuiTestFixture {
 	CPPUNIT_TEST( testMasterMute );
 	CPPUNIT_TEST( testMasterVolumeSteps );
 	CPPUNIT_TEST( testMasterVolumeStepsStayInRange );
-	CPPUNIT_TEST( testTimelineToggle );
 	CPPUNIT_TEST( testLoadNextAndPreviousDrumkit );
 	CPPUNIT_TEST( testMasterVolume );
-	CPPUNIT_TEST( testJumpToBar );
-	CPPUNIT_TEST( testSelectNextPattern );
-	CPPUNIT_TEST( testSelectOnlyNextPattern );
-	CPPUNIT_TEST( testSelectAndPlayPattern );
-	CPPUNIT_TEST( testTimelineDeleteMarkerAndTag );
 	CPPUNIT_TEST( testSelectInstrument );
 	CPPUNIT_TEST( testStripVolumeSteps );
 	CPPUNIT_TEST( testStripVolumeStepsStayInRange );
 	CPPUNIT_TEST( testStripMuteAndSoloToggle );
 	CPPUNIT_TEST( testStripVolumeAndPan );
-	CPPUNIT_TEST( testTimelineAddMarkerAndTag );
-	CPPUNIT_TEST( testToggleGridCell );
 	CPPUNIT_TEST( testArgumentsOutOfRangeAreIgnored );
 	CPPUNIT_TEST( testCanceledInputDoesNothing );
 	CPPUNIT_TEST_SUITE_END();
@@ -61,16 +53,10 @@ class GuiShortcutsCommandsTest : public GuiTestFixture {
 	void testMasterMute();
 	void testMasterVolumeSteps();
 	void testMasterVolumeStepsStayInRange();
-	void testTimelineToggle();
 	void testLoadNextAndPreviousDrumkit();
 
 	// One argument
 	void testMasterVolume();
-	void testJumpToBar();
-	void testSelectNextPattern();
-	void testSelectOnlyNextPattern();
-	void testSelectAndPlayPattern();
-	void testTimelineDeleteMarkerAndTag();
 	void testSelectInstrument();
 	void testStripVolumeSteps();
 	void testStripVolumeStepsStayInRange();
@@ -78,8 +64,6 @@ class GuiShortcutsCommandsTest : public GuiTestFixture {
 
 	// Two and more arguments
 	void testStripVolumeAndPan();
-	void testTimelineAddMarkerAndTag();
-	void testToggleGridCell();
 
 	void testArgumentsOutOfRangeAreIgnored();
 	void testCanceledInputDoesNothing();

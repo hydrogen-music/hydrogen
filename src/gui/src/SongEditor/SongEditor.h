@@ -102,6 +102,12 @@ class SongEditor : public Editor::Base<std::shared_ptr<GridCell>>
 		//! @name Editor::Base interfaces
 		//! @{
 		void handleElements( QInputEvent* ev, Editor::Action action ) override;
+		/** Adds, removes or toggles the cell at @a gridPoint as one undo
+		 * step, as a click does. Toggling on an empty cell moves the cursor
+		 * to it. */
+		void editCell(
+			const H2Core::GridPoint& gridPoint, Editor::Action action
+		);
 		void deleteElements( std::vector<std::shared_ptr<GridCell>> vec ) override;
 		std::vector<std::shared_ptr<GridCell>> getElementsAtPoint(
 			const QPoint& point,

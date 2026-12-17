@@ -789,22 +789,10 @@ void SongEditorPatternList::mousePressEvent( QMouseEvent* ev )
 			 ev->button() == Qt::LeftButton ) ||
 		   pEv->position().x() < 15 ) &&
 		 pHydrogen->getPatternMode() == Song::PatternMode::Stacked ) {
-		// Mark the pattern to be played once end of currently playing patterns
-		// is reached.
-		HydrogenApp::pEngine()->getCoreActionController()->toggleNextPattern( nRow );
+		toggleNextPattern( nRow );
 	}
 	else {
-		HydrogenApp::pEngine()->getCoreActionController()->selectPattern( nRow );
-
-		// Notify the user why nothing just happened by highlighting the pattern
-		// locked button in the SongEditorPanel.
-		if ( pHydrogen->isPatternEditorLocked() &&
-			 pHydrogen->getAudioEngine()->getState() ==
-				 AudioEngine::State::Playing ) {
-			HydrogenApp::get_instance()
-				->getSongEditorPanel()
-				->highlightPatternEditorLocked();
-		}
+		selectPattern( nRow );
 
 		if ( ev->button() == Qt::RightButton ) {
 			m_nRowClicked = nRow;
@@ -813,6 +801,31 @@ void SongEditorPatternList::mousePressEvent( QMouseEvent* ev )
 	}
 
 	updateEditor();
+}
+
+void SongEditorPatternList::selectPattern( int nRow )
+{
+	HydrogenApp::pEngine()->getCoreActionController()->selectPattern( nRow );
+
+	// Notify the user why nothing just happened by highlighting the pattern
+	// locked button in the SongEditorPanel.
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	if ( pHydrogen->isPatternEditorLocked() &&
+		 pHydrogen->getAudioEngine()->getState() ==
+			 AudioEngine::State::Playing ) {
+		HydrogenApp::get_instance()
+			->getSongEditorPanel()
+			->highlightPatternEditorLocked();
+	}
+}
+
+void SongEditorPatternList::toggleNextPattern( int nRow )
+{
+	// Marks the pattern to be played once the end of the currently playing
+	// patterns is reached.
+	HydrogenApp::pEngine()->getCoreActionController()->toggleNextPattern(
+		nRow
+	);
 }
 
 void SongEditorPatternList::paintEvent( QPaintEvent* ev )

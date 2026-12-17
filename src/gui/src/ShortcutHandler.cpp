@@ -55,7 +55,10 @@
 #include "Rack/SoundLibrary/SoundLibraryPanel.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
+#include "SongEditor/SongEditorPanelBpmWidget.h"
+#include "SongEditor/SongEditorPanelTagWidget.h"
 #include "SongEditor/SongEditorPatternList.h"
+#include "SongEditor/SongEditorPositionRuler.h"
 #include "Widgets/InputCaptureDialog.h"
 
 #include <QAction>
@@ -325,8 +328,10 @@ bool ShortcutHandler::captureArgs( H2Core::Shortcuts::Action action,
 		case Argument::Column:
 			sLabel = pCommonStrings->getInputCaptureColumn();
 			// Tempo markers and tags may be placed beyond the end of the
-			// song.
-			if ( action == Shortcuts::Action::TimelineDeleteMarker ||
+			// song, as in their dialogs.
+			if ( action == Shortcuts::Action::TimelineAddMarker ||
+				 action == Shortcuts::Action::TimelineDeleteMarker ||
+				 action == Shortcuts::Action::TimelineAddTag ||
 				 action == Shortcuts::Action::TimelineDeleteTag ) {
 				fMax = static_cast<float>( pPref->getMaxBars() ) - 1;
 			}
@@ -1195,14 +1200,25 @@ void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action,
 										 const ShortcutArgs& args,
 										 QObject* pQObject ) {
 	using Argument = Shortcuts::Argument;
-	auto pController = HydrogenApp::pEngine()->getCoreActionController();
 	const int nColumn = args.get( Argument::Column ).toInt();
 	const int nPattern = args.get( Argument::Pattern ).toInt();
 
-	auto handleMidiAction = [&]( MidiAction::Type type ) {
-		auto pAction = std::make_shared<MidiAction>( type );
-		pAction->setPattern( nPattern );
-		HydrogenApp::pEngine()->handleMidiAction( pAction );
+	auto pSongEditorPanel = HydrogenApp::get_instance()->getSongEditorPanel();
+	if ( pSongEditorPanel == nullptr ) {
+		ERRORLOG( "no SongEditorPanel" );
+		return;
+	}
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	auto pPatternListWidget = pSongEditorPanel->getSongEditorPatternList();
+
+	// Like a click into the pattern list.
+	auto selectNextPattern = [&]() {
+		if ( pHydrogen->getPatternMode() == Song::PatternMode::Stacked ) {
+			pPatternListWidget->toggleNextPattern( nPattern );
+		}
+		else {
+			pPatternListWidget->selectPattern( nPattern );
+		}
 	};
 
 	// Unlike the pattern list actions below, these do not act on the
@@ -1212,45 +1228,69 @@ void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action,
 		startPlaybackAtCursor( pQObject );
 		return;
 	case Shortcuts::Action::TimelineToggle:
-		pController->toggleTimeline();
+		pSongEditorPanel->toggleTimeline();
 		return;
 	case Shortcuts::Action::JumpToBar:
-		pController->locateToColumn( nColumn );
+		pSongEditorPanel->getSongEditorPositionRuler()->locateToColumn(
+			nColumn
+		);
 		return;
 	case Shortcuts::Action::SelectNextPattern:
-		handleMidiAction( MidiAction::Type::SelectNextPattern );
+		selectNextPattern();
 		return;
 	case Shortcuts::Action::SelectOnlyNextPattern:
-		handleMidiAction( MidiAction::Type::SelectOnlyNextPattern );
+		if ( pHydrogen->getPatternMode() == Song::PatternMode::Stacked ) {
+			// Nothing in the GUI drops the other next patterns.
+			auto pAction = std::make_shared<MidiAction>(
+				MidiAction::Type::SelectOnlyNextPattern
+			);
+			pAction->setPattern( nPattern );
+			HydrogenApp::pEngine()->handleMidiAction( pAction );
+		}
+		else {
+			pPatternListWidget->selectPattern( nPattern );
+		}
 		return;
 	case Shortcuts::Action::SelectAndPlayPattern:
-		handleMidiAction( MidiAction::Type::SelectAndPlayPattern );
+		selectNextPattern();
+		if ( pHydrogen->getAudioEngine()->getState() ==
+			 H2Core::AudioEngine::State::Ready ) {
+			HydrogenApp::get_instance()->getMainToolBar()->startPlayback(
+				false
+			);
+		}
+		return;
+	// Like the ruler, which edits tempo markers only while the Timeline is
+	// enabled.
+	case Shortcuts::Action::TimelineAddMarker:
+		if ( pHydrogen->isTimelineEnabled() ) {
+			SongEditorPanelBpmWidget::setTempoMarker(
+				nColumn, nColumn, args.get( Argument::Bpm ).toFloat()
+			);
+		}
 		return;
 	case Shortcuts::Action::TimelineDeleteMarker:
-		pController->deleteTempoMarker( nColumn );
-		return;
-	case Shortcuts::Action::TimelineDeleteTag:
-		pController->deleteTag( nColumn );
-		return;
-	case Shortcuts::Action::TimelineAddMarker:
-		pController->addTempoMarker(
-			nColumn, args.get( Argument::Bpm ).toFloat() );
+		if ( pHydrogen->isTimelineEnabled() ) {
+			SongEditorPanelBpmWidget::deleteTempoMarker( nColumn );
+		}
 		return;
 	case Shortcuts::Action::TimelineAddTag:
-		pController->addTag( nColumn, args.get( Argument::TagText ) );
+		SongEditorPanelTagWidget::setTag(
+			nColumn, args.get( Argument::TagText )
+		);
+		return;
+	case Shortcuts::Action::TimelineDeleteTag:
+		SongEditorPanelTagWidget::setTag( nColumn, "" );
 		return;
 	case Shortcuts::Action::ToggleGridCell:
-		pController->toggleGridCell( GridPoint( nColumn, nPattern ) );
+		pSongEditorPanel->getSongEditor()->editCell(
+			GridPoint( nColumn, nPattern ), Editor::Action::Toggle
+		);
 		return;
 	default:
 		break;
 	}
 
-	auto pSongEditorPanel = HydrogenApp::get_instance()->getSongEditorPanel();
-	if ( pSongEditorPanel == nullptr ) {
-		ERRORLOG( "no SongEditorPanel" );
-		return;
-	}
 	auto pPatternList = pSongEditorPanel->getSongEditorPatternList();
 	auto pSongEditor = pSongEditorPanel->getSongEditor();
 	auto pSong = HydrogenApp::pEngine()->getSong();

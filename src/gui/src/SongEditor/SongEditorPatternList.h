@@ -68,6 +68,12 @@ class SongEditorPatternList : public QWidget,
 
 	void updateEditor();
 
+	/** Selects the pattern in row @a nRow, as a click on it does. */
+	void selectPattern( int nRow );
+	/** Toggles the pattern in row @a nRow as next pattern, as a click on
+	 * its left edge does in stacked mode. */
+	void toggleNextPattern( int nRow );
+
 	/** @name Functions of the popup menu
 	 * Each acts on the pattern in row @a nRow and does nothing if there is
 	 * none. Used by the keyboard shortcuts as well. */

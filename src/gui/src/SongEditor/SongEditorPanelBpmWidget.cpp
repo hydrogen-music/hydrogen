@@ -122,26 +122,49 @@ void SongEditorPanelBpmWidget::on_okBtn_clicked()
 		return;
 	}
 	
-	float fOldBpm = pTimeline->getTempoAtColumn( m_nColumn, HydrogenApp::pHydrogen() );
-
-	auto pAction = new SE_editTimelineAction(
-		m_nColumn, nNewColumn, fOldBpm, bpmSpinBox->value(),
-		m_bTempoMarkerPresent );
-	HydrogenApp::get_instance()->pushUndoCommand( pAction );
+	setTempoMarker( m_nColumn, nNewColumn, bpmSpinBox->value() );
 	accept();
 }
 
 
 void SongEditorPanelBpmWidget::on_deleteBtn_clicked()
 {
-	Hydrogen* pHydrogen = HydrogenApp::pHydrogen();
-	auto pTimeline = pHydrogen->getSong()->getTimeline();
-
-	float fBpm = pTimeline->getTempoAtColumn( m_nColumn, HydrogenApp::pHydrogen() );
-
-	auto pAction = new SE_deleteTimelineAction( m_nColumn, fBpm );
-	HydrogenApp::get_instance()->pushUndoCommand( pAction );
+	deleteTempoMarker( m_nColumn );
 	accept();
+}
+
+void SongEditorPanelBpmWidget::setTempoMarker(
+	int nColumn,
+	int nNewColumn,
+	float fBpm
+)
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr ) {
+		return;
+	}
+	auto pTimeline = pSong->getTimeline();
+	const float fOldBpm =
+		pTimeline->getTempoAtColumn( nColumn, HydrogenApp::pHydrogen() );
+	HydrogenApp::get_instance()->pushUndoCommand( new SE_editTimelineAction(
+		nColumn, nNewColumn, fOldBpm, fBpm,
+		pTimeline->hasColumnTempoMarker( nColumn )
+	) );
+}
+
+void SongEditorPanelBpmWidget::deleteTempoMarker( int nColumn )
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr ||
+		 !pSong->getTimeline()->hasColumnTempoMarker( nColumn ) ) {
+		return;
+	}
+	const float fBpm = pSong->getTimeline()->getTempoAtColumn(
+		nColumn, HydrogenApp::pHydrogen()
+	);
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_deleteTimelineAction( nColumn, fBpm )
+	);
 }
 
 }

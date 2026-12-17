@@ -32,8 +32,11 @@
 #include <core/CoreActionController.h>
 #include <core/Helpers/Filesystem.h>
 #include <core/Hydrogen.h>
+#include <core/Timeline.h>
 #include <core/Logger.h>
 
+#include "Footer/Footer.h"
+#include "Footer/StatusMessageDisplay.h"
 #include "HydrogenApp.h"
 #include "PatternEditor/PatternEditorPanel.h"
 #include "ScriptedDialogProvider.h"
@@ -41,6 +44,7 @@
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "SongEditor/SongEditorPatternList.h"
+#include "SongEditor/SongEditorPositionRuler.h"
 #include "SongEditor/VirtualPatternDialog.h"
 #include "Widgets/InlineEdit.h"
 #include "Widgets/LCDSpinBox.h"
@@ -51,6 +55,7 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QTest>
+#include <QToolButton>
 #include <QUndoStack>
 
 #include <algorithm>
@@ -155,6 +160,68 @@ void expectRejected()
 	helper()->getDialogs()->expectDialog<QDialog>( []( QDialog* ) {
 		return static_cast<int>( QDialog::Rejected );
 	} );
+}
+
+std::shared_ptr<CoreActionController> controller()
+{
+	return HydrogenApp::pEngine()->getCoreActionController();
+}
+
+AudioEngine::State state()
+{
+	return helper()->getHydrogen()->getAudioEngine()->getState();
+}
+
+void waitForState( AudioEngine::State expected )
+{
+	helper()->waitUntil(
+		[=]() { return state() == expected; }, "transport state"
+	);
+}
+
+int column()
+{
+	return helper()->getHydrogen()->getAudioEngine()->getPlayhead()->getColumn(
+	);
+}
+
+/** Activates the first @a nColumns columns, without undo step. */
+void setUpSongColumns( int nColumns )
+{
+	for ( int nn = 0; nn < nColumns; ++nn ) {
+		CPPUNIT_ASSERT( controller()->toggleGridCell( GridPoint( nn, 0 ) ) );
+	}
+	helper()->waitForEvents();
+	helper()->getUndoStack()->clear();
+}
+
+/** Song mode, without undo step. */
+void activateSongMode( bool bActivate )
+{
+	CPPUNIT_ASSERT( controller()->activateSongMode( bActivate ) );
+	helper()->waitForEvents();
+	helper()->getUndoStack()->clear();
+}
+
+/** The message shown in the status bar of the footer. */
+void checkStatus( const QString& sExpected )
+{
+	auto pFooter = helper()->getHydrogenApp()->getFooter();
+	auto pDisplay = pFooter->findChild<StatusMessageDisplay*>();
+	CPPUNIT_ASSERT( pDisplay != nullptr );
+	CPPUNIT_ASSERT_EQUAL(
+		sExpected.toStdString(), pDisplay->text().toStdString()
+	);
+}
+
+QString timelineStatus( bool bActive )
+{
+	return QString( "%1 = %2" )
+		.arg( commonStrings().getTimelineBigButton() )
+		.arg(
+			bActive ? commonStrings().getStatusOn()
+					: commonStrings().getStatusOff()
+		);
 }
 
 InlineEdit* inlineEdit()
@@ -604,5 +671,317 @@ void GuiShortcutsSongEditorTest::testPlayPauseToggleAtCursor()
 		[=]() { return pHydrogen->getMode() == Song::Mode::Song; },
 		"undo did not restore song mode"
 	);
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testJumpToBar()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pUndoStack = helper()->getUndoStack();
+	setUpSongColumns( 3 );
+	CPPUNIT_ASSERT( pHydrogen->getMode() == Song::Mode::Pattern );
+
+	helper()->expectInputs( { "2" } );
+	helper()->trigger( Action::JumpToBar );
+	helper()->waitUntil(
+		[]() { return column() == 2; }, "transport did not jump to bar 2"
+	);
+	CPPUNIT_ASSERT( pHydrogen->getMode() == Song::Mode::Song );
+	checkUndoStep( 1, commonStrings().getSongMode() );
+
+	// Already in song mode: no undo step.
+	helper()->expectInputs( { "1" } );
+	helper()->trigger( Action::JumpToBar );
+	helper()->waitUntil(
+		[]() { return column() == 1; }, "transport did not jump to bar 1"
+	);
+	CPPUNIT_ASSERT_EQUAL( 1, pUndoStack->count() );
+
+	// The click into the ruler does the same.
+	pUndoStack->undo();
+	helper()->waitUntil(
+		[=]() { return pHydrogen->getMode() == Song::Mode::Pattern; },
+		"undo did not restore pattern mode"
+	);
+	auto pRuler = songEditorPanel()->getSongEditorPositionRuler();
+	const int nGridWidth = songEditorPanel()->getSongEditor()->getGridWidth();
+	QTest::mouseClick(
+		pRuler, Qt::LeftButton, Qt::NoModifier,
+		QPoint(
+			SongEditor::nMargin + 2 * nGridWidth + nGridWidth / 2,
+			pRuler->height() - 2
+		)
+	);
+	helper()->waitUntil(
+		[]() { return column() == 2; }, "click did not move transport"
+	);
+	CPPUNIT_ASSERT( pHydrogen->getMode() == Song::Mode::Song );
+	CPPUNIT_ASSERT_EQUAL( 1, pUndoStack->count() );
+	checkUndoStep( 1, commonStrings().getSongMode() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testSelectNextPattern()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	CPPUNIT_ASSERT(
+		pHydrogen->getPatternMode() == Song::PatternMode::Selected
+	);
+
+	helper()->expectInputs( { "3" } );
+	helper()->trigger( Action::SelectNextPattern );
+	helper()->waitUntil(
+		[]() { return selectedPattern() == 3; }, "pattern 3 not selected"
+	);
+	helper()->expectInputs( { "4" } );
+	helper()->trigger( Action::SelectOnlyNextPattern );
+	helper()->waitUntil(
+		[]() { return selectedPattern() == 4; }, "pattern 4 not selected"
+	);
+
+	// Stacked mode
+	pHydrogen->setPatternMode( Song::PatternMode::Stacked );
+	helper()->waitForEvents();
+	auto pNext = pHydrogen->getAudioEngine()->getNextPatterns();
+	CPPUNIT_ASSERT_EQUAL( 0, pNext->size() );
+	for ( const auto& sPattern : { "1", "2" } ) {
+		helper()->expectInputs( { sPattern } );
+		helper()->trigger( Action::SelectNextPattern );
+	}
+	helper()->waitUntil(
+		[=]() { return pNext->size() == 2; }, "next patterns not added"
+	);
+	helper()->expectInputs( { "1" } );
+	helper()->trigger( Action::SelectNextPattern );
+	helper()->waitUntil(
+		[=]() { return pNext->size() == 1; }, "next pattern not toggled"
+	);
+	CPPUNIT_ASSERT( pNext->index( patterns()->get( 2 ) ) != -1 );
+
+	// Queues pattern 3 and stops all others: the patterns queued so far are
+	// dropped, the playing ones are queued to stop.
+	auto pPlaying = pHydrogen->getAudioEngine()->getPlayingPatterns();
+	CPPUNIT_ASSERT_EQUAL( -1, pPlaying->index( patterns()->get( 2 ) ) );
+	helper()->expectInputs( { "3" } );
+	helper()->trigger( Action::SelectOnlyNextPattern );
+	helper()->waitUntil(
+		[=]() {
+			return pNext->index( patterns()->get( 3 ) ) != -1 &&
+				   pNext->index( patterns()->get( 2 ) ) == -1;
+		},
+		"only next pattern not set"
+	);
+	pHydrogen->getAudioEngine()->clearNextPatterns();
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testSelectAndPlayPattern()
+{
+	___INFOLOG( "" );
+	helper()->expectInputs( { "2" } );
+	helper()->trigger( Action::SelectAndPlayPattern );
+	helper()->waitUntil(
+		[]() { return selectedPattern() == 2; }, "pattern 2 not selected"
+	);
+	waitForState( AudioEngine::State::Playing );
+	checkStatus( "Playing." );
+
+	// While playing, only the pattern is selected.
+	helper()->getHydrogenApp()->showStatusBarMessage( "unchanged" );
+	helper()->expectInputs( { "3" } );
+	helper()->trigger( Action::SelectAndPlayPattern );
+	helper()->waitUntil(
+		[]() { return selectedPattern() == 3; }, "pattern 3 not selected"
+	);
+	CPPUNIT_ASSERT( state() == AudioEngine::State::Playing );
+	checkStatus( "unchanged" );
+
+	HydrogenApp::pEngine()->sequencerStop();
+	waitForState( AudioEngine::State::Ready );
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testTimelineToggle()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pSong = helper()->getSong();
+	setUpSongColumns( 2 );
+
+	// Like its button, disabled in pattern mode.
+	helper()->trigger( Action::TimelineToggle );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pSong->getIsTimelineActivated() );
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+
+	activateSongMode( true );
+	pHydrogen->setSongModified( false );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::TimelineToggle );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pSong->getIsTimelineActivated() );
+	CPPUNIT_ASSERT( pHydrogen->getSong()->getIsModified() );
+	checkStatus( timelineStatus( true ) );
+	checkUndoStep( 1, timelineStatus( true ) );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	// The button does the same.
+	auto pButton =
+		songEditorPanel()->findChild<QToolButton*>( "TimelineBtn" );
+	CPPUNIT_ASSERT( pButton != nullptr );
+	pButton->click();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pSong->getIsTimelineActivated() );
+	checkStatus( timelineStatus( false ) );
+	checkUndoStep( 2, timelineStatus( false ) );
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testTimelineMarkers()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pUndoStack = helper()->getUndoStack();
+	setUpSongColumns( 3 );
+	activateSongMode( true );
+	CPPUNIT_ASSERT( controller()->activateTimeline( true ) );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pHydrogen->isTimelineEnabled() );
+	auto pTimeline = helper()->getSong()->getTimeline();
+	const auto pBefore = helper()->snapshotSong();
+	auto tempoAt = [=]( int nColumn ) {
+		return pTimeline->getTempoAtColumn( nColumn, pHydrogen );
+	};
+
+	helper()->expectInputs( { "1", "150" } );
+	helper()->trigger( Action::TimelineAddMarker );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 1 ) );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 150, tempoAt( 1 ), 1e-4 );
+	checkUndoStep( 1, QObject::tr( "Edit tempo marker" ) );
+
+	// An existing marker is changed.
+	helper()->expectInputs( { "1", "160" } );
+	helper()->trigger( Action::TimelineAddMarker );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 160, tempoAt( 1 ), 1e-4 );
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+	// Undo restores the previous tempo of the marker.
+	pUndoStack->undo();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 1 ) );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 150, tempoAt( 1 ), 1e-4 );
+	pUndoStack->redo();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 160, tempoAt( 1 ), 1e-4 );
+
+	// Beyond the end of the song.
+	helper()->expectInputs( { "10", "120" } );
+	helper()->trigger( Action::TimelineAddMarker );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 10 ) );
+	helper()->expectInputs( { "10" } );
+	helper()->trigger( Action::TimelineDeleteMarker );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pTimeline->hasColumnTempoMarker( 10 ) );
+	checkUndoStep( 4, QObject::tr( "Delete tempo marker" ) );
+
+	// Without a marker, nothing is deleted.
+	helper()->expectInputs( { "2" } );
+	helper()->trigger( Action::TimelineDeleteMarker );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 4, pUndoStack->count() );
+	helper()->checkUndoRedo( 4, pBefore, helper()->snapshotSong() );
+
+	// Ignored while the Timeline is disabled, like the ruler.
+	CPPUNIT_ASSERT( controller()->activateTimeline( false ) );
+	helper()->waitForEvents();
+	helper()->expectInputs( { "2", "120" } );
+	helper()->trigger( Action::TimelineAddMarker );
+	helper()->expectInputs( { "1" } );
+	helper()->trigger( Action::TimelineDeleteMarker );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pTimeline->hasColumnTempoMarker( 2 ) );
+	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 1 ) );
+	CPPUNIT_ASSERT_EQUAL( 4, pUndoStack->count() );
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testTimelineTags()
+{
+	___INFOLOG( "" );
+	auto pUndoStack = helper()->getUndoStack();
+	setUpSongColumns( 3 );
+	auto pTimeline = helper()->getSong()->getTimeline();
+	const auto pBefore = helper()->snapshotSong();
+
+	// In pattern mode as well, like the ruler.
+	helper()->expectInputs( { "2", "bridge" } );
+	helper()->trigger( Action::TimelineAddTag );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "bridge" ), pTimeline->getTagAtColumn( 2 ).toStdString()
+	);
+	checkUndoStep( 1, QObject::tr( "Edit timeline tag" ) );
+
+	helper()->expectInputs( { "2", "chorus" } );
+	helper()->trigger( Action::TimelineAddTag );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "chorus" ), pTimeline->getTagAtColumn( 2 ).toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+
+	helper()->expectInputs( { "2" } );
+	helper()->trigger( Action::TimelineDeleteTag );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pTimeline->hasColumnTag( 2 ) );
+	CPPUNIT_ASSERT_EQUAL( 3, pUndoStack->count() );
+
+	// Without a tag, nothing is deleted.
+	helper()->expectInputs( { "1" } );
+	helper()->trigger( Action::TimelineDeleteTag );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 3, pUndoStack->count() );
+	helper()->checkUndoRedo( 3, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testToggleGridCell()
+{
+	___INFOLOG( "" );
+	auto pSong = helper()->getSong();
+	auto pSongEditor = songEditorPanel()->getSongEditor();
+	const GridPoint cell( 0, 5 );
+	CPPUNIT_ASSERT( !pSong->isPatternActive( cell ) );
+	CPPUNIT_ASSERT( !( pSongEditor->getCursorPosition() == cell ) );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->expectInputs( { "0", "5" } );
+	helper()->trigger( Action::ToggleGridCell );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pSong->isPatternActive( cell ) );
+	CPPUNIT_ASSERT( pSongEditor->getCursorPosition() == cell );
+	checkUndoStep( 1, commonStrings().getActionTogglePatternCells() );
+
+	// Removing a cell keeps the cursor, as a click does.
+	const GridPoint elsewhere( 2, 1 );
+	pSongEditor->setCursorTo( elsewhere );
+	helper()->expectInputs( { "0", "5" } );
+	helper()->trigger( Action::ToggleGridCell );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pSong->isPatternActive( cell ) );
+	CPPUNIT_ASSERT( pSongEditor->getCursorPosition() == elsewhere );
+	CPPUNIT_ASSERT_EQUAL( 2, helper()->getUndoStack()->count() );
+	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
 	___INFOLOG( "passed" );
 }

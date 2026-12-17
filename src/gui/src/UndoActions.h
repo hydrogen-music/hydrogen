@@ -647,6 +647,30 @@ class SE_setLoopModeAction : public QUndoCommand {
 	bool m_bActivate;
 };
 
+/** Activates or deactivates the Timeline. */
+class SE_activateTimelineAction : public QUndoCommand {
+   public:
+	/** @a sText is the status message of the Timeline button. */
+	SE_activateTimelineAction( bool bActivate, const QString& sText )
+		: m_bActivate( bActivate )
+	{
+		setText( sText );
+	}
+	virtual void undo() { activate( !m_bActivate ); }
+	virtual void redo() { activate( m_bActivate ); }
+
+   private:
+	static void activate( bool bActivate )
+	{
+		HydrogenApp::pEngine()->getCoreActionController()->activateTimeline(
+			bActivate
+		);
+		HydrogenApp::pEngine()->setSongModified( true );
+	}
+
+	bool m_bActivate;
+};
+
 // ~time line commands
 //=====================================================================================================================================
 // pattern editor commands

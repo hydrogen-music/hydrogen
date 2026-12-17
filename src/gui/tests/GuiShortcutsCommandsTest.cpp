@@ -94,11 +94,6 @@ std::shared_ptr<Instrument> instrument( int nIndex )
 	return pInstrument;
 }
 
-void waitForState( AudioEngine::State expected, const QString& sWhat )
-{
-	helper()->waitUntil( [=]() { return state() == expected; }, sWhat );
-}
-
 /** Puts @a nColumns columns into the song, each playing the first pattern,
  * and switches to song mode. */
 void setUpSongColumns( int nColumns )
@@ -222,43 +217,6 @@ void GuiShortcutsCommandsTest::testMasterVolumeStepsStayInRange()
 	___INFOLOG( "passed" );
 }
 
-void GuiShortcutsCommandsTest::testTimelineToggle()
-{
-	___INFOLOG( "" );
-	setUpSongColumns( 2 );
-	CPPUNIT_ASSERT( !song()->getIsTimelineActivated() );
-
-	helper()->trigger( Action::TimelineToggle );
-	helper()->waitUntil(
-		[]() { return song()->getIsTimelineActivated(); },
-		"timeline was not activated"
-	);
-	helper()->trigger( Action::TimelineToggle );
-	helper()->waitUntil(
-		[]() { return !song()->getIsTimelineActivated(); },
-		"timeline was not deactivated"
-	);
-
-	// The timeline does not depend on the pattern the other song editor
-	// actions act on.
-	auto pHydrogen = HydrogenApp::pHydrogen();
-	pHydrogen->setSelectedPatternNumber( -1 );
-	CPPUNIT_ASSERT_EQUAL( -1, pHydrogen->getSelectedPatternNumber() );
-	helper()->trigger( Action::TimelineToggle );
-	helper()->waitUntil(
-		[]() { return song()->getIsTimelineActivated(); },
-		"timeline was not activated without a selected pattern"
-	);
-	helper()->trigger( Action::TimelineToggle );
-	helper()->waitUntil(
-		[]() { return !song()->getIsTimelineActivated(); },
-		"timeline was not deactivated without a selected pattern"
-	);
-	pHydrogen->setSelectedPatternNumber( 0 );
-	checkNotUndoable( Action::TimelineToggle );
-	___INFOLOG( "passed" );
-}
-
 void GuiShortcutsCommandsTest::testLoadNextAndPreviousDrumkit()
 {
 	___INFOLOG( "" );
@@ -313,122 +271,6 @@ void GuiShortcutsCommandsTest::testMasterVolume()
 		"volume was not set"
 	);
 	checkNotUndoable( Action::MasterVolume );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testJumpToBar()
-{
-	___INFOLOG( "" );
-	setUpSongColumns( 3 );
-
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::JumpToBar );
-	helper()->waitUntil(
-		[]() { return column() == 2; }, "transport did not jump to bar"
-	);
-	checkNotUndoable( Action::JumpToBar );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testSelectNextPattern()
-{
-	___INFOLOG( "" );
-	auto pHydrogen = helper()->getHydrogen();
-	CPPUNIT_ASSERT(
-		pHydrogen->getPatternMode() == Song::PatternMode::Selected
-	);
-
-	helper()->expectInputs( { "3" } );
-	helper()->trigger( Action::SelectNextPattern );
-	helper()->waitUntil(
-		[=]() { return pHydrogen->getSelectedPatternNumber() == 3; },
-		"pattern was not selected"
-	);
-
-	// In stacked mode, the pattern is added to the next patterns, unlike
-	// SelectOnlyNextPattern.
-	pHydrogen->setPatternMode( Song::PatternMode::Stacked );
-	auto pPatterns = song()->getPatternList();
-	pHydrogen->toggleNextPattern( 1 );
-	auto pNextPatterns = pHydrogen->getAudioEngine()->getNextPatterns();
-	CPPUNIT_ASSERT_EQUAL( 1, pNextPatterns->size() );
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::SelectNextPattern );
-	helper()->waitUntil(
-		[=]() { return pNextPatterns->size() == 2; },
-		"pattern was not added to the next patterns"
-	);
-	CPPUNIT_ASSERT( pNextPatterns->index( pPatterns->get( 1 ) ) != -1 );
-	CPPUNIT_ASSERT( pNextPatterns->index( pPatterns->get( 2 ) ) != -1 );
-	pHydrogen->getAudioEngine()->clearNextPatterns();
-	checkNotUndoable( Action::SelectNextPattern );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testSelectOnlyNextPattern()
-{
-	___INFOLOG( "" );
-	auto pHydrogen = helper()->getHydrogen();
-
-	helper()->expectInputs( { "4" } );
-	helper()->trigger( Action::SelectOnlyNextPattern );
-	helper()->waitUntil(
-		[=]() { return pHydrogen->getSelectedPatternNumber() == 4; },
-		"pattern was not selected"
-	);
-	checkNotUndoable( Action::SelectOnlyNextPattern );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testSelectAndPlayPattern()
-{
-	___INFOLOG( "" );
-	auto pHydrogen = helper()->getHydrogen();
-
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::SelectAndPlayPattern );
-	helper()->waitUntil(
-		[=]() { return pHydrogen->getSelectedPatternNumber() == 2; },
-		"pattern was not selected"
-	);
-	waitForState( AudioEngine::State::Playing, "playback did not start" );
-	checkNotUndoable( Action::SelectAndPlayPattern );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testTimelineDeleteMarkerAndTag()
-{
-	___INFOLOG( "" );
-	setUpSongColumns( 3 );
-	CPPUNIT_ASSERT( controller()->addTempoMarker( 1, 140 ) );
-	CPPUNIT_ASSERT( controller()->addTag( 2, "chorus" ) );
-	// Beyond the end of the song.
-	CPPUNIT_ASSERT( controller()->addTempoMarker( 10, 150 ) );
-	helper()->waitForEvents();
-	auto pTimeline = song()->getTimeline();
-	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 10 ) );
-
-	helper()->expectInputs( { "10" } );
-	helper()->trigger( Action::TimelineDeleteMarker );
-	helper()->waitUntil(
-		[=]() { return !pTimeline->hasColumnTempoMarker( 10 ); },
-		"tempo marker beyond the song was not deleted"
-	);
-
-	helper()->expectInputs( { "1" } );
-	helper()->trigger( Action::TimelineDeleteMarker );
-	helper()->waitUntil(
-		[=]() { return !pTimeline->hasColumnTempoMarker( 1 ); },
-		"tempo marker was not deleted"
-	);
-	CPPUNIT_ASSERT( pTimeline->hasColumnTag( 2 ) );
-
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::TimelineDeleteTag );
-	helper()->waitUntil(
-		[=]() { return !pTimeline->hasColumnTag( 2 ); }, "tag was not deleted"
-	);
-	checkNotUndoable( Action::TimelineDeleteTag );
 	___INFOLOG( "passed" );
 }
 
@@ -564,58 +406,6 @@ void GuiShortcutsCommandsTest::testStripVolumeAndPan()
 	___INFOLOG( "passed" );
 }
 
-void GuiShortcutsCommandsTest::testTimelineAddMarkerAndTag()
-{
-	___INFOLOG( "" );
-	setUpSongColumns( 3 );
-	auto pTimeline = song()->getTimeline();
-
-	helper()->expectInputs( { "1", "150" } );
-	helper()->trigger( Action::TimelineAddMarker );
-	helper()->waitUntil(
-		[=]() { return pTimeline->hasColumnTempoMarker( 1 ); },
-		"tempo marker was not added"
-	);
-	assertFloat(
-		150, pTimeline->getTempoAtColumn( 1, helper()->getHydrogen() ),
-		"tempo of marker"
-	);
-
-	helper()->expectInputs( { "2", "bridge" } );
-	helper()->trigger( Action::TimelineAddTag );
-	helper()->waitUntil(
-		[=]() { return pTimeline->hasColumnTag( 2 ); }, "tag was not added"
-	);
-	CPPUNIT_ASSERT_EQUAL(
-		std::string( "bridge" ), pTimeline->getTagAtColumn( 2 ).toStdString()
-	);
-
-	checkNotUndoable( Action::TimelineAddTag );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testToggleGridCell()
-{
-	___INFOLOG( "" );
-	const GridPoint cell( 0, 5 );
-	CPPUNIT_ASSERT( !song()->isPatternActive( cell ) );
-
-	helper()->expectInputs( { "0", "5" } );
-	helper()->trigger( Action::ToggleGridCell );
-	helper()->waitUntil(
-		[=]() { return song()->isPatternActive( cell ); },
-		"grid cell was not activated"
-	);
-	helper()->expectInputs( { "0", "5" } );
-	helper()->trigger( Action::ToggleGridCell );
-	helper()->waitUntil(
-		[=]() { return !song()->isPatternActive( cell ); },
-		"grid cell was not deactivated"
-	);
-	checkNotUndoable( Action::ToggleGridCell );
-	___INFOLOG( "passed" );
-}
-
 void GuiShortcutsCommandsTest::testArgumentsOutOfRangeAreIgnored()
 {
 	___INFOLOG( "" );
@@ -627,6 +417,7 @@ void GuiShortcutsCommandsTest::testArgumentsOutOfRangeAreIgnored()
 	const int nSelectedInstrument = pHydrogen->getSelectedInstrumentNumber();
 	const int nSelectedPattern = pHydrogen->getSelectedPatternNumber();
 	const int nColumn = column();
+	const int nMaxBars = HydrogenApp::pPreferences()->getMaxBars();
 
 	// The last input of each list must be rejected by its dialog, all
 	// others accepted. Checked at the dialog, since the core ignores most of
@@ -672,7 +463,7 @@ void GuiShortcutsCommandsTest::testArgumentsOutOfRangeAreIgnored()
 		{ Action::StripMuteToggle, QString::number( nInstruments ) },
 		{ Action::StripVolume, QString::number( nInstruments ) },
 		{ Action::StripPan, "-1" },
-		{ Action::TimelineAddMarker, "3" },
+		{ Action::TimelineAddMarker, QString::number( nMaxBars ) },
 		{ Action::ToggleGridCell, "3" },
 		{ Action::LayerGain, QString::number( nInstruments ) },
 		{ Action::LayerPitch, "-1" },

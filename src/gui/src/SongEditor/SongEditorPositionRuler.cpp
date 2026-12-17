@@ -34,6 +34,8 @@
 #include <core/Preferences/Preferences.h>
 #include <core/Timeline.h>
 
+#include "../MainToolBar/MainToolBar.h"
+
 #include "SongEditor.h"
 #include "SongEditorPanel.h"
 #include "SongEditorPanelBpmWidget.h"
@@ -395,20 +397,8 @@ void SongEditorPositionRuler::mousePressEvent( QMouseEvent *ev )
 	
 	if (ev->button() == Qt::LeftButton ) {
 		if ( pEv->position().y() > 22 ) {
-			// Relocate transport using position ruler
 			m_bRightBtnPressed = false;
-
-			if ( nColumn > pSong->getPatternGroupVector()->size() ) {
-				return;
-			}
-
-			if ( pHydrogen->getMode() == Song::Mode::Pattern ) {
-				HydrogenApp::pEngine()->getCoreActionController()->activateSongMode( true );
-				HydrogenApp::pEngine()->setSongModified( true );
-			}
-
-			HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( nColumn );
-			update();
+			locateToColumn( nColumn );
 		}
 		else if ( pEv->position().y() > 22 - 1 - m_nTagHeight ) {
 			showTagWidget( nColumn );
@@ -440,6 +430,28 @@ void SongEditorPositionRuler::mousePressEvent( QMouseEvent *ev )
 
 
 
+
+void SongEditorPositionRuler::locateToColumn( int nColumn )
+{
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	auto pSong = pHydrogen->getSong();
+	if ( pSong == nullptr || nColumn < 0 ||
+		 nColumn > pSong->getPatternGroupVector()->size() ) {
+		return;
+	}
+
+	if ( pHydrogen->getMode() == Song::Mode::Pattern ) {
+		HydrogenApp::get_instance()->getMainToolBar()->setSongMode(
+			Song::Mode::Song
+		);
+		HydrogenApp::pEngine()->setSongModified( true );
+	}
+
+	HydrogenApp::pEngine()->getCoreActionController()->locateToColumn(
+		nColumn
+	);
+	update();
+}
 
 void SongEditorPositionRuler::mouseReleaseEvent(QMouseEvent *ev)
 {

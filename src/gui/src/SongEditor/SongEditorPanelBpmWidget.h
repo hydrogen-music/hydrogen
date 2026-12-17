@@ -47,6 +47,14 @@ class SongEditorPanelBpmWidget :  public QDialog, public Ui_SongEditorPanelBpmWi
 	SongEditorPanelBpmWidget( QWidget* pParent, int nColumn, bool bTempoMarkerPresent );
 		~SongEditorPanelBpmWidget();
 
+		/** Sets the tempo marker at @a nColumn to @a fBpm and moves it to
+		 * @a nNewColumn as one undo step, as OK does. Without a marker at
+		 * @a nColumn, one is added. */
+		static void setTempoMarker( int nColumn, int nNewColumn, float fBpm );
+		/** Deletes the tempo marker at @a nColumn as one undo step, as the
+		 * delete button does. Nothing happens without a marker. */
+		static void deleteTempoMarker( int nColumn );
+
 	private slots:
 
 		void on_CancelBtn_clicked();

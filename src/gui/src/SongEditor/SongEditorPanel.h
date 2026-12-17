@@ -85,6 +85,11 @@ class SongEditorPanel : public QWidget,
 		 */
 		void highlightPatternEditorLocked();
 
+		/** Activates or deactivates the Timeline as one undo step, as its
+		 * button does. Nothing happens while the button is disabled, e.g.
+		 * in pattern mode. */
+		void toggleTimeline();
+
 		/** @returns `true` in case any of the child editors or sidebar has
 		 * focus.*/
 		bool hasSongEditorFocus() const;

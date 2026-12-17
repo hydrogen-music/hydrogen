@@ -53,6 +53,9 @@ class SongEditorPositionRuler :  public QWidget,
 	static int tickToColumn( float fTick, int nGridWidth );
 		void showTagWidget( int nColumn );
 		void showBpmWidget( int nColumn );
+		/** Moves transport to @a nColumn, as a click into the ruler does.
+		 * In pattern mode, switches to song mode first. */
+		void locateToColumn( int nColumn );
 		void updateEditor();
 		void updatePosition();
 		void updateSongSize();

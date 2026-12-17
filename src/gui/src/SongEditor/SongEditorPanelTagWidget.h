@@ -49,6 +49,11 @@ class SongEditorPanelTagWidget :  public QDialog, public Ui_SongEditorPanelTagWi
 		SongEditorPanelTagWidget( QWidget* pParent, int beat );
 		~SongEditorPanelTagWidget();
 
+		/** Sets the tag at @a nColumn to @a sTag as one undo step, as OK
+		 * does. An empty @a sTag deletes the tag. Nothing happens if the
+		 * tag stays the same. */
+		static void setTag( int nColumn, const QString& sTag );
+
 	private slots:
 
 		void on_CancelBtn_clicked();
