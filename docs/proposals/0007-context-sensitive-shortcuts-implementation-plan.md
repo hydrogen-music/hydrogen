@@ -40,7 +40,7 @@ In scope, by phase:
 | 7 | `ComponentView` layer toolbar | buttons |
 | 8 | `InstrumentEditor` (all widgets) | rotaries, spin boxes, check boxes, buttons |
 | 9 | `MainToolBar` and `BpmTap` | buttons |
-| 10 | Categories: several per action, no `CommandNoArgs`, `Midi*Args`, Rack tabs | – |
+| 10 | Categories: several per action, no `Command*` categories, Rack tabs; toolbar, playlist and Rack shortcuts through their widgets | – |
 | 11 | `SongEditorPanel` | buttons, fader |
 | 12 | `PatternEditorPanel` | buttons, spin boxes, combo boxes |
 | 13 | `Mixer` and the mute/solo buttons of `PatternEditorSidebar` | buttons, faders, rotaries |
@@ -133,6 +133,12 @@ Out of scope:
    - Phase 13: the mute and solo buttons of `PatternEditorSidebar` (reusing
      `SE_setStripPropertyAction`) and the master actions moved from
      `CommandNoArgs` (reusing `SE_setMasterPropertyAction`).
+   - 10e: `LoopModeToggle`, for the loop button as well (the loop mode is a
+     property of the song).
+   - Existing shortcuts that bypassed their widget get its undo command
+     once they run through it (10e, 10f, Phases 11 to 13): the BPM actions,
+     the timeline markers and tags, `ToggleGridCell`, the `Strip*` and
+     master actions, `StripFilterCutoff`, `LayerPitch` and `LayerGain`.
 6. Further exemptions of Phases 10 to 15:
    - views: showing a Rack or library tab, zoom, the drum / piano roll
      editor, edit mode, note property, envelope type, focusing the library
@@ -146,8 +152,10 @@ Out of scope:
    - opening dialogs: tag, tempo marker, mixer settings, playback track
      editor
 
-Existing actions outside this plan (transport, `ShowMixer`, …) keep their
-behaviour. Phase T records which of them are undoable.
+Phase T records which of the existing actions are undoable. Since
+2026-12-17, the existing actions that bypass their widget are rewritten to
+run through it, see [Shortcuts run through their
+widgets](#shortcuts-run-through-their-widgets-10e-10f-phases-1113).
 
 ### Translatable strings
 
@@ -712,16 +720,18 @@ Implemented on 2026-12-16:
 Added on 2026-12-16. So far, the ID block of an action fixes its one
 category, and `CommandNoArgs` collects actions of many GUI elements. This
 phase lets an action be listed under every GUI element it belongs to, moves
-the `CommandNoArgs` actions to their GUI elements and makes the Rack follow
-the shortcuts. Phases 11 to 15 build on it.
+the actions of the `Command*` categories to their GUI elements and makes the
+Rack follow the shortcuts. Since 2026-12-17, it also runs the toolbar,
+playlist and Rack shortcuts through their widgets (10e, 10f). Phases 11 to
+15 build on it.
 
 ### 10a: Several categories per action
 
 - `ActionInfo::category` becomes `categories`: a non-empty list without
   duplicates, `None` and `All`. The first entry is the *home* category. It
-  owns the ID block (`categoryOf()`), picks the `ShortcutHandler` executor
-  and, for the `Midi*Args` categories, the argument prompt. The further
-  entries only list the action under more GUI elements.
+  owns the ID block (`categoryOf()`) and picks the `ShortcutHandler`
+  executor (until 10c, also the argument prompt). The further entries only
+  list the action under more GUI elements.
 - `insertActionInfo( action, description, { extra categories } )`.
 - An action still has one description and one set of key bindings. Where it
   is listed does not change what it does.
@@ -812,13 +822,64 @@ Implemented on 2026-12-17:
 - The bindings stored in `src/tests/data/preferences/current.conf` and
   `midi-instrument-mapping.conf` are moved to the new IDs.
 
-### 10c: `Command*Args` become `Midi*Args`
+### 10c: The `Command*Args` actions move to their GUI elements
 
-`Command1Args`, `Command2Args` and `CommandManyArgs` are renamed to
-`Midi1Args`, `Midi2Args` and `MidiManyArgs`, along with their executors
-(`executeMidi1Args`, …). These actions mirror `MidiAction`s with parameters
-and ask for them in `InputCaptureDialog`. Their IDs (100–399) stay. Their
-labels change to "MIDI actions (1 arg)" etc. (approved 2026-12-16).
+Revised on 2026-12-17: instead of renaming `Command1Args`, `Command2Args` and
+`CommandManyArgs` to `Midi*Args`, the three categories are dropped like
+`CommandNoArgs`. Their actions move to the category of the GUI element
+offering the same change, and the arguments become a property of the action.
+
+- `ActionInfo::arguments`: the ordered list of values the user is asked for,
+  empty for most actions.
+
+  ```cpp
+  enum class Argument {
+      Bpm, Column, Pattern, PlaylistSong, Instrument, Component, Layer,
+      Volume, Pan, FilterCutoff, Pitch, Gain, TagText
+  };
+  ```
+
+  `ShortcutHandler` asks for them whenever the list is not empty, whatever
+  the category. The range of each prompt follows from the song and from the
+  arguments asked for before (`Component` from `Instrument`, `Layer` from
+  `Component`). Canceling any prompt cancels the action.
+- `ShortcutArgs` holds the values by `Argument` instead of the positional
+  `sArg1` … `sArg4`.
+- The home category still picks the executor. The ID blocks 100–399 are
+  retired like 0–99.
+
+| Action(s) | Home | Also | Arguments |
+|---|---|---|---|
+| `BPM` | `MainToolBar` | – | `Bpm` |
+| `MasterVolume` | `Mixer` | – | `Volume` |
+| `JumpToBar` | `SongEditor` | – | `Column` |
+| `SelectNextPattern`, `SelectOnlyNextPattern`, `SelectAndPlayPattern` | `SongEditor` | – | `Pattern` |
+| `PlaylistSong` | `PlaylistEditor` | – | `PlaylistSong` |
+| `TimelineDeleteMarker`, `TimelineDeleteTag` | `SongEditor` | – | `Column` |
+| `TimelineAddMarker` | `SongEditor` | – | `Column`, `Bpm` |
+| `TimelineAddTag` | `SongEditor` | – | `Column`, `TagText` |
+| `ToggleGridCell` | `SongEditor` | – | `Column`, `Pattern` |
+| `SelectInstrument` | `PatternEditor` | `Mixer` | `Instrument` |
+| `StripVolumeIncrease` / `…Decrease`, `StripMuteToggle`, `StripSoloToggle` | `Mixer` | – | `Instrument` |
+| `StripVolume`, `StripPan` | `Mixer` | – | `Instrument`, `Volume` / `Pan` |
+| `StripFilterCutoff` | `InstrumentEditor` | `Mixer` | `Instrument`, `FilterCutoff` |
+| `LayerPitch`, `LayerGain` | `ComponentEditor` | – | `Instrument`, `Component`, `Layer`, `Pitch` / `Gain` |
+
+- The instrument is asked for first, then what it narrows down, then the
+  value. So far, the value came first for the `Strip*` and `Layer*`
+  actions.
+- The actions keep their behaviour in this sub-phase, MIDI path included.
+  Sub-phases 10e and 10f and Phases 11 to 13 move them to their widgets.
+- *Preferences > Shortcuts* no longer offers the three categories. Their
+  labels "Commands (1 arg)" etc. are removed. Since nothing was renamed, the
+  "MIDI actions (…)" labels approved on 2026-12-16 are not needed.
+- The bindings in `src/tests/data/preferences/*.conf` move to the new IDs,
+  as in 10b.
+
+Tests: `ShortcutsTest` checks the home, extra categories and arguments of
+every moved action, and that no action is left below ID 400 except the
+virtual keyboard. The GUI tests of `GuiShortcutsCommandsTest` keep passing
+with the new prompt order.
 
 ### 10d: The Rack and the Mixer follow the shortcut
 
@@ -854,6 +915,72 @@ category, check the Rack, its tab and the inner library tab. The same with
 the Mixer hidden and a `Mixer` action. Showing a tab or window is a view
 change and adds no undo step.
 
+### Shortcuts run through their widgets (10e, 10f, Phases 11–13)
+
+Added on 2026-12-17. Many existing shortcuts call a `MidiAction` or
+`CoreActionController` directly. That skips what the widget does on top:
+its undo command, its checks (read-only spin boxes, unsaved changes), its
+status bar message. From now on, a shortcut runs the code of the widget
+offering the same change.
+
+1. The widget's handler becomes a function that the widget and the
+   shortcut both call, as `MainToolBar::setSongMode()` in Phase 9. Where the
+   handler belongs to one of several widgets of the same kind (mixer strips,
+   layers), the function takes the element it acts on.
+2. Actions with an `Instrument`, `Component` or `Layer` argument first
+   select that element, as a click on its row, strip or tab does, and then
+   act like the action on the selected element. The editor showing it
+   (Phase 10d) then shows the change.
+3. Values are asked for in the unit the widget shows and within its range,
+   no longer as MIDI values 0–127.
+4. Value changes merge consecutive presses into one undo step, as for the
+   other value actions.
+5. `MidiAction` stays the path of MIDI input. Shortcuts no longer use it.
+6. Without a widget, an action uses the functions of the widget closest to
+   it (`Pause` and `PlayStopToggle` those of the play and stop buttons). Only
+   where nothing in the GUI does the same, the core is called directly:
+   `Panic`, `RecordStrobe`, `RecordStrobeToggle`, `RecordExit` and the
+   virtual keyboard.
+
+Each sub-phase and phase removes its actions from `GuiShortcutsCommandsTest`
+and tests them in the suite of their GUI element, undo and redo included.
+`GuiShortcutsCommandsTest` is gone once the last action has moved.
+
+### 10e: Main toolbar and playlist through their widgets
+
+| Action(s) | Widget path | Undo |
+|---|---|---|
+| `Play`, `Pause`, `Stop`, `PlayPauseToggle`, `PlayStopToggle` | `playBtnClicked()` / `stopBtnClicked()` of `MainToolBar` | exempt (transport) |
+| `CountIn`, `CountInPauseToggle`, `CountInStopToggle` | the count-in entry of the play button | exempt (transport) |
+| `RecordReady` | `recBtnClicked()` | exempt (transport) |
+| `JumpBarForward` / `JumpBarBackward` | `fastForwardBtnClicked()` / `rewindBtnClicked()` | exempt (transport) |
+| `JumpToStart` | the relocation of the stop button, without stopping | exempt (transport) |
+| `BPMIncrease…` / `BPMDecrease…`, `BPM` | the BPM spin box, which pushes `SE_tempoChangeAction` | existing, merged |
+| `BeatCounter`, `TapTempo` | the buttons of `BpmTap` | exempt (transport) |
+| `MetronomeToggle` | the metronome button | exempt (application setting) |
+| `LoopModeToggle` | the loop button | new command for button and shortcut (song property) |
+| `JackTransportToggle`, `JackTimebaseToggle` | `jackTransportBtnClicked()`, `jackTimebaseBtnClicked()` | exempt (transport) |
+| `PlaylistNextSong` / `PlaylistPrevSong`, `PlaylistSong` | `PlaylistTableWidget::loadCurrentRow()` on the row | exempt (replaces the song) |
+| `PlayPauseToggleAtCursor` | switches the song mode by `MainToolBar::setSongMode()` | existing (`SE_setSongModeAction`) |
+
+- The BPM actions keep their steps of 0.1 and 0.01. Like the spin box, they
+  are no-ops while the Timeline or a JACK Timebase controller sets the
+  tempo. So far, they changed the tempo anyway.
+- The fast forward and rewind buttons only act in song mode. The shortcuts
+  follow them. So far, they also moved in pattern mode.
+- The playlist actions ask about unsaved changes of the current song, as
+  `HydrogenApp::openFile()` does for a double click. So far, they discarded
+  them.
+- `LoadNextDrumkit` / `LoadPrevDrumkit` already use
+  `MainForm::switchDrumkit()` and stay as they are.
+
+### 10f: Instrument and component editor through their widgets
+
+| Action | Widget path | Undo |
+|---|---|---|
+| `StripFilterCutoff` | selects the instrument, then the cutoff rotary of `InstrumentEditor` | existing (`SE_setInstrumentPropertyAction`), merged |
+| `LayerPitch`, `LayerGain` | selects instrument, component and layer, then the pitch / gain rotaries of `ComponentView` | existing (`SE_setLayerPropertyAction`), merged |
+
 ## Phase 11: `SongEditorPanel`
 
 Added on 2026-12-16. All actions are no-ops while their widget is disabled
@@ -874,6 +1001,18 @@ Added on 2026-12-16. All actions are no-ops while their widget is disabled
 | Selected / stacked pattern mode | `SelectedPatternMode`, `StackedPatternMode` | new command for buttons and shortcuts (song property) |
 | Lock pattern editor | `PatternEditorLockedToggle` | new command for button and shortcut (song property) |
 | Zoom in / out | `SongEditorZoomIn`, `SongEditorZoomOut` | exempt (view, stored as preference) |
+
+Moved here in 10c and run through their widgets from this phase on (added
+2026-12-17, see [Shortcuts run through their
+widgets](#shortcuts-run-through-their-widgets-10e-10f-phases-1113)):
+
+| Action(s) | Widget path | Undo |
+|---|---|---|
+| `JumpToBar` | a click into the position ruler | exempt (transport) |
+| `SelectNextPattern`, `SelectOnlyNextPattern`, `SelectAndPlayPattern` | a click into the pattern list: selects the pattern, in stacked mode toggles it as next pattern. `SelectOnlyNextPattern` clears the other next patterns first, `SelectAndPlayPattern` starts playback like the play button. | exempt (selection, transport) |
+| `TimelineAddMarker`, `TimelineDeleteMarker` | the functions of the tempo marker dialog (`SongEditorPanelBpmWidget`) | existing (`SE_editTimelineAction`, `SE_deleteTimelineAction`) |
+| `TimelineAddTag`, `TimelineDeleteTag` | the functions of the tag dialog (`SongEditorPanelTagWidget`) | existing (`SE_editTagAction`) |
+| `ToggleGridCell` | a click into a cell of `SongEditor` | existing (`SE_addOrRemovePatternCellAction`) |
 
 - The tag and tempo marker dialogs open at the column of the song editor
   cursor (`SongEditor::getCursorPosition()`), for the shortcuts and for the
@@ -906,6 +1045,7 @@ pattern is selected, as the spin boxes are inactive then.
 | Resolution | `GridResolutionIncrease` / `…Decrease` | exempt (application setting) |
 | Note property (`NotePropertiesRuler`) | `NotePropertySelectNext` / `…Previous` | exempt (view) |
 | Zoom in / out | `PatternEditorZoomIn`, `PatternEditorZoomOut` | exempt (view, stored as preference) |
+| Sidebar row (added 2026-12-17) | `SelectInstrument` (moved here in 10c, also `Mixer`) selects its row like a click | exempt (selection) |
 
 - The spin boxes step by `LCDSpinBox::stepValue()` (Phase 8), so the
   denominator steps through 1, 2, 3, 4, 6, 8, 12, … like its arrow keys.
@@ -954,8 +1094,12 @@ edit.
   (`WidgetWithInput.cpp:314`).
 - `SelectRowAbove` / `SelectRowBelow` (Phase 3) get `Mixer` as an extra
   category, to move the selection between strips.
-- The `Strip…` actions of `Midi1Args` / `Midi2Args`, which ask for an
-  instrument number, stay as they are.
+- Revised on 2026-12-17: the `Strip…` actions and `MasterVolume`, moved
+  here in 10c, run through the mixer as well. The `Strip…` actions select
+  their instrument first and then act like the corresponding `Instrument…`
+  action. `MasterVolume` and `StripVolume` set the fader, `StripPan` the
+  pan rotary, to the value asked for. Undo: `SE_setStripPropertyAction` /
+  `SE_setMasterPropertyAction`.
 
 ## Phase 14: `SoundLibraryPanel`
 
@@ -1070,8 +1214,10 @@ To be settled before the phase they belong to.
 1. **Strings.** Proposed, to be approved one by one:
    - category labels: `MainToolBar` "Main Toolbar" (new), `SoundLibrary`
      "Library" (moved from `Rack`), `SampleEditor` "Sample Editor" (new),
-     `Midi1Args` / `Midi2Args` / `MidiManyArgs` "MIDI actions (1 arg)" etc.
-     (changed)
+     all approved on 2026-12-16. The labels "Commands (1 arg)" etc. are
+     removed in 10c.
+   - undo text of the loop mode (10e). The prompts of 10c reuse their
+     existing labels.
    - moved with their text unchanged: "Clear pattern sequence", "Create new
      pattern", "selected pattern mode", "stacked pattern mode" (Phase 11),
      "Hear new notes", "Quantize keyboard/midi events to grid", "Select note
@@ -1091,6 +1237,18 @@ To be settled before the phase they belong to.
      "Toggle envelope type", and the marker moves. The existing tooltips
      "loops", "set processing", "fade-out type" and the untranslated Rubber
      Band URL do not describe an action.
+
+2. **Proposed on 2026-12-17**, to be confirmed before 10c:
+   - Actions with an instrument, component or layer argument select it
+     first and then act like the action on the selected element.
+   - Their values are asked for in the widget's unit and range instead of
+     MIDI values 0–127, and the instrument is asked for before the value.
+   - Behaviour changes from running through the widgets: the BPM actions
+     do nothing while the Timeline or JACK sets the tempo, fast forward and
+     rewind do nothing in pattern mode, the playlist actions ask about
+     unsaved changes, and the loop mode becomes undoable.
+   - `Panic`, `RecordStrobe`, `RecordStrobeToggle`, `RecordExit` and the
+     virtual keyboard keep calling the core, as no widget does the same.
 
 Decided on 2026-12-16 and worked into the phases above:
 
@@ -1125,9 +1283,9 @@ Decided on 2026-12-16 and worked into the phases above:
 - **Style:** `.clang-format` and `DEVELOPERS.md`. Builds must work with
   Qt >= 5.15.
 - **Commits:** H (build split, harness, `DialogProvider`), T, 0a, 0b, 1, 2,
-  3 (refactor, then feature), 4, 5, 6, 7, 8, 9, 10 (one per sub-phase), 11,
-  12, 13, 14, 15. Commits are made by the user after each phase; the phase
-  summary suggests the messages.
+  3 (refactor, then feature), 4, 5, 6, 7, 8, 9, 10 (one per sub-phase, a to
+  f), 11, 12, 13, 14, 15. Commits are made by the user after each phase;
+  the phase summary suggests the messages.
 
 ## Prerequisites
 
