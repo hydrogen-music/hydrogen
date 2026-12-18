@@ -1268,6 +1268,68 @@ void ShortcutsTest::testPatternEditorPanelActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testMixerStripActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const QString sPlus( " (+)" );
+	const QString sMinus = QString( " (" ) + QChar( 0x2212 ) + QString( ")" );
+	struct Expected {
+		Action action;
+		std::vector<Category> extra;
+		QString sDescription;
+	};
+	const std::vector<Expected> expected{
+		{ Action::InstrumentMuteToggle,
+		  { Category::PatternEditor },
+		  s.getActionToggleStripMute() },
+		{ Action::InstrumentSoloToggle,
+		  { Category::PatternEditor },
+		  s.getActionToggleStripSolo() },
+		{ Action::InstrumentVolumeIncrease,
+		  {},
+		  s.getActionSetStripVolume() + sPlus },
+		{ Action::InstrumentVolumeDecrease,
+		  {},
+		  s.getActionSetStripVolume() + sMinus },
+		{ Action::InstrumentPanIncrease, {}, s.getActionSetStripPan() + sPlus },
+		{ Action::InstrumentPanDecrease,
+		  {},
+		  s.getActionSetStripPan() + sMinus },
+		{ Action::InstrumentPlaySample, {}, s.getPlaySample() },
+		{ Action::StopAllSamples, {}, s.getStopAllSamples() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, extra, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.homeCategory == Category::Mixer );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.extraCategories == extra );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+
+	// Moving the selection between the strips.
+	for ( const auto action :
+		  { Action::SelectNextInstrumentRow,
+			Action::SelectPreviousInstrumentRow } ) {
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT( info.homeCategory == Category::PatternEditor );
+		CPPUNIT_ASSERT(
+			info.extraCategories == std::vector<Category>{ Category::Mixer }
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "" );
 

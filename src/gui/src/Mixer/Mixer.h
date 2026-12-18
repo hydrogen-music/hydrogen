@@ -53,6 +53,9 @@ class Mixer : public QWidget, public EventListener, public H2Core::Object<Mixer>
 		~Mixer();
 
 		void updateMixer();
+		/** Strip of instrument @a nInstrument of the kit. nullptr if there
+		 * is none, e.g. while the mixer was not shown yet. */
+		MixerLine* getMixerLine( int nInstrument ) const;
 
 		void showEvent( QShowEvent *ev ) override;
 		void hideEvent( QHideEvent *ev ) override;

@@ -1097,6 +1097,13 @@ CommonStrings::CommonStrings(){
 	 *  a beat of the pattern, as in the 4 of 3/4. */
 	m_sPatternSizeDenominator = tr( "Pattern size denominator" );
 
+	/*: Plays the sample of the instrument of a mixer strip, like a left
+	 *  click on its play button. */
+	m_sPlaySample = tr( "Play sample" );
+	/*: Stops all samples of the instrument of a mixer strip, like a right
+	 *  click on its play button. */
+	m_sStopAllSamples = tr( "Stop all samples" );
+
 	m_sErrorNotFound = tr( "File could not be found!" );
 	/*: Shorter version of missing file warning. E.g. used as a prefix for the
 	 *  song path in the Playlist editor.*/

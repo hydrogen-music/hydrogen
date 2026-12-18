@@ -54,6 +54,7 @@ set(GUI_TEST_SUITES
 	GuiShortcutsMainToolBarTest
 	GuiShortcutsMainMenuGapsTest
 	GuiShortcutsMainMenuTest
+	GuiShortcutsMixerTest
 	GuiShortcutsPatternEditorRowTest
 	GuiShortcutsPatternEditorTest
 	GuiShortcutsPlaylistEditorTest

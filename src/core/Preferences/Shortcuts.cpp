@@ -1091,6 +1091,35 @@ void Shortcuts::createActionInfoMap() {
 							  Description::Direction::Decrease } );
 
 	insertActionInfo(
+		Shortcuts::Action::InstrumentMuteToggle,
+		Description::Common{ &CommonStrings::getActionToggleStripMute } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentSoloToggle,
+		Description::Common{ &CommonStrings::getActionToggleStripSolo } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentVolumeIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetStripVolume,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentVolumeDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetStripVolume,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentPanIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetStripPan,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentPanDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetStripPan,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::InstrumentPlaySample,
+		Description::Common{ &CommonStrings::getPlaySample } );
+	insertActionInfo(
+		Shortcuts::Action::StopAllSamples,
+		Description::Common{ &CommonStrings::getStopAllSamples } );
+
+	insertActionInfo(
 		Shortcuts::Action::SelectNextComponent,
 		Description::Common{ &CommonStrings::getActionSelectNextComponent } );
 	insertActionInfo(
@@ -1360,6 +1389,17 @@ void Shortcuts::createActionInfoMap() {
 	);
 	addExtraCategories( Action::SelectInstrument, { Category::Mixer } );
 	addExtraCategories( Action::StripFilterCutoff, { Category::Mixer } );
+	// Also offered by the sidebar of the pattern editor.
+	for ( const auto action :
+		  { Action::InstrumentMuteToggle, Action::InstrumentSoloToggle } ) {
+		addExtraCategories( action, { Category::PatternEditor } );
+	}
+	// Move the selection between the strips.
+	for ( const auto action :
+		  { Action::SelectNextInstrumentRow,
+			Action::SelectPreviousInstrumentRow } ) {
+		addExtraCategories( action, { Category::Mixer } );
+	}
 }
 
 QString Shortcuts::categoryToQString( const Category& category,

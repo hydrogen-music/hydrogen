@@ -45,6 +45,8 @@
 #include "MainForm.h"
 #include "MainToolBar/BpmTap.h"
 #include "MainToolBar/MainToolBar.h"
+#include "Mixer/Mixer.h"
+#include "Mixer/MixerLine.h"
 #include "PatternEditor/PatternEditor.h"
 #include "PatternEditor/PatternEditorPanel.h"
 #include "PlaylistEditor/PlaylistEditor.h"
@@ -66,6 +68,7 @@
 #include <QMenu>
 
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -766,7 +769,47 @@ void ShortcutHandler::executeMixer( H2Core::Shortcuts::Action action,
 	std::shared_ptr<MidiAction> pAction = nullptr;
 	const int nInstrument = args.get( Argument::Instrument ).toInt();
 
+	// The strip of the selected instrument. The mixer was shown before, so
+	// its strips are up to date.
+	auto stripAction = [&]( const std::function<void( MixerLine* )>& apply ) {
+		auto pMixer = HydrogenApp::get_instance()->getMixer();
+		if ( pMixer == nullptr ) {
+			ERRORLOG( "no Mixer" );
+			return;
+		}
+		auto pLine = pMixer->getMixerLine(
+			HydrogenApp::pHydrogen()->getSelectedInstrumentNumber()
+		);
+		if ( pLine != nullptr ) {
+			apply( pLine );
+		}
+	};
+
 	switch ( action ) {
+	case Shortcuts::Action::InstrumentMuteToggle:
+		stripAction( []( MixerLine* pLine ) { pLine->toggleMute(); } );
+		return;
+	case Shortcuts::Action::InstrumentSoloToggle:
+		stripAction( []( MixerLine* pLine ) { pLine->toggleSolo(); } );
+		return;
+	case Shortcuts::Action::InstrumentVolumeIncrease:
+		stripAction( []( MixerLine* pLine ) { pLine->stepVolume( 1 ); } );
+		return;
+	case Shortcuts::Action::InstrumentVolumeDecrease:
+		stripAction( []( MixerLine* pLine ) { pLine->stepVolume( -1 ); } );
+		return;
+	case Shortcuts::Action::InstrumentPanIncrease:
+		stripAction( []( MixerLine* pLine ) { pLine->stepPan( 1 ); } );
+		return;
+	case Shortcuts::Action::InstrumentPanDecrease:
+		stripAction( []( MixerLine* pLine ) { pLine->stepPan( -1 ); } );
+		return;
+	case Shortcuts::Action::InstrumentPlaySample:
+		stripAction( []( MixerLine* pLine ) { pLine->playSample(); } );
+		return;
+	case Shortcuts::Action::StopAllSamples:
+		stripAction( []( MixerLine* pLine ) { pLine->stopAllSamples(); } );
+		return;
 	case Shortcuts::Action::MasterMute:
 		pAction = std::make_shared<MidiAction>( MidiAction::Type::Mute );
 		break;

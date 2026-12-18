@@ -207,6 +207,24 @@ void Mixer::updateMixer()
 	m_pMasterLine->updateLine();
 }
 
+MixerLine* Mixer::getMixerLine( int nInstrument ) const
+{
+	const auto pSong = HydrogenApp::pHydrogen()->getSong();
+	if ( pSong == nullptr || pSong->getDrumkit() == nullptr ||
+		 nInstrument < 0 ||
+		 nInstrument >= static_cast<int>( m_mixerLines.size() ) ) {
+		return nullptr;
+	}
+	auto pLine = m_mixerLines[ nInstrument ];
+	// Strips are not updated while the mixer is hidden.
+	if ( pLine == nullptr ||
+		 pLine->getInstrument() !=
+			 pSong->getDrumkit()->getInstruments()->get( nInstrument ) ) {
+		return nullptr;
+	}
+	return pLine;
+}
+
 void Mixer::closeEvent( QCloseEvent* ev ) {
 	HydrogenApp::get_instance()->showMixer( false );
 }

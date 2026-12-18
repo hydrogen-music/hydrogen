@@ -369,6 +369,15 @@ public:
 		StripSoloToggle = 1209,
 		StripVolume = 1210,
 		StripPan = 1211,
+		// Strip of the selected instrument
+		InstrumentMuteToggle = 1212,
+		InstrumentSoloToggle = 1213,
+		InstrumentVolumeIncrease = 1214,
+		InstrumentVolumeDecrease = 1215,
+		InstrumentPanIncrease = 1216,
+		InstrumentPanDecrease = 1217,
+		InstrumentPlaySample = 1218,
+		StopAllSamples = 1219,
 
 		// Sound library
 		LoadNextDrumkit = 1300,
@@ -709,6 +718,8 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistSong ) ==
 			   Shortcuts::Category::PlaylistEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::SelectInstrument ) ==
 			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::StopAllSamples ) ==
+			   Shortcuts::Category::Mixer );
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::PatternSizeDenominatorDecrease ) ==
 			   Shortcuts::Category::PatternEditor );

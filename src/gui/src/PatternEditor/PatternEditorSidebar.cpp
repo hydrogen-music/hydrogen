@@ -1229,8 +1229,13 @@ void SidebarRow::muteClicked()
 			return;
 		}
 
-		HydrogenApp::pEngine()->getCoreActionController()->setStripIsMuted(
-			nRow, !pInstr->isMuted(), false
+		// Undoable, like the mute button of the mixer.
+		HydrogenApp::get_instance()->pushUndoCommand(
+			new SE_setStripPropertyAction(
+				nRow, SE_setStripPropertyAction::Property::Mute,
+				pInstr->isMuted() ? 1.0f : 0.0f,
+				pInstr->isMuted() ? 0.0f : 1.0f
+			)
 		);
 	}
 }
@@ -1254,8 +1259,12 @@ void SidebarRow::soloClicked()
 			return;
 		}
 
-		HydrogenApp::pEngine()->getCoreActionController()->setStripIsSoloed(
-			nRow, !pInstr->isSoloed(), false
+		HydrogenApp::get_instance()->pushUndoCommand(
+			new SE_setStripPropertyAction(
+				nRow, SE_setStripPropertyAction::Property::Solo,
+				pInstr->isSoloed() ? 1.0f : 0.0f,
+				pInstr->isSoloed() ? 0.0f : 1.0f
+			)
 		);
 	}
 }

@@ -63,6 +63,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testSongEditorPlaybackTrackActions );
 	CPPUNIT_TEST( testSongEditorPanelActions );
 	CPPUNIT_TEST( testPatternEditorPanelActions );
+	CPPUNIT_TEST( testMixerStripActions );
 	CPPUNIT_TEST( testComponentEditorActions );
 	CPPUNIT_TEST( testInstrumentEditorActions );
 	CPPUNIT_TEST( testMainToolBarActions );
@@ -117,6 +118,8 @@ public:
 	void testSongEditorPanelActions();
 	/** Tool bar of the pattern editor panel. */
 	void testPatternEditorPanelActions();
+	/** Strip of the selected instrument in the mixer. */
+	void testMixerStripActions();
 	void testComponentEditorActions();
 	void testInstrumentEditorActions();
 	/** Buttons of the main toolbar and the BeatCounter. */

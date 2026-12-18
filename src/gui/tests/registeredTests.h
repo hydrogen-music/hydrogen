@@ -35,6 +35,7 @@
 #include "GuiShortcutsMainToolBarTest.h"
 #include "GuiShortcutsMainMenuGapsTest.h"
 #include "GuiShortcutsMainMenuTest.h"
+#include "GuiShortcutsMixerTest.h"
 #include "GuiShortcutsPatternEditorRowTest.h"
 #include "GuiShortcutsPatternEditorTest.h"
 #include "GuiShortcutsPlaylistEditorTest.h"
@@ -52,6 +53,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsInstrumentEditorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMainToolBarTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMainMenuGapsTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMainMenuTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsMixerTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPatternEditorRowTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPatternEditorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPlaylistEditorTest );

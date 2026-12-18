@@ -1338,6 +1338,36 @@ edit.
   pan rotary, to the value asked for. Undo: `SE_setStripPropertyAction` /
   `SE_setMasterPropertyAction`.
 
+Split on 2026-12-18 into 13a (strip of the selected instrument) and 13b
+(master strip, peaks, settings and the `Strip…` / `MasterVolume` actions).
+
+### 13a: Strip of the selected instrument
+
+Implemented on 2026-12-18:
+
+- New actions 1212 to 1219 (`InstrumentMuteToggle`, `InstrumentSoloToggle`,
+  `InstrumentVolumeIncrease` / `…Decrease`, `InstrumentPanIncrease` /
+  `…Decrease`, `InstrumentPlaySample`, `StopAllSamples`) without arguments.
+  They call `MixerLine::toggleMute()`, `toggleSolo()`, `stepVolume()`,
+  `stepPan()`, `playSample()` and `stopAllSamples()` of the strip returned
+  by `Mixer::getMixerLine()`, which the widgets of the strip call as well.
+  Without a selected instrument of the kit, they do nothing.
+- Strings (decided 2026-12-18): "Toggle strip mute", "Toggle strip solo",
+  "Set strip volume" and "Set strip pan" are reused, "Play sample" and "Stop
+  all samples" were added.
+- Undo (decided 2026-12-18): clicks on mute and solo buttons are not merged
+  anymore. Each toggle is an undo step of its own, in the mixer, in the
+  sidebar and by the actions. Volume and pan steps are merged.
+- The mute and solo buttons of the pattern editor sidebar push
+  `SE_setStripPropertyAction` instead of calling `CoreActionController`.
+- `SelectNextInstrumentRow` / `SelectPreviousInstrumentRow` got `Mixer` and
+  `InstrumentMuteToggle` / `InstrumentSoloToggle` got `PatternEditor` as
+  extra category.
+- Bug fix: End did nothing in faders and rotaries.
+- `QObject` is not the first base of `PixmapWidget` and its subclasses, so
+  `findChildren<MixerLine*>()` returns wrong addresses. Tests look them up
+  via `findChildren<QWidget*>()` and `dynamic_cast`.
+
 ## Phase 14: `SoundLibraryPanel`
 
 Added on 2026-12-16, navigation and folders revised the same day. All

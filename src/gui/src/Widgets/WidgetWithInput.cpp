@@ -311,7 +311,7 @@ void WidgetWithInput::keyPressEvent( QKeyEvent *ev ) {
 	else if ( ev->key() == Qt::Key_PageDown ) {
 		setValue( m_fValue - fIncrement * m_nScrollSpeedFast, true );
 	}
-	else if ( ev->key() == Qt::Key_Home ) {
+	else if ( ev->key() == Qt::Key_End ) {
 		setValue( m_fMin, true );
 	}
 	else if ( ( ev->key() >= Qt::Key_0 && ev->key() <= Qt::Key_9 ) ||
