@@ -65,6 +65,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testPatternEditorPanelActions );
 	CPPUNIT_TEST( testMixerStripActions );
 	CPPUNIT_TEST( testMixerMasterActions );
+	CPPUNIT_TEST( testSoundLibraryNavigationActions );
 	CPPUNIT_TEST( testComponentEditorActions );
 	CPPUNIT_TEST( testInstrumentEditorActions );
 	CPPUNIT_TEST( testMainToolBarActions );
@@ -123,6 +124,8 @@ public:
 	void testMixerStripActions();
 	/** Master strip and buttons of the mixer. */
 	void testMixerMasterActions();
+	/** Navigation in the trees of the sound library. */
+	void testSoundLibraryNavigationActions();
 	void testComponentEditorActions();
 	void testInstrumentEditorActions();
 	/** Buttons of the main toolbar and the BeatCounter. */

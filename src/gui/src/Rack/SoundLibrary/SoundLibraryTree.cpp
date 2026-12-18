@@ -52,6 +52,7 @@
 #include "../../OnlineImportDialog/OnlineImportDialog.h"
 #include "../../PatternPropertiesDialog.h"
 #include "../../Skin.h"
+#include "../../ShortcutHandler.h"
 #include "../../SongPropertiesDialog.h"
 #include "../../UndoActions.h"
 #include "../../Widgets/FileDialog.h"
@@ -218,6 +219,42 @@ QItemSelectionModel::SelectionFlags SoundLibraryTree::selectionCommand(
 
 	// Drumkit, Song, or null info — clear selection
 	return QItemSelectionModel::Clear;
+}
+
+void SoundLibraryTree::selectAdjacentItem( bool bBelow )
+{
+	// Like the arrow keys, but selecting like a click. Children of collapsed
+	// items and hidden items are skipped. In an empty tree, the index is
+	// invalid.
+	const auto index = moveCursor(
+		bBelow ? QAbstractItemView::MoveDown : QAbstractItemView::MoveUp,
+		Qt::NoModifier
+	);
+	setFocus( Qt::ShortcutFocusReason );
+	if ( !index.isValid() ) {
+		return;
+	}
+	// Selects like a plain click, whose rules selectionCommand() holds.
+	scrollTo( index );
+	const QPointF position = visualRect( index ).center();
+	const QMouseEvent click(
+		QEvent::MouseButtonPress, position,
+		viewport()->mapToGlobal( position.toPoint() ), Qt::LeftButton,
+		Qt::LeftButton, Qt::NoModifier
+	);
+	selectionModel()->setCurrentIndex(
+		index, selectionCommand( index, &click )
+	);
+}
+
+void SoundLibraryTree::setCurrentItemExpanded( bool bExpanded )
+{
+	setFocus( Qt::ShortcutFocusReason );
+	auto pItem = currentItem();
+	if ( pItem == nullptr || pItem->childCount() == 0 ) {
+		return;
+	}
+	pItem->setExpanded( bExpanded );
 }
 
 void SoundLibraryTree::updateFont()
@@ -1106,6 +1143,17 @@ void SoundLibraryTree::mousePressEvent( QMouseEvent* event )
 			}
 		}
 	}
+}
+
+void SoundLibraryTree::keyPressEvent( QKeyEvent* pEvent )
+{
+	// The tree of an Open from Library dialog has no shortcuts.
+	if ( !m_bStandAlone && ShortcutHandler::isBound( pEvent ) ) {
+		// Propagates to the rack, whose event filter runs the actions.
+		pEvent->ignore();
+		return;
+	}
+	QTreeWidget::keyPressEvent( pEvent );
 }
 
 void SoundLibraryTree::mouseMoveEvent( QMouseEvent* pEvent )

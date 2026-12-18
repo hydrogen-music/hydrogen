@@ -70,6 +70,10 @@ class SoundLibraryPanel : public QWidget,
 	);
 
 	SoundLibraryTree* getCurrentTree();
+	/** Like a click on the rescan button. */
+	void rescan();
+	/** Focuses the search field and selects its text. */
+	void focusSearch();
 	/** Brings the tab of @a type to the front. Instruments are listed with
 	 * their drumkits. Does nothing in an Open from Library dialog, which
 	 * shows a single tree. */

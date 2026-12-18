@@ -102,9 +102,12 @@ SoundLibraryPanel::SoundLibraryPanel(
 	m_pSearchField = new QLineEdit( this );
 	m_pSearchField->setFixedHeight( SoundLibraryPanel::nHeaderHeight - 2 );
 	m_pSearchField->setPlaceholderText( pCommonStrings->getSearchPlaceholder() );
+	m_pSearchField->setObjectName( "SoundLibrarySearchField" );
 
 	m_pRescanButton = new QToolButton( this );
 	m_pRescanButton->setFixedHeight( SoundLibraryPanel::nHeaderHeight - 2 );
+	m_pRescanButton->setObjectName( "SoundLibraryRescanButton" );
+	m_pRescanButton->setToolTip( pCommonStrings->getRescanSoundLibrary() );
 
 	auto pSearchWidget = new QWidget( this );
 	pSearchWidget->setObjectName( "SearchWidget" );
@@ -306,6 +309,17 @@ void SoundLibraryPanel::switchDrumkit(
 	HydrogenApp::pEngine()->getCoreActionController()->setDrumkit( pNewDrumkit );
 
 	QApplication::restoreOverrideCursor();
+}
+
+void SoundLibraryPanel::rescan()
+{
+	m_pRescanButton->click();
+}
+
+void SoundLibraryPanel::focusSearch()
+{
+	m_pSearchField->setFocus( Qt::ShortcutFocusReason );
+	m_pSearchField->selectAll();
 }
 
 SoundLibraryTree* SoundLibraryPanel::getCurrentTree()

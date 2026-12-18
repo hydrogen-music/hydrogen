@@ -60,6 +60,15 @@ class SoundLibraryTree : public QTreeWidget,
 	void updateRegistry();
 
 	static void addDirToLibrary( const QString& sDirPath );
+
+	/** Makes the visible item above / below the current one current, as a
+	 * click would, without previewing an instrument. Stops at both ends.
+	 * Without a current item, the first visible item becomes current. The
+	 * tree gets the focus, which marks the current item. */
+	void selectAdjacentItem( bool bBelow );
+	/** Expands / collapses the current item in case it has children. The
+	 * tree gets the focus. */
+	void setCurrentItemExpanded( bool bExpanded );
 	static void removeDirFromLibrary( const QString& sDirPath );
 
    public slots:
@@ -117,6 +126,9 @@ class SoundLibraryTree : public QTreeWidget,
 	void recursivelyUpdateFont( QTreeWidgetItem* pItem );
 
 	void mousePressEvent( QMouseEvent* event ) override;
+	/** Leaves keys bound to shortcuts to the #ShortcutHandler, which would
+	 * otherwise be taken by the tree, e.g. for its keyboard search. */
+	void keyPressEvent( QKeyEvent* pEvent ) override;
 	void mouseMoveEvent( QMouseEvent* event ) override;
 
 	SoundLibraryPanel* m_pSoundLibraryPanel;

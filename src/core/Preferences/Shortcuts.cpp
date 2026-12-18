@@ -499,6 +499,45 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo( Shortcuts::Action::LoadPrevDrumkit,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Switch to previous drumkit of soundlibrary" ) );
+	insertActionInfo(
+		Shortcuts::Action::DrumkitTreeSelectAbove,
+		Description::Composed{ &CommonStrings::getDrumkitsLabel,
+							   &CommonStrings::getActionSelectRowAbove } );
+	insertActionInfo(
+		Shortcuts::Action::DrumkitTreeSelectBelow,
+		Description::Composed{ &CommonStrings::getDrumkitsLabel,
+							   &CommonStrings::getActionSelectRowBelow } );
+	insertActionInfo(
+		Shortcuts::Action::PatternTreeSelectAbove,
+		Description::Composed{ &CommonStrings::getPatternsLabel,
+							   &CommonStrings::getActionSelectRowAbove } );
+	insertActionInfo(
+		Shortcuts::Action::PatternTreeSelectBelow,
+		Description::Composed{ &CommonStrings::getPatternsLabel,
+							   &CommonStrings::getActionSelectRowBelow } );
+	insertActionInfo(
+		Shortcuts::Action::SongTreeSelectAbove,
+		Description::Composed{ &CommonStrings::getSongsLabel,
+							   &CommonStrings::getActionSelectRowAbove } );
+	insertActionInfo(
+		Shortcuts::Action::SongTreeSelectBelow,
+		Description::Composed{ &CommonStrings::getSongsLabel,
+							   &CommonStrings::getActionSelectRowBelow } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryItemExpand,
+		Description::Composed{ &CommonStrings::getSoundLibraryName,
+							   &CommonStrings::getExpandItem } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryItemCollapse,
+		Description::Composed{ &CommonStrings::getSoundLibraryName,
+							   &CommonStrings::getCollapseItem } );
+	insertActionInfo(
+		Shortcuts::Action::RescanSoundLibrary,
+		Description::Common{ &CommonStrings::getRescanSoundLibrary } );
+	insertActionInfo(
+		Shortcuts::Action::FocusSoundLibrarySearch,
+		Description::Composed{ &CommonStrings::getSoundLibraryName,
+							   &CommonStrings::getSearchPlaceholder } );
 
 	insertActionInfo( Shortcuts::Action::CountIn,
 					  QT_TRANSLATE_NOOP( "Shortcuts",

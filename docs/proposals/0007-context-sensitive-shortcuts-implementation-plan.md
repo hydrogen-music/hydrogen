@@ -1456,6 +1456,31 @@ whose menu the current item does not show.
 - While the search field has focus, it consumes the keys it handles itself,
   as any line edit does.
 
+Split on 2026-12-18 into 14a (navigation) and 14b (context menu entries).
+
+### 14a: Navigation
+
+Implemented on 2026-12-18:
+
+- New actions 1302 to 1311 as in the table above, without arguments.
+- Strings (decided 2026-12-18): the tree actions compose the tab labels and
+  "Select row above" / "Select row below", e.g. "Drumkits: Select row
+  above". "Library: Expand item" / "Library: Collapse item" and "Rescan
+  library" are new, the latter also as tool tip of the rescan button.
+  "Library: Search..." reuses the placeholder of the search field.
+- Above and below use `QTreeView::moveCursor()`, like the arrow keys, and
+  select via `SoundLibraryTree::selectionCommand()` with a plain click.
+  Without a current item, the first visible item becomes current. Items
+  hidden by the search are skipped.
+- Focusing the search selects its text, also while it has focus already.
+- The tree and expand / collapse actions focus their tree, which marks its
+  current item. While a tree of the library has focus, keys bound to
+  shortcuts are left to the `ShortcutHandler` instead of the keyboard
+  search and other key handling of the tree (fixed on 2026-12-18 after
+  manual testing). Unbound keys, like the arrow keys by default, are still
+  handled by the tree. The tree of the Open from Library dialog keeps all
+  its keys.
+
 ## Phase 15: `SampleEditor`
 
 Added on 2026-12-16. The actions only act while the sample editor is open

@@ -1116,6 +1116,13 @@ CommonStrings::CommonStrings(){
 	/*: Title of the dialog with the settings of the mixer and tool tip of
 	 *  the button opening it. */
 	m_sMixerSettings = tr( "Mixer Settings" );
+	/*: Shortcut expanding / collapsing the current item of the tree shown
+	 *  in the library, like a folder or a drumkit. */
+	m_sExpandItem = tr( "Expand item" );
+	m_sCollapseItem = tr( "Collapse item" );
+	/*: Tool tip of the button in the library searching the disk for new
+	 *  drumkits, patterns, and songs. */
+	m_sRescanSoundLibrary = tr( "Rescan library" );
 
 	m_sErrorNotFound = tr( "File could not be found!" );
 	/*: Shorter version of missing file warning. E.g. used as a prefix for the

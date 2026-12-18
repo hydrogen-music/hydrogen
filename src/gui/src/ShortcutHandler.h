@@ -117,6 +117,9 @@ class ShortcutHandler : public QObject,
 	 */
 	bool handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent );
 
+	/** Whether handleKeyEvent() would run an action for @a pKeyEvent. */
+	static bool isBound( const QKeyEvent* pKeyEvent );
+
 	/** Executes a shortcut action with pre-supplied arguments (ADR 0033).
 	 *
 	 * This is the action-execution half of handleKeyEvent, so the

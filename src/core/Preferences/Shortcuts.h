@@ -391,6 +391,16 @@ public:
 		// Sound library
 		LoadNextDrumkit = 1300,
 		LoadPrevDrumkit = 1301,
+		DrumkitTreeSelectAbove = 1302,
+		DrumkitTreeSelectBelow = 1303,
+		PatternTreeSelectAbove = 1304,
+		PatternTreeSelectBelow = 1305,
+		SongTreeSelectAbove = 1306,
+		SongTreeSelectBelow = 1307,
+		LibraryItemExpand = 1308,
+		LibraryItemCollapse = 1309,
+		RescanSoundLibrary = 1310,
+		FocusSoundLibrarySearch = 1311,
 
 		/** null element indicating that no action was set*/
 		Null					 	= -1
@@ -719,6 +729,9 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::LoadNextDrumkit ) ==
 			   Shortcuts::Category::SoundLibrary );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::LoadPrevDrumkit ) ==
 			   Shortcuts::Category::SoundLibrary );
+static_assert(
+	Shortcuts::categoryOf( Shortcuts::Action::FocusSoundLibrarySearch ) ==
+	Shortcuts::Category::SoundLibrary );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistNextSong ) ==
 			   Shortcuts::Category::PlaylistEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::TimelineToggle ) ==

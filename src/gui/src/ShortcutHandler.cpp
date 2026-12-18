@@ -56,6 +56,7 @@
 #include "Rack/InstrumentEditor.h"
 #include "Rack/Rack.h"
 #include "Rack/SoundLibrary/SoundLibraryPanel.h"
+#include "Rack/SoundLibrary/SoundLibraryTree.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "SongEditor/SongEditorPanelBpmWidget.h"
@@ -299,6 +300,15 @@ bool ShortcutHandler::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) 
 	return false;
 }
 
+bool ShortcutHandler::isBound( const QKeyEvent* pKeyEvent )
+{
+	const auto keySequence = keySequenceOf( pKeyEvent );
+	return !keySequence.isEmpty() && !HydrogenApp::pPreferences()
+											->getShortcuts()
+											->getActions( keySequence )
+											.empty();
+}
+
 bool ShortcutHandler::captureArgs( H2Core::Shortcuts::Action action,
 								   const H2Core::Shortcuts::ActionInfo& info,
 								   ShortcutArgs* pArgs ) {
@@ -519,7 +529,15 @@ std::optional<SoundLibraryInfo::Type> libraryTypeOf(
 	switch ( action ) {
 	case Shortcuts::Action::LoadNextDrumkit:
 	case Shortcuts::Action::LoadPrevDrumkit:
+	case Shortcuts::Action::DrumkitTreeSelectAbove:
+	case Shortcuts::Action::DrumkitTreeSelectBelow:
 		return SoundLibraryInfo::Type::Drumkit;
+	case Shortcuts::Action::PatternTreeSelectAbove:
+	case Shortcuts::Action::PatternTreeSelectBelow:
+		return SoundLibraryInfo::Type::Pattern;
+	case Shortcuts::Action::SongTreeSelectAbove:
+	case Shortcuts::Action::SongTreeSelectBelow:
+		return SoundLibraryInfo::Type::Song;
 	default:
 		return std::nullopt;
 	}
@@ -917,6 +935,12 @@ void ShortcutHandler::executeSoundLibrary( H2Core::Shortcuts::Action action )
 {
 	const auto pSoundLibraryDataBase =
 		HydrogenApp::pHydrogen()->getSoundLibraryDatabase();
+	auto pRack = HydrogenApp::get_instance()->getRack();
+	if ( pRack == nullptr || pRack->getSoundLibraryPanel() == nullptr ) {
+		ERRORLOG( "no sound library" );
+		return;
+	}
+	auto pPanel = pRack->getSoundLibraryPanel();
 
 	switch ( action ) {
 	case Shortcuts::Action::LoadNextDrumkit:
@@ -926,6 +950,32 @@ void ShortcutHandler::executeSoundLibrary( H2Core::Shortcuts::Action action )
 	case Shortcuts::Action::LoadPrevDrumkit:
 		MainForm::switchDrumkit( std::shared_ptr<Drumkit>(
 						   pSoundLibraryDataBase->getPreviousDrumkit() ) );
+		break;
+	case Shortcuts::Action::DrumkitTreeSelectAbove:
+	case Shortcuts::Action::PatternTreeSelectAbove:
+	case Shortcuts::Action::SongTreeSelectAbove:
+	case Shortcuts::Action::DrumkitTreeSelectBelow:
+	case Shortcuts::Action::PatternTreeSelectBelow:
+	case Shortcuts::Action::SongTreeSelectBelow: {
+		const bool bBelow =
+			action == Shortcuts::Action::DrumkitTreeSelectBelow ||
+			action == Shortcuts::Action::PatternTreeSelectBelow ||
+			action == Shortcuts::Action::SongTreeSelectBelow;
+		// Its tree was shown before.
+		pPanel->getCurrentTree()->selectAdjacentItem( bBelow );
+		break;
+	}
+	case Shortcuts::Action::LibraryItemExpand:
+		pPanel->getCurrentTree()->setCurrentItemExpanded( true );
+		break;
+	case Shortcuts::Action::LibraryItemCollapse:
+		pPanel->getCurrentTree()->setCurrentItemExpanded( false );
+		break;
+	case Shortcuts::Action::RescanSoundLibrary:
+		pPanel->rescan();
+		break;
+	case Shortcuts::Action::FocusSoundLibrarySearch:
+		pPanel->focusSearch();
 		break;
 
 	default:

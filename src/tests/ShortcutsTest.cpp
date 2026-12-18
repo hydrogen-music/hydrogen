@@ -1369,6 +1369,56 @@ void ShortcutsTest::testMixerMasterActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testSoundLibraryNavigationActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	auto composed = []( const QString& sPrefix, const QString& sText ) {
+		return QString( "%1: %2" ).arg( sPrefix ).arg( sText );
+	};
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::DrumkitTreeSelectAbove,
+		  composed( s.getDrumkitsLabel(), s.getActionSelectRowAbove() ) },
+		{ Action::DrumkitTreeSelectBelow,
+		  composed( s.getDrumkitsLabel(), s.getActionSelectRowBelow() ) },
+		{ Action::PatternTreeSelectAbove,
+		  composed( s.getPatternsLabel(), s.getActionSelectRowAbove() ) },
+		{ Action::PatternTreeSelectBelow,
+		  composed( s.getPatternsLabel(), s.getActionSelectRowBelow() ) },
+		{ Action::SongTreeSelectAbove,
+		  composed( s.getSongsLabel(), s.getActionSelectRowAbove() ) },
+		{ Action::SongTreeSelectBelow,
+		  composed( s.getSongsLabel(), s.getActionSelectRowBelow() ) },
+		{ Action::LibraryItemExpand,
+		  composed( s.getSoundLibraryName(), s.getExpandItem() ) },
+		{ Action::LibraryItemCollapse,
+		  composed( s.getSoundLibraryName(), s.getCollapseItem() ) },
+		{ Action::RescanSoundLibrary, s.getRescanSoundLibrary() },
+		{ Action::FocusSoundLibrarySearch,
+		  composed( s.getSoundLibraryName(), s.getSearchPlaceholder() ) },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, info.homeCategory == Category::SoundLibrary
+		);
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.extraCategories.empty() );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "" );
 
