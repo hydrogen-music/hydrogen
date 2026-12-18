@@ -286,17 +286,6 @@ void IpcEngineAccess::setPatternMode( const Song::PatternMode& mode ) {
 	m_pMirror->setPatternMode( mode );
 }
 
-void IpcEngineAccess::loadPlaybackTrack( const QString& sFileName ) {
-	// The playback track is engine-audible: forward the command and load
-	// a local copy so the GUI's waveform shows immediately (ADR 0026
-	// point 12).
-	if ( m_pChannel != nullptr ) {
-		m_pChannel->send( IpcMessage( IpcOpcode::LoadPlaybackTrack )
-			.arg( sFileName ) );
-	}
-	m_pMirror->loadPlaybackTrack( sFileName );
-}
-
 void IpcEngineAccess::rescanSoundLibrary() {
 	// Full library rescan (ADR 0016): dual-apply — the mirror's database
 	// rebuilds immediately (its SoundLibraryChanged push refreshes the

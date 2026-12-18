@@ -90,6 +90,21 @@ class SongEditorPanel : public QWidget,
 		 * in pattern mode. */
 		void toggleTimeline();
 
+		/** Act like the widgets of the playback track. Nothing happens
+		 * while a widget is disabled, e.g. in pattern mode or without a
+		 * playback track. Loading, deleting, muting and changing the
+		 * volume are undoable. */
+		void loadPlaybackTrack();
+		/** Replaces the playback track by the sample @a sPath as one undo
+		 * step. Used after the file browser and by dropping a file. */
+		void loadPlaybackTrackFile( const QString& sPath );
+		void deletePlaybackTrack();
+		void editPlaybackTrack();
+		void togglePlaybackTrackMute();
+		/** Consecutive steps are merged into one undo step, like dragging
+		 * the fader. */
+		void stepPlaybackTrackVolume( int nSteps );
+
 		/** @returns `true` in case any of the child editors or sidebar has
 		 * focus.*/
 		bool hasSongEditorFocus() const;

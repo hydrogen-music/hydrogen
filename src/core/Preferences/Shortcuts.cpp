@@ -984,6 +984,28 @@ void Shortcuts::createActionInfoMap() {
 		Description::Common{ &CommonStrings::getActionSelectPatternAbove } );
 
 	insertActionInfo(
+		Shortcuts::Action::PlaybackTrackVolumeIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetPlaybackTrackVolume,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::PlaybackTrackVolumeDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetPlaybackTrackVolume,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::PlaybackTrackLoad,
+		Description::Common{ &CommonStrings::getActionAddPlaybackTrack } );
+	insertActionInfo(
+		Shortcuts::Action::PlaybackTrackDelete,
+		Description::Common{ &CommonStrings::getActionDeletePlaybackTrack } );
+	insertActionInfo(
+		Shortcuts::Action::PlaybackTrackEdit,
+		Description::Common{ &CommonStrings::getActionEditPlaybackTrack } );
+	insertActionInfo(
+		Shortcuts::Action::PlaybackTrackMuteToggle,
+		Description::Common{
+			&CommonStrings::getActionTogglePlaybackTrackMute } );
+
+	insertActionInfo(
 		Shortcuts::Action::SelectNextComponent,
 		Description::Common{ &CommonStrings::getActionSelectNextComponent } );
 	insertActionInfo(

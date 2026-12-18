@@ -263,6 +263,10 @@ closed by this amendment as well:
     behavior is unchanged). Timeline activation, pattern mode, and the
     playback track are dual-apply: forwarded for the engine's
     authoritative copy, applied locally for immediate GUI reflection.
+    (2026-12-18: `loadPlaybackTrack()` and its opcode were removed. The
+    GUI loads the playback track as an undoable
+    `CoreActionController::replaceInstrument()`, which crosses as
+    `ReplaceInstrument`.)
      The engine-side `setPatternMode()` originally flipped the dirty
      flag with the `Default` trigger so its echo re-pulled the song;
      point 13 moves it — like all forwarded commands — to `Suppress`;

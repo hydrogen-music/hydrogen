@@ -25,7 +25,11 @@
 #include <core/AudioEngine/AudioEngine.h>
 #include <core/AudioEngine/Transport.h>
 #include <core/Basics/GridPoint.h>
+#include <core/Basics/Instrument.h>
+#include <core/Basics/InstrumentComponent.h>
+#include <core/Basics/InstrumentLayer.h>
 #include <core/Basics/Pattern.h>
+#include <core/Basics/Sample.h>
 #include <core/Basics/PatternList.h>
 #include <core/Basics/Song.h>
 #include <core/CommonStrings.h>
@@ -34,31 +38,45 @@
 #include <core/Hydrogen.h>
 #include <core/Timeline.h>
 #include <core/Logger.h>
+#include <core/Preferences/Preferences.h>
+#include <core/config.h>
 
+#include "AudioFileBrowser/AudioFileBrowser.h"
 #include "Footer/Footer.h"
 #include "Footer/StatusMessageDisplay.h"
 #include "HydrogenApp.h"
+#include "MainForm.h"
 #include "PatternEditor/PatternEditorPanel.h"
+#include "SampleEditor/SampleEditor.h"
 #include "ScriptedDialogProvider.h"
 #include "SongEditor/PatternFillDialog.h"
+#include "SongEditor/PlaybackTrackWaveDisplay.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
 #include "SongEditor/SongEditorPatternList.h"
 #include "SongEditor/SongEditorPositionRuler.h"
 #include "SongEditor/VirtualPatternDialog.h"
+#include "Widgets/Fader.h"
 #include "Widgets/InlineEdit.h"
 #include "Widgets/LCDSpinBox.h"
 
 #include <QAction>
 #include <QApplication>
+#include <QDropEvent>
+#include <QFileSystemModel>
 #include <QFileInfo>
+#include <QItemSelectionModel>
 #include <QMenu>
+#include <QMimeData>
 #include <QPushButton>
 #include <QTest>
 #include <QToolButton>
+#include <QTreeView>
 #include <QUndoStack>
+#include <QUrl>
 
 #include <algorithm>
+#include <cmath>
 
 using namespace H2Core;
 using Action = Shortcuts::Action;
@@ -229,6 +247,101 @@ InlineEdit* inlineEdit()
 	auto pEdit = patternList()->findChild<InlineEdit*>();
 	CPPUNIT_ASSERT( pEdit != nullptr );
 	return pEdit;
+}
+
+QString sampleFile( const QString& sName )
+{
+	return QString( CMAKE_SOURCE_DIR ) +
+		   "/src/tests/data/drumkits/instrument-type-ref/" + sName;
+}
+
+std::shared_ptr<Instrument> playbackTrack()
+{
+	return helper()->getSong()->getPlaybackTrackInstrument();
+}
+
+QString playbackTrackFile()
+{
+	auto pInstrument = playbackTrack();
+	CPPUNIT_ASSERT( pInstrument != nullptr );
+	return pInstrument->getComponent( 0 )
+		->getLayer( 0 )
+		->getSample()
+		->getFilePath();
+}
+
+void loadPlaybackTrack( const QString& sName )
+{
+	CPPUNIT_ASSERT(
+		HydrogenApp::pEngine()->getCoreActionController()->replaceInstrument(
+			Instrument::createPlaybackTrack(
+				Sample::load( sampleFile( sName ) ), HydrogenApp::pHydrogen()
+			),
+			playbackTrack()
+		)
+	);
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		sampleFile( sName ).toStdString(), playbackTrackFile().toStdString()
+	);
+}
+
+/** Lets the AudioFileBrowser open the sample @a sName, clicked by the
+ * user. */
+void expectSampleFile( const QString& sName )
+{
+	helper()->getDialogs()->expectDialog<AudioFileBrowser>(
+		[=]( AudioFileBrowser* pDialog ) {
+			auto pModel =
+				qobject_cast<QFileSystemModel*>( pDialog->m_pTree->model() );
+			CPPUNIT_ASSERT( pModel != nullptr );
+			const auto index = pModel->index( sampleFile( sName ) );
+			CPPUNIT_ASSERT( index.isValid() );
+			pDialog->playSamplescheckBox->setChecked( false );
+			pDialog->m_pTree->selectionModel()->select(
+				index, QItemSelectionModel::ClearAndSelect |
+						   QItemSelectionModel::Rows
+			);
+			emit pDialog->m_pTree->clicked( index );
+			pDialog->openBTN->click();
+			return pDialog->result();
+		}
+	);
+}
+
+QString playbackTrackStep( const QString& sAction, const QString& sName )
+{
+	return QString( "%1 [%2]" ).arg( sAction ).arg( sName );
+}
+
+/** The entry of the View menu showing the playback track row. */
+QAction* playbackTrackMenuAction()
+{
+	QAction* pMenuAction = nullptr;
+	for ( auto pAction :
+		  helper()->getHydrogenApp()->getMainForm()->findChildren<QAction*>()
+	) {
+		if ( pAction->text() == "&Playback Track" ) {
+			pMenuAction = pAction;
+		}
+	}
+	CPPUNIT_ASSERT( pMenuAction != nullptr );
+	return pMenuAction;
+}
+
+/** Hides the playback track row so the actions have to show it. */
+void hidePlaybackTrack()
+{
+	songEditorPanel()->showPlaybackTrack( false );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !HydrogenApp::pPreferences()->getShowPlaybackTrack() );
+	CPPUNIT_ASSERT( !playbackTrackMenuAction()->isChecked() );
+}
+
+void checkPlaybackTrackShown()
+{
+	CPPUNIT_ASSERT( HydrogenApp::pPreferences()->getShowPlaybackTrack() );
+	CPPUNIT_ASSERT( playbackTrackMenuAction()->isChecked() );
 }
 }  // namespace
 
@@ -983,5 +1096,258 @@ void GuiShortcutsSongEditorTest::testToggleGridCell()
 	CPPUNIT_ASSERT( pSongEditor->getCursorPosition() == elsewhere );
 	CPPUNIT_ASSERT_EQUAL( 2, helper()->getUndoStack()->count() );
 	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testPlaybackTrackLoad()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pUndoStack = helper()->getUndoStack();
+	CPPUNIT_ASSERT( playbackTrack() == nullptr );
+
+	// Like its button, disabled in pattern mode. The row is shown
+	// nevertheless.
+	hidePlaybackTrack();
+	helper()->trigger( Action::PlaybackTrackLoad );
+	helper()->checkDialogs( true );
+	checkPlaybackTrackShown();
+	CPPUNIT_ASSERT( playbackTrack() == nullptr );
+
+	activateSongMode( true );
+	hidePlaybackTrack();
+	pHydrogen->setSongModified( false );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->expectCanceled<AudioFileBrowser>();
+	helper()->trigger( Action::PlaybackTrackLoad );
+	helper()->checkDialogs( true );
+	checkPlaybackTrackShown();
+	CPPUNIT_ASSERT( playbackTrack() == nullptr );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	expectSampleFile( "kick.wav" );
+	helper()->trigger( Action::PlaybackTrackLoad );
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		sampleFile( "kick.wav" ).toStdString(),
+		playbackTrackFile().toStdString()
+	);
+	CPPUNIT_ASSERT( pHydrogen->getSong()->getIsModified() );
+	checkUndoStep(
+		1, playbackTrackStep(
+			   commonStrings().getActionAddPlaybackTrack(), "kick.wav"
+		   )
+	);
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	// The button replaces it the same way.
+	auto pButton = songEditorPanel()->findChild<QToolButton*>(
+		"SongEditorPlaybackTrackEditButton"
+	);
+	CPPUNIT_ASSERT( pButton != nullptr );
+	expectSampleFile( "snare.wav" );
+	pButton->click();
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		sampleFile( "snare.wav" ).toStdString(),
+		playbackTrackFile().toStdString()
+	);
+	checkUndoStep(
+		2, playbackTrackStep(
+			   commonStrings().getActionAddPlaybackTrack(), "snare.wav"
+		   )
+	);
+	pUndoStack->undo();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		sampleFile( "kick.wav" ).toStdString(),
+		playbackTrackFile().toStdString()
+	);
+
+	// Dropping a file onto the waveform does the same.
+	pHydrogen->setSongModified( false );
+	const auto pBeforeDrop = helper()->snapshotSong();
+	QMimeData mimeData;
+	const auto url = QUrl::fromLocalFile( sampleFile( "snare.wav" ) );
+	mimeData.setUrls( { url } );
+	mimeData.setText( url.toString() );
+	QDropEvent dropEvent(
+		QPointF( 1, 1 ), Qt::CopyAction, &mimeData, Qt::LeftButton,
+		Qt::NoModifier
+	);
+	// Without a drag in progress, QApplication::notify() does not deliver
+	// drop events. QObject::event() is public, unlike QWidget::event().
+	QObject* pWaveDisplay = songEditorPanel()->getPlaybackTrackWaveDisplay();
+	pWaveDisplay->event( &dropEvent );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		sampleFile( "snare.wav" ).toStdString(),
+		playbackTrackFile().toStdString()
+	);
+	CPPUNIT_ASSERT( pHydrogen->getSong()->getIsModified() );
+	checkUndoStep(
+		2, playbackTrackStep(
+			   commonStrings().getActionAddPlaybackTrack(), "snare.wav"
+		   )
+	);
+	pUndoStack->undo();
+	helper()->waitForEvents();
+	GuiTestHelper::assertSavedSongEqual(
+		helper()->snapshotSong(), pBeforeDrop, "after undoing the drop"
+	);
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testPlaybackTrackDeleteAndEdit()
+{
+	___INFOLOG( "" );
+	auto pUndoStack = helper()->getUndoStack();
+
+	// Without a playback track.
+	activateSongMode( true );
+	helper()->trigger( Action::PlaybackTrackDelete );
+	helper()->trigger( Action::PlaybackTrackEdit );
+	helper()->checkDialogs( true );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	// Like their buttons, disabled in pattern mode.
+	loadPlaybackTrack( "kick.wav" );
+	activateSongMode( false );
+	helper()->trigger( Action::PlaybackTrackDelete );
+	helper()->trigger( Action::PlaybackTrackEdit );
+	helper()->checkDialogs( true );
+	CPPUNIT_ASSERT( playbackTrack() != nullptr );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	activateSongMode( true );
+	hidePlaybackTrack();
+	helper()->expectCanceled<SampleEditor>();
+	helper()->trigger( Action::PlaybackTrackEdit );
+	helper()->checkDialogs( true );
+	checkPlaybackTrackShown();
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	hidePlaybackTrack();
+	const auto pBefore = helper()->snapshotSong();
+	helper()->trigger( Action::PlaybackTrackDelete );
+	helper()->waitForEvents();
+	checkPlaybackTrackShown();
+	CPPUNIT_ASSERT( playbackTrack() == nullptr );
+	checkUndoStep(
+		1, playbackTrackStep(
+			   commonStrings().getActionDeletePlaybackTrack(), ""
+		   )
+	);
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testPlaybackTrackMute()
+{
+	___INFOLOG( "" );
+	auto pUndoStack = helper()->getUndoStack();
+	auto pButton = songEditorPanel()->findChild<QPushButton*>(
+		"SongEditorPlaybackTrackMuteButton"
+	);
+	CPPUNIT_ASSERT( pButton != nullptr );
+
+	// Without a playback track.
+	activateSongMode( true );
+	helper()->trigger( Action::PlaybackTrackMuteToggle );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	// Like its button, disabled in pattern mode.
+	loadPlaybackTrack( "kick.wav" );
+	activateSongMode( false );
+	helper()->trigger( Action::PlaybackTrackMuteToggle );
+	CPPUNIT_ASSERT( !playbackTrack()->isMuted() );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	activateSongMode( true );
+	hidePlaybackTrack();
+	const auto pBefore = helper()->snapshotSong();
+	helper()->trigger( Action::PlaybackTrackMuteToggle );
+	helper()->waitForEvents();
+	checkPlaybackTrackShown();
+	CPPUNIT_ASSERT( playbackTrack()->isMuted() );
+	CPPUNIT_ASSERT( pButton->isChecked() );
+	checkUndoStep( 1, commonStrings().getActionTogglePlaybackTrackMute() );
+
+	// One step per press.
+	helper()->trigger( Action::PlaybackTrackMuteToggle );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !playbackTrack()->isMuted() );
+	CPPUNIT_ASSERT( !pButton->isChecked() );
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
+
+	pButton->click();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( playbackTrack()->isMuted() );
+	CPPUNIT_ASSERT_EQUAL( 3, pUndoStack->count() );
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testPlaybackTrackVolume()
+{
+	___INFOLOG( "" );
+	auto pUndoStack = helper()->getUndoStack();
+	// Fader has no Q_OBJECT macro.
+	auto pFader = dynamic_cast<Fader*>(
+		songEditorPanel()->findChild<QWidget*>( "SongEditorPlaybackTrackFader" )
+	);
+	CPPUNIT_ASSERT( pFader != nullptr );
+	auto rounded = []( float fValue ) {
+		return std::round( fValue * 100 ) / 100;
+	};
+
+	// Without a playback track.
+	activateSongMode( true );
+	helper()->trigger( Action::PlaybackTrackVolumeIncrease );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	// Like its fader, disabled in pattern mode.
+	loadPlaybackTrack( "kick.wav" );
+	const float fInitial = playbackTrack()->getVolume();
+	activateSongMode( false );
+	helper()->trigger( Action::PlaybackTrackVolumeIncrease );
+	CPPUNIT_ASSERT_EQUAL( fInitial, playbackTrack()->getVolume() );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	activateSongMode( true );
+	hidePlaybackTrack();
+	const auto pBefore = helper()->snapshotSong();
+	helper()->trigger( Action::PlaybackTrackVolumeIncrease );
+	helper()->waitForEvents();
+	checkPlaybackTrackShown();
+	const float fStep = pFader->getKeyboardStep();
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		rounded( fInitial + fStep ), playbackTrack()->getVolume(), 1e-4
+	);
+
+	// Consecutive presses are a single step, like dragging the fader.
+	helper()->trigger( Action::PlaybackTrackVolumeIncrease );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( playbackTrack()->getVolume() > fInitial + fStep );
+	helper()->getHydrogenApp()->endUndoContext();
+	checkUndoStep( 1, commonStrings().getActionSetPlaybackTrackVolume() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	const float fRaised = playbackTrack()->getVolume();
+	helper()->trigger( Action::PlaybackTrackVolumeDecrease );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( playbackTrack()->getVolume() < fRaised );
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+
+	activateSongMode( false );
 	___INFOLOG( "passed" );
 }

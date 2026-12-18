@@ -293,6 +293,8 @@ void MainForm::updateMenuBar() {
 	m_pViewMixerAction->setChecked( pHydrogenApp->getMixer()->isVisible() );
 	m_pViewRackAction->setChecked(
 		pHydrogenApp->getRack()->isVisible() );
+	m_pViewPlaybackTrackAction->setChecked(
+		HydrogenApp::pPreferences()->getShowPlaybackTrack() );
 }
 
 void MainForm::updateAutomationPathVisibility() {

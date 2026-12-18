@@ -1156,6 +1156,39 @@ Implemented on 2026-12-17:
 - The tests moved from `GuiShortcutsCommandsTest` to
   `GuiShortcutsSongEditorTest`.
 
+### 11b: Playback track
+
+Implemented on 2026-12-17:
+
+- New actions 819 to 824 (`PlaybackTrackVolumeIncrease` / `…Decrease`,
+  `PlaybackTrackLoad`, `PlaybackTrackDelete`, `PlaybackTrackEdit`,
+  `PlaybackTrackMuteToggle`) without arguments. Their descriptions reuse the
+  strings of the undo steps, so no string was added.
+- `SongEditorPanel::loadPlaybackTrack()`, `deletePlaybackTrack()`,
+  `editPlaybackTrack()`, `togglePlaybackTrackMute()` and
+  `stepPlaybackTrackVolume()` are called by the widgets and the actions.
+  Like the widgets, they do nothing in pattern mode or without a playback
+  track.
+- While the playback track row is hidden, the actions show it first, like
+  the Mixer and the rack tabs in 10d (decided 2026-12-17). Its widgets are
+  not updated while hidden.
+- Loading is undoable now (`SE_replaceInstrumentAction` with type
+  `AddPlaybackTrack`) and marks the song modified, by the button, the
+  action and dropping a file onto the waveform alike
+  (`SongEditorPanel::loadPlaybackTrackFile()`). The instrument is created
+  by the new `Instrument::createPlaybackTrack()`. The file browser is
+  opened by the `DialogProvider`.
+- `Hydrogen::loadPlaybackTrack()`, `IEngineAccess::loadPlaybackTrack()` and
+  `IpcOpcode::LoadPlaybackTrack` were removed, as nothing used them anymore
+  (decided 2026-12-18). The IPC protocol is not released yet, so its version
+  was kept.
+- Volume presses are merged like dragging the fader, each mute press is a
+  step of its own.
+- Bug fixed: the "Playback Track" entry of the View menu was checked only
+  at startup. It now follows the visibility of the row.
+- `EditorPathExerciser` skips the load and edit actions, as they open
+  dialogs.
+
 ## Phase 12: `PatternEditorPanel`
 
 Added on 2026-12-16. Actions acting on the pattern size are no-ops while no

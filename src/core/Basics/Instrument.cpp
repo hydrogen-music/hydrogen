@@ -184,6 +184,19 @@ std::shared_ptr<Instrument> Instrument::from( std::shared_ptr<Sample> pSample,
 	return pInstrument;
 }
 
+std::shared_ptr<Instrument> Instrument::createPlaybackTrack(
+	std::shared_ptr<Sample> pSample,
+	Hydrogen* pHydrogen
+)
+{
+	auto pInstrument = Instrument::from( pSample, pHydrogen );
+	if ( pInstrument != nullptr ) {
+		pInstrument->setName( "PlaybackTrack" );
+		pInstrument->setId( Instrument::PlaybackTrackId );
+	}
+	return pInstrument;
+}
+
 QByteArray Instrument::toXmlBuffer( Xml::Flag flags, bool bSilent )
 {
 	XMLDoc doc;

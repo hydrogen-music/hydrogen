@@ -119,8 +119,6 @@ public:
 	// whose header stays out of this widely-included file.
 	bool handleMidiAction(
 		const std::shared_ptr<MidiAction> pAction ) override;
-	void loadPlaybackTrack( const QString& sFileName ) override {
-		m_pHydrogen->loadPlaybackTrack( sFileName ); }
 	void onTapTempoAccelEvent( TimePoint start = TimePoint() ) override {
 		m_pHydrogen->onTapTempoAccelEvent( start ); }
 	// Sound-library rescans are defined out-of-line in LocalEngineAccess.cpp

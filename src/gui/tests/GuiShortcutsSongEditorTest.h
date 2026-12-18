@@ -49,6 +49,10 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testTimelineMarkers );
 	CPPUNIT_TEST( testTimelineTags );
 	CPPUNIT_TEST( testToggleGridCell );
+	CPPUNIT_TEST( testPlaybackTrackLoad );
+	CPPUNIT_TEST( testPlaybackTrackDeleteAndEdit );
+	CPPUNIT_TEST( testPlaybackTrackMute );
+	CPPUNIT_TEST( testPlaybackTrackVolume );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -94,6 +98,12 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	void testTimelineTags();
 	/** Like a click into a cell: one undo step, moves the cursor. */
 	void testToggleGridCell();
+	/** The playback track actions show its row and act like its buttons
+	 * and fader. */
+	void testPlaybackTrackLoad();
+	void testPlaybackTrackDeleteAndEdit();
+	void testPlaybackTrackMute();
+	void testPlaybackTrackVolume();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_SONG_EDITOR_TEST_H

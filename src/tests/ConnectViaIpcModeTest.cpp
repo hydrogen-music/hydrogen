@@ -555,7 +555,7 @@ void ConnectViaIpcModeTest::testEngineBuildsFullSnapshot() {
 	CPPUNIT_ASSERT( pInstr0 != nullptr );
 
 	// The playback-track instrument is created lazily; stand in for
-	// loadPlaybackTrack().
+	// loading one.
 	auto pPlaybackTrack = pSong->getPlaybackTrackInstrument();
 	if ( pPlaybackTrack == nullptr ) {
 		pPlaybackTrack = std::make_shared<Instrument>( Instrument::PlaybackTrackId );
@@ -2972,9 +2972,9 @@ void ConnectViaIpcModeTest::testSetPatternModeForwardsToEngine() {
 }
 
 // The playback track is engine-audible state: the local apply gives the
-// GUI its immediate waveform, the forwarded command loads the sample
+// GUI its immediate waveform, the forwarded replacement loads the sample
 // engine-side (ADR 0026 point 12).
-void ConnectViaIpcModeTest::testLoadPlaybackTrackForwardsToEngine() {
+void ConnectViaIpcModeTest::testAddPlaybackTrackForwardsToEngine() {
 	___INFOLOG( "" );
 	const QString sEndpoint = TestHelper::uniqueEndpoint();
 	auto* pEngine = TestHelper::makeEngine();
@@ -2996,11 +2996,14 @@ void ConnectViaIpcModeTest::testLoadPlaybackTrackForwardsToEngine() {
 	CPPUNIT_ASSERT(
 		pMirror->getSong()->getPlaybackTrackInstrument() == nullptr );
 
-	pIpcAccess->loadPlaybackTrack(
-		H2TEST_FILE( "/drumkits/baseKit/hh.wav" ) );
+	// As the load button's redo() does.
+	CPPUNIT_ASSERT( pIpcAccess->getCoreActionController()->replaceInstrument(
+		Instrument::createPlaybackTrack(
+			Sample::load( H2TEST_FILE( "/drumkits/baseKit/hh.wav" ) ),
+			pMirror ),
+		nullptr ) );
 
-	// Immediate local reflection: the mirror loads its own copy for the
-	// waveform display.
+	// Immediate local reflection for the waveform display.
 	CPPUNIT_ASSERT(
 		pMirror->getSong()->getPlaybackTrackInstrument() != nullptr );
 

@@ -404,8 +404,6 @@ enum class IpcOpcode : quint16 {
 	                          ///< (editor→engine)
 	SetPatternMode,           ///< command: args = [int patternMode]
 	                          ///< (editor→engine)
-	LoadPlaybackTrack,        ///< command: args = [QString fileName]
-	                          ///< (editor→engine)
 
 	// ── Class C song-state commands (editor → engine, ADR 0026 point 13) ──
 	// The drumkit/pattern modified flags and the pattern-editor lock are

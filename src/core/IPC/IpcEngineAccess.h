@@ -193,7 +193,6 @@ class IpcEngineAccess : public IEngineAccess,
 		const std::shared_ptr<MidiAction> pAction ) override;
 	/** The playback track is engine-audible: forwarded, plus a local
 	 * apply so the GUI's waveform shows immediately (ADR 0026 point 12). */
-	void loadPlaybackTrack( const QString& sFileName ) override;
 	/** Like handleBeatCounter(): the mirror's handler is a designed no-op
 	 * in editor mode, so the tap crosses with its absolute timestamp
 	 * (ADR 0026 point 12). */

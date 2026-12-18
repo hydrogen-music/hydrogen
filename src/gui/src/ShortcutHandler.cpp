@@ -520,6 +520,21 @@ std::optional<SoundLibraryInfo::Type> libraryTypeOf(
 		return std::nullopt;
 	}
 }
+
+bool isPlaybackTrackAction( H2Core::Shortcuts::Action action )
+{
+	switch ( action ) {
+	case Shortcuts::Action::PlaybackTrackVolumeIncrease:
+	case Shortcuts::Action::PlaybackTrackVolumeDecrease:
+	case Shortcuts::Action::PlaybackTrackLoad:
+	case Shortcuts::Action::PlaybackTrackDelete:
+	case Shortcuts::Action::PlaybackTrackEdit:
+	case Shortcuts::Action::PlaybackTrackMuteToggle:
+		return true;
+	default:
+		return false;
+	}
+}
 }  // namespace
 
 void ShortcutHandler::showElementOf( H2Core::Shortcuts::Action action,
@@ -531,6 +546,17 @@ void ShortcutHandler::showElementOf( H2Core::Shortcuts::Action action,
 	switch ( category ) {
 	case Shortcuts::Category::Mixer:
 		pHydrogenApp->showMixer( true );
+		return;
+	case Shortcuts::Category::SongEditor:
+		// While hidden, the widgets of the playback track are not updated.
+		// Showing them updates them first.
+		if ( isPlaybackTrackAction( action ) &&
+			 !HydrogenApp::pPreferences()->getShowPlaybackTrack() ) {
+			auto pSongEditorPanel = pHydrogenApp->getSongEditorPanel();
+			if ( pSongEditorPanel != nullptr ) {
+				pSongEditorPanel->showPlaybackTrack( true );
+			}
+		}
 		return;
 	case Shortcuts::Category::InstrumentEditor:
 		tab = Rack::Tab::InstrumentEditor;
@@ -1229,6 +1255,24 @@ void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action,
 		return;
 	case Shortcuts::Action::TimelineToggle:
 		pSongEditorPanel->toggleTimeline();
+		return;
+	case Shortcuts::Action::PlaybackTrackVolumeIncrease:
+		pSongEditorPanel->stepPlaybackTrackVolume( 1 );
+		return;
+	case Shortcuts::Action::PlaybackTrackVolumeDecrease:
+		pSongEditorPanel->stepPlaybackTrackVolume( -1 );
+		return;
+	case Shortcuts::Action::PlaybackTrackLoad:
+		pSongEditorPanel->loadPlaybackTrack();
+		return;
+	case Shortcuts::Action::PlaybackTrackDelete:
+		pSongEditorPanel->deletePlaybackTrack();
+		return;
+	case Shortcuts::Action::PlaybackTrackEdit:
+		pSongEditorPanel->editPlaybackTrack();
+		return;
+	case Shortcuts::Action::PlaybackTrackMuteToggle:
+		pSongEditorPanel->togglePlaybackTrackMute();
 		return;
 	case Shortcuts::Action::JumpToBar:
 		pSongEditorPanel->getSongEditorPositionRuler()->locateToColumn(

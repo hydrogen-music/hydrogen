@@ -217,6 +217,13 @@ public:
 		TimelineAddMarker = 816,
 		TimelineAddTag = 817,
 		ToggleGridCell = 818,
+		// Playback track of the song editor
+		PlaybackTrackVolumeIncrease = 819,
+		PlaybackTrackVolumeDecrease = 820,
+		PlaybackTrackLoad = 821,
+		PlaybackTrackDelete = 822,
+		PlaybackTrackEdit = 823,
+		PlaybackTrackMuteToggle = 824,
 
 		// Component editor, acting on the current component
 		SelectNextComponent		 	= 900,
@@ -678,6 +685,9 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistSong ) ==
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::SelectInstrument ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::ToggleGridCell ) ==
+			   Shortcuts::Category::SongEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::PlaybackTrackMuteToggle ) ==
 			   Shortcuts::Category::SongEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::LayerGain ) ==
 			   Shortcuts::Category::ComponentEditor );

@@ -97,6 +97,9 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::AddLayer,
 		Shortcuts::Action::ReplaceLayer,
 		Shortcuts::Action::EditLayer,
+		// Playback track dialogs
+		Shortcuts::Action::PlaybackTrackLoad,
+		Shortcuts::Action::PlaybackTrackEdit,
 		// Playlist dialogs
 		Shortcuts::Action::NewPlaylist,
 		Shortcuts::Action::OpenPlaylist,

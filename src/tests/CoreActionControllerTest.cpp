@@ -29,6 +29,8 @@
 #include <core/Basics/Event.h>
 #include <core/AudioEngine/AudioEngine.h>
 #include <core/Basics/Instrument.h>
+#include <core/Basics/InstrumentComponent.h>
+#include <core/Basics/Sample.h>
 #include <core/Basics/InstrumentList.h>
 #include <core/Basics/Note.h>
 #include <core/Basics/Pattern.h>
@@ -273,11 +275,23 @@ void CoreActionControllerTest::testPlaybackTrack() {
 	CPPUNIT_ASSERT( !pCAC->setPlaybackTrackMuted( true ) );
 	CPPUNIT_ASSERT( !pCAC->setPlaybackTrackVolume( 0.5f ) );
 
-	// A playback track is present: the setters apply.
-	pHydrogen->loadPlaybackTrack( H2TEST_FILE( "song/res/playbackTrack.flac" )
+	CPPUNIT_ASSERT( Instrument::createPlaybackTrack( nullptr, pHydrogen ) ==
+					nullptr );
+	const auto pTrack = Instrument::createPlaybackTrack(
+		Sample::load( H2TEST_FILE( "song/res/playbackTrack.flac" ) ),
+		pHydrogen
 	);
+	CPPUNIT_ASSERT( pTrack != nullptr );
+	CPPUNIT_ASSERT( pTrack->getId() == Instrument::PlaybackTrackId );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "PlaybackTrack" ), pTrack->getName().toStdString()
+	);
+	CPPUNIT_ASSERT( pTrack->getComponent( 0 )->getLayer( 0 ) != nullptr );
+
+	// A playback track is present: the setters apply.
+	CPPUNIT_ASSERT( pCAC->replaceInstrument( pTrack, nullptr ) );
 	CPPUNIT_ASSERT(
-		pHydrogen->getSong()->getPlaybackTrackInstrument() != nullptr
+		pHydrogen->getSong()->getPlaybackTrackInstrument() == pTrack
 	);
 	CPPUNIT_ASSERT( pCAC->setPlaybackTrackVolume( 0.5f ) );
 	CPPUNIT_ASSERT_EQUAL(

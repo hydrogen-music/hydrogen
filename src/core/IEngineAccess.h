@@ -166,7 +166,6 @@ public:
 	 * no command stack) apply on the mirror only. */
 	virtual bool handleMidiAction(
 		const std::shared_ptr<MidiAction> pAction ) = 0;
-	virtual void loadPlaybackTrack( const QString& sFileName ) = 0;
 	virtual void onTapTempoAccelEvent( TimePoint start = TimePoint() ) = 0;
 	/** Full sound-library rescan (ADR 0016): the shared library filesystem
 	 * changed (or the user asked for a refresh) — every sound-library
