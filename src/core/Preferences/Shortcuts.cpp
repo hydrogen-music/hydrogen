@@ -1024,12 +1024,55 @@ void Shortcuts::createActionInfoMap() {
 		Shortcuts::Action::PatternEditorLockedToggle,
 		Description::Common{
 			&CommonStrings::getActionTogglePatternEditorLock } );
+	// Named after their editor, as the pattern editor zooms as well.
 	insertActionInfo(
 		Shortcuts::Action::SongEditorZoomIn,
-		Description::Common{ &CommonStrings::getZoomIn } );
+		Description::Composed{ &CommonStrings::getSongEditorName,
+							   &CommonStrings::getZoomIn } );
 	insertActionInfo(
 		Shortcuts::Action::SongEditorZoomOut,
-		Description::Common{ &CommonStrings::getZoomOut } );
+		Description::Composed{ &CommonStrings::getSongEditorName,
+							   &CommonStrings::getZoomOut } );
+
+	insertActionInfo(
+		Shortcuts::Action::PatternEditorEditModeToggle,
+		Description::Common{ &CommonStrings::getEditModeButton } );
+	insertActionInfo(
+		Shortcuts::Action::ShowDrumPatternEditor,
+		Description::Common{ &CommonStrings::getShowDrumkitEditorToolTip } );
+	insertActionInfo(
+		Shortcuts::Action::ShowPianoRollEditor,
+		Description::Common{ &CommonStrings::getShowPianoRollEditorToolTip } );
+	insertActionInfo(
+		Shortcuts::Action::HearNewNotesToggle,
+		Description::Common{ &CommonStrings::getHearNewNotes } );
+	insertActionInfo(
+		Shortcuts::Action::QuantizeEventsToggle,
+		Description::Common{ &CommonStrings::getQuantizeEvents } );
+	insertActionInfo(
+		Shortcuts::Action::GridResolutionIncrease,
+		Description::Stepped{ &CommonStrings::getSelectGridResolution,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::GridResolutionDecrease,
+		Description::Stepped{ &CommonStrings::getSelectGridResolution,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::NotePropertySelectNext,
+		Description::Stepped{ &CommonStrings::getSelectNoteProperties,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::NotePropertySelectPrevious,
+		Description::Stepped{ &CommonStrings::getSelectNoteProperties,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::PatternEditorZoomIn,
+		Description::Composed{ &CommonStrings::getPatternEditorName,
+							   &CommonStrings::getZoomIn } );
+	insertActionInfo(
+		Shortcuts::Action::PatternEditorZoomOut,
+		Description::Composed{ &CommonStrings::getPatternEditorName,
+							   &CommonStrings::getZoomOut } );
 
 	insertActionInfo(
 		Shortcuts::Action::SelectNextComponent,

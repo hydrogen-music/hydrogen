@@ -1078,6 +1078,19 @@ CommonStrings::CommonStrings(){
 	m_sZoomIn = tr( "Zoom in" );
 	m_sZoomOut = tr( "Zoom out" );
 
+	/*: Tool tip of the button in the pattern editor playing notes as they
+	 *  are added. */
+	m_sHearNewNotes = tr( "Hear new notes" );
+	/*: Tool tip of the button in the pattern editor aligning notes recorded
+	 *  from keyboard or MIDI to the grid. */
+	m_sQuantizeEvents = tr( "Quantize keyboard/midi events to grid" );
+	/*: Tool tip of the combo box in the pattern editor setting the
+	 *  resolution of the grid. */
+	m_sSelectGridResolution = tr( "Select grid resolution" );
+	/*: Tool tip of the combo box in the pattern editor choosing the note
+	 *  property shown below the notes. */
+	m_sSelectNoteProperties = tr( "Select note properties" );
+
 	m_sErrorNotFound = tr( "File could not be found!" );
 	/*: Shorter version of missing file warning. E.g. used as a prefix for the
 	 *  song path in the Playlist editor.*/

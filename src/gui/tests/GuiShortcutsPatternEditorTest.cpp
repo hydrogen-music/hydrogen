@@ -31,14 +31,20 @@
 #include <core/Logger.h>
 #include <core/Preferences/Preferences.h>
 
+#include "Footer/Footer.h"
+#include "Footer/StatusMessageDisplay.h"
 #include "HydrogenApp.h"
 #include "PatternEditor/PatternEditor.h"
+#include "PatternEditor/NotePropertiesRuler.h"
 #include "PatternEditor/PatternEditorPanel.h"
+#include "PatternEditor/PatternEditorRuler.h"
 
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QMenu>
 #include <QTest>
+#include <QToolButton>
 #include <QUndoStack>
 
 #include <algorithm>
@@ -208,6 +214,51 @@ QList<QAction*> popupEntriesWithKey( const QKeySequence& keySequence )
 	}
 	return entries;
 }
+
+QToolButton* toolButton( const QString& sObjectName )
+{
+	auto pButton = panel()->findChild<QToolButton*>( sObjectName );
+	CPPUNIT_ASSERT_MESSAGE( sObjectName.toStdString(), pButton != nullptr );
+	return pButton;
+}
+
+QComboBox* comboBox( const QString& sObjectName )
+{
+	// Not all of them are children of the panel.
+	QComboBox* pCombo = nullptr;
+	for ( auto pWidget : QApplication::allWidgets() ) {
+		if ( pWidget->objectName() == sObjectName ) {
+			// LCDCombo has no Q_OBJECT macro.
+			pCombo = dynamic_cast<QComboBox*>( pWidget );
+		}
+	}
+	CPPUNIT_ASSERT_MESSAGE( sObjectName.toStdString(), pCombo != nullptr );
+	return pCombo;
+}
+
+/** The message shown in the status bar of the footer. */
+void checkStatus( const QString& sExpected )
+{
+	auto pFooter = helper()->getHydrogenApp()->getFooter();
+	auto pDisplay = pFooter->findChild<StatusMessageDisplay*>();
+	CPPUNIT_ASSERT( pDisplay != nullptr );
+	CPPUNIT_ASSERT_EQUAL(
+		sExpected.toStdString(), pDisplay->text().toStdString()
+	);
+}
+
+void checkNoUndoStep()
+{
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+}
+
+/** Triggers @a action @a nTimes. */
+void triggerTimes( Action action, int nTimes )
+{
+	for ( int nn = 0; nn < nTimes; ++nn ) {
+		helper()->trigger( action );
+	}
+}
 }  // namespace
 
 void GuiShortcutsPatternEditorTest::testPopupEntriesShowKeys()
@@ -361,5 +412,231 @@ void GuiShortcutsPatternEditorTest::testPopupKeyActsOnClickedNote()
 		positions() == std::vector<int>( { nFirst, aligned( nSecond ) } )
 	);
 	checkSingleUndoStep( commonStrings().getActionAlignNotesToGrid() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testEditModeToggle()
+{
+	___INFOLOG( "" );
+	auto pButton = toolButton( "PatternEditorEditModeBtn" );
+	CPPUNIT_ASSERT( !pButton->isChecked() );
+	CPPUNIT_ASSERT( panel()->getInput() != Editor::Input::Edit );
+
+	helper()->trigger( Action::PatternEditorEditModeToggle );
+	CPPUNIT_ASSERT( pButton->isChecked() );
+	CPPUNIT_ASSERT( panel()->getInput() == Editor::Input::Edit );
+
+	helper()->trigger( Action::PatternEditorEditModeToggle );
+	CPPUNIT_ASSERT( !pButton->isChecked() );
+	CPPUNIT_ASSERT( panel()->getInput() != Editor::Input::Edit );
+	checkNoUndoStep();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testShowEditors()
+{
+	___INFOLOG( "" );
+	CPPUNIT_ASSERT( panel()->getInstance() == Editor::Instance::DrumPattern );
+
+	helper()->trigger( Action::ShowPianoRollEditor );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( panel()->getInstance() == Editor::Instance::PianoRoll );
+	CPPUNIT_ASSERT( toolButton( "ShowPianoBtn" )->isChecked() );
+	CPPUNIT_ASSERT( !toolButton( "ShowDrumBtn" )->isChecked() );
+
+	helper()->trigger( Action::ShowDrumPatternEditor );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( panel()->getInstance() == Editor::Instance::DrumPattern );
+	CPPUNIT_ASSERT( toolButton( "ShowDrumBtn" )->isChecked() );
+	CPPUNIT_ASSERT( !toolButton( "ShowPianoBtn" )->isChecked() );
+	checkNoUndoStep();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testHearNewNotesToggle()
+{
+	___INFOLOG( "" );
+	auto pPref = HydrogenApp::pPreferences();
+	auto pButton = toolButton( "HearNotesBtn" );
+	CPPUNIT_ASSERT( !pPref->getHearNewNotes() );
+	CPPUNIT_ASSERT( !pButton->isChecked() );
+
+	helper()->trigger( Action::HearNewNotesToggle );
+	CPPUNIT_ASSERT( pPref->getHearNewNotes() );
+	CPPUNIT_ASSERT( pButton->isChecked() );
+	checkStatus( "Hear new notes = On" );
+
+	// The button does the same.
+	pButton->click();
+	CPPUNIT_ASSERT( !pPref->getHearNewNotes() );
+	CPPUNIT_ASSERT( !pButton->isChecked() );
+	checkStatus( "Hear new notes = Off" );
+	checkNoUndoStep();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testQuantizeEventsToggle()
+{
+	___INFOLOG( "" );
+	auto pPref = HydrogenApp::pPreferences();
+	auto pButton = toolButton( "QuantizeEventsBtn" );
+	CPPUNIT_ASSERT( pPref->getQuantizeEvents() );
+	CPPUNIT_ASSERT( pButton->isChecked() );
+
+	helper()->trigger( Action::QuantizeEventsToggle );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pPref->getQuantizeEvents() );
+	CPPUNIT_ASSERT( !pButton->isChecked() );
+	checkStatus( "Quantize incoming keyboard/midi events = Off" );
+
+	pButton->click();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pPref->getQuantizeEvents() );
+	CPPUNIT_ASSERT( pButton->isChecked() );
+	checkStatus( "Quantize incoming keyboard/midi events = On" );
+	checkNoUndoStep();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testGridResolution()
+{
+	___INFOLOG( "" );
+	auto pPref = HydrogenApp::pPreferences();
+	auto pCombo = comboBox( "PatternEditorResolutionCombo" );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getSelectGridResolution().toStdString(),
+		pCombo->toolTip().toStdString()
+	);
+	const int nInitialIndex = pCombo->currentIndex();
+	auto check = [&]( int nIndex, int nResolution, bool bTriplets ) {
+		CPPUNIT_ASSERT_EQUAL( nIndex, pCombo->currentIndex() );
+		CPPUNIT_ASSERT_EQUAL( nResolution, panel()->getResolution() );
+		CPPUNIT_ASSERT_EQUAL( bTriplets, panel()->isUsingTriplets() );
+		CPPUNIT_ASSERT_EQUAL(
+			nResolution, pPref->getPatternEditorGridResolution()
+		);
+	};
+
+	// Stops at the first entry.
+	triggerTimes( Action::GridResolutionDecrease, pCombo->count() );
+	helper()->waitForEvents();
+	check( 0, 4, false );
+
+	triggerTimes( Action::GridResolutionIncrease, 4 );
+	helper()->waitForEvents();
+	check( 4, 64, false );
+	// Skips the separator.
+	helper()->trigger( Action::GridResolutionIncrease );
+	helper()->waitForEvents();
+	check( 6, 8, true );
+	helper()->trigger( Action::GridResolutionDecrease );
+	helper()->waitForEvents();
+	check( 4, 64, false );
+
+	// Stops at the last entry, "off".
+	triggerTimes( Action::GridResolutionIncrease, pCombo->count() );
+	helper()->waitForEvents();
+	check( pCombo->count() - 1, 4 * H2Core::nTicksPerQuarter, false );
+	helper()->trigger( Action::GridResolutionDecrease );
+	helper()->waitForEvents();
+	check( pCombo->count() - 3, 64, true );
+	checkNoUndoStep();
+
+	triggerTimes( Action::GridResolutionDecrease, pCombo->count() );
+	triggerTimes( Action::GridResolutionIncrease, nInitialIndex );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( nInitialIndex, pCombo->currentIndex() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testNotePropertySelect()
+{
+	___INFOLOG( "" );
+	auto pCombo = comboBox( "PropertiesCombo" );
+	CPPUNIT_ASSERT_EQUAL( 0, pCombo->currentIndex() );
+	auto pVelocityRuler = panel()->getVisiblePropertiesRuler();
+
+	// Stops at the first entry.
+	helper()->trigger( Action::NotePropertySelectPrevious );
+	CPPUNIT_ASSERT_EQUAL( 0, pCombo->currentIndex() );
+
+	helper()->trigger( Action::NotePropertySelectNext );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 1, pCombo->currentIndex() );
+	CPPUNIT_ASSERT( panel()->getVisiblePropertiesRuler() != pVelocityRuler );
+
+	// Stops at the last entry.
+	triggerTimes( Action::NotePropertySelectNext, pCombo->count() );
+	CPPUNIT_ASSERT_EQUAL( pCombo->count() - 1, pCombo->currentIndex() );
+
+	triggerTimes( Action::NotePropertySelectPrevious, pCombo->count() );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 0, pCombo->currentIndex() );
+	CPPUNIT_ASSERT( panel()->getVisiblePropertiesRuler() == pVelocityRuler );
+	checkNoUndoStep();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testZoom()
+{
+	___INFOLOG( "" );
+	auto pPref = HydrogenApp::pPreferences();
+	auto pRuler = panel()->getPatternEditorRuler();
+	auto checkConsistent = [&]() {
+		CPPUNIT_ASSERT_DOUBLES_EQUAL(
+			pRuler->getGridWidth(), editor()->getGridWidth(), 1e-6
+		);
+		// The preference holds an integer.
+		CPPUNIT_ASSERT_EQUAL(
+			static_cast<int>( pRuler->getGridWidth() ),
+			static_cast<int>( pPref->getPatternEditorGridWidth() )
+		);
+	};
+
+	const float fInitial = pRuler->getGridWidth();
+	helper()->trigger( Action::PatternEditorZoomIn );
+	helper()->waitForEvents();
+	const float fZoomedIn = pRuler->getGridWidth();
+	CPPUNIT_ASSERT( fZoomedIn > fInitial );
+	checkConsistent();
+
+	auto pZoomIn = panel()->findChild<QWidget*>( "PatternEditorZoomInButton" );
+	auto pZoomOut =
+		panel()->findChild<QWidget*>( "PatternEditorZoomOutButton" );
+	CPPUNIT_ASSERT( pZoomIn != nullptr && pZoomOut != nullptr );
+	QTest::mouseClick( pZoomIn, Qt::LeftButton );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pRuler->getGridWidth() > fZoomedIn );
+	checkConsistent();
+
+	// Away from the narrowest width, at which zooming out stops.
+	triggerTimes( Action::PatternEditorZoomIn, 2 );
+	helper()->waitForEvents();
+	const float fBefore = pRuler->getGridWidth();
+	helper()->trigger( Action::PatternEditorZoomOut );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pRuler->getGridWidth() < fBefore );
+	checkConsistent();
+	const float fBeforeClick = pRuler->getGridWidth();
+	QTest::mouseClick( pZoomOut, Qt::LeftButton );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pRuler->getGridWidth() < fBeforeClick );
+	checkConsistent();
+
+	// Both directions stop at a limit. The narrowest one comes last as
+	// the test preferences start narrow.
+	triggerTimes( Action::PatternEditorZoomIn, 20 );
+	helper()->waitForEvents();
+	const float fMaximum = pRuler->getGridWidth();
+	helper()->trigger( Action::PatternEditorZoomIn );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( fMaximum, pRuler->getGridWidth(), 1e-6 );
+	checkConsistent();
+	triggerTimes( Action::PatternEditorZoomOut, 20 );
+	helper()->waitForEvents();
+	const float fMinimum = pRuler->getGridWidth();
+	helper()->trigger( Action::PatternEditorZoomOut );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( fMinimum, pRuler->getGridWidth(), 1e-6 );
+	checkConsistent();
+	checkNoUndoStep();
 	___INFOLOG( "passed" );
 }

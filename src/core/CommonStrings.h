@@ -778,6 +778,16 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	}
 	const QString& getZoomIn() const { return m_sZoomIn; }
 	const QString& getZoomOut() const { return m_sZoomOut; }
+	const QString& getHearNewNotes() const { return m_sHearNewNotes; }
+	const QString& getQuantizeEvents() const { return m_sQuantizeEvents; }
+	const QString& getSelectGridResolution() const
+	{
+		return m_sSelectGridResolution;
+	}
+	const QString& getSelectNoteProperties() const
+	{
+		return m_sSelectNoteProperties;
+	}
 
 	// Mixer/Instrument-Editor control actions: each is used both as the undo
 	// history description and as the tooltip of the corresponding widget.
@@ -1338,6 +1348,13 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionTogglePatternEditorLock;
 	QString m_sZoomIn;
 	QString m_sZoomOut;
+
+	// Pattern editor panel: tooltips of its widgets and descriptions of
+	// their shortcuts.
+	QString m_sHearNewNotes;
+	QString m_sQuantizeEvents;
+	QString m_sSelectGridResolution;
+	QString m_sSelectNoteProperties;
 
 	QString m_sErrorNotFound;
 	QString m_sErrorNotFoundShort;

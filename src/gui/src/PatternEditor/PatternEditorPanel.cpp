@@ -307,9 +307,9 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 
 	m_pToolBar->addSeparator();
 
-	m_pHearNotesButton = createButton( tr( "Hear new notes" ) );
+	m_pHearNotesButton = createButton( pCommonStrings->getHearNewNotes() );
 	connect( m_pHearNotesButton, &QToolButton::clicked, [=]() {
-		hearNotesBtnClick();
+		setHearNewNotes( m_pHearNotesButton->isChecked() );
 	} );
 	m_pHearNotesButton->setChecked( pPref->getHearNewNotes() );
 	m_pHearNotesButton->setObjectName( "HearNotesBtn" );
@@ -317,12 +317,11 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 
 	m_pToolBar->addSeparator();
 
-	m_pQuantizeButton =
-		createButton( tr( "Quantize keyboard/midi events to grid" ) );
+	m_pQuantizeButton = createButton( pCommonStrings->getQuantizeEvents() );
 	m_pQuantizeButton->setChecked( pPref->getQuantizeEvents() );
 	m_pQuantizeButton->setObjectName( "QuantizeEventsBtn" );
 	connect( m_pQuantizeButton, &QToolButton::clicked, [&]() {
-		quantizeEventsBtnClick();
+		setQuantizeEvents( m_pQuantizeButton->isChecked() );
 	} );
 	m_pToolBar->addWidget( m_pQuantizeButton );
 
@@ -390,8 +389,8 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	m_pResolutionCombo->setFocusPolicy( Qt::ClickFocus );
 	m_pResolutionCombo->setMinimumSize( QSize( 24, nWidgetHeight ) );
 	m_pResolutionCombo->setMaximumSize( QSize( 500, nWidgetHeight ) );
-	// Large enough for "1/32T" to be fully visible at large font size.
-	// m_pResolutionCombo->setToolTip(tr( "Select grid resolution" ));
+	m_pResolutionCombo->setObjectName( "PatternEditorResolutionCombo" );
+	m_pResolutionCombo->setToolTip( pCommonStrings->getSelectGridResolution() );
 	m_pResolutionCombo->insertItem(
 		0, QString( "1/4 - " ).append( tr( "quarter" ) )
 	);
@@ -453,18 +452,16 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 		QSize( 9, 9 ), pCommonStrings->getZoomIn()
 	);
 	m_pZoomInBtn->setFocusPolicy( Qt::ClickFocus );
-	connect(
-		m_pZoomInBtn, SIGNAL( clicked() ), this, SLOT( zoomInBtnClicked() )
-	);
+	m_pZoomInBtn->setObjectName( "PatternEditorZoomInButton" );
+	connect( m_pZoomInBtn, &QPushButton::clicked, [=]() { zoomIn(); } );
 
 	m_pZoomOutBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "minus.svg", "",
 		QSize( 9, 9 ), pCommonStrings->getZoomOut()
 	);
 	m_pZoomOutBtn->setFocusPolicy( Qt::ClickFocus );
-	connect(
-		m_pZoomOutBtn, SIGNAL( clicked() ), this, SLOT( zoomOutBtnClicked() )
-	);
+	m_pZoomOutBtn->setObjectName( "PatternEditorZoomOutButton" );
+	connect( m_pZoomOutBtn, &QPushButton::clicked, [=]() { zoomOut(); } );
 
 	////////////////////////////////////////////////////////////////////////////
 	// Scrollbars
@@ -799,7 +796,7 @@ void PatternEditorPanel::createEditors()
 	m_pPropertiesCombo->setFixedHeight( 18 );
 	m_pPropertiesCombo->setMaximumWidth( PatternEditorSidebar::m_nWidth );
 	m_pPropertiesCombo->setFocusPolicy( Qt::ClickFocus );
-	m_pPropertiesCombo->setToolTip( tr( "Select note properties" ) );
+	m_pPropertiesCombo->setToolTip( pCommonStrings->getSelectNoteProperties() );
 	m_pPropertiesCombo->addItem( pCommonStrings->getNotePropertyVelocity() );
 	m_pPropertiesCombo->addItem( pCommonStrings->getNotePropertyPan() );
 	m_pPropertiesCombo->addItem( pCommonStrings->getNotePropertyLeadLag() );
@@ -1051,12 +1048,51 @@ void PatternEditorPanel::selectedPatternChangedEvent()
 	resizeEvent( nullptr );	 // force an update of the scrollbars
 }
 
-void PatternEditorPanel::hearNotesBtnClick()
+void PatternEditorPanel::toggleEditMode()
 {
-	HydrogenApp::pPreferences()->setHearNewNotes( m_pHearNotesButton->isChecked(
-	) );
+	m_pEditButton->toggle();
+}
 
-	if ( m_pHearNotesButton->isChecked() ) {
+void PatternEditorPanel::stepGridResolution( int nSteps )
+{
+	int nIndex = m_pResolutionCombo->currentIndex();
+	const int nDirection = nSteps > 0 ? 1 : -1;
+	for ( int nn = 0; nn < std::abs( nSteps ); ++nn ) {
+		// Separators have no text.
+		int nNext = nIndex + nDirection;
+		while ( nNext >= 0 && nNext < m_pResolutionCombo->count() &&
+				m_pResolutionCombo->itemText( nNext ).isEmpty() ) {
+			nNext += nDirection;
+		}
+		if ( nNext < 0 || nNext >= m_pResolutionCombo->count() ) {
+			break;
+		}
+		nIndex = nNext;
+	}
+	if ( nIndex == m_pResolutionCombo->currentIndex() ) {
+		return;
+	}
+	// Unlike a selection by the user, this does not emit activated().
+	m_pResolutionCombo->setCurrentIndex( nIndex );
+	gridResolutionChanged( nIndex );
+}
+
+void PatternEditorPanel::stepNoteProperty( int nSteps )
+{
+	// Changing the index emits currentIndexChanged(), which shows the
+	// property.
+	m_pPropertiesCombo->setCurrentIndex( std::clamp(
+		m_pPropertiesCombo->currentIndex() + nSteps, 0,
+		m_pPropertiesCombo->count() - 1
+	) );
+}
+
+void PatternEditorPanel::setHearNewNotes( bool bHear )
+{
+	HydrogenApp::pPreferences()->setHearNewNotes( bHear );
+	m_pHearNotesButton->setChecked( bHear );
+
+	if ( bHear ) {
 		( HydrogenApp::get_instance() )
 			->showStatusBarMessage( tr( "Hear new notes = On" ) );
 	}
@@ -1066,18 +1102,19 @@ void PatternEditorPanel::hearNotesBtnClick()
 	}
 }
 
-void PatternEditorPanel::quantizeEventsBtnClick()
+void PatternEditorPanel::setQuantizeEvents( bool bQuantize )
 {
 	// The flag feeds the engine's realtime note quantization
 	// (addRealtimeNote): the command crosses it to the authoritative
 	// engine and the dual-apply installs it on the mirror's
 	// preferences.
 	HydrogenApp::pEngine()->getCoreActionController()->setQuantizeEvents(
-		m_pQuantizeButton->isChecked() );
+		bQuantize );
+	m_pQuantizeButton->setChecked( bQuantize );
 
 	updateQuantization( nullptr );
 
-	if ( m_pQuantizeButton->isChecked() ) {
+	if ( bQuantize ) {
 		( HydrogenApp::get_instance() )
 			->showStatusBarMessage(
 				tr( "Quantize incoming keyboard/midi events = On" )
@@ -1222,7 +1259,7 @@ NotePropertiesRuler* PatternEditorPanel::getVisiblePropertiesRuler() const
 	}
 }
 
-void PatternEditorPanel::zoomInBtnClicked()
+void PatternEditorPanel::zoomIn()
 {
 	const float fOldGridWidth = m_pPatternEditorRuler->getGridWidth();
 
@@ -1252,7 +1289,7 @@ void PatternEditorPanel::zoomInBtnClicked()
 	resizeEvent( nullptr );
 }
 
-void PatternEditorPanel::zoomOutBtnClicked()
+void PatternEditorPanel::zoomOut()
 {
 	const float fOldGridWidth = m_pPatternEditorRuler->getGridWidth();
 

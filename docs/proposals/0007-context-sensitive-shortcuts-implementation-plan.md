@@ -1248,6 +1248,31 @@ pattern is selected, as the spin boxes are inactive then.
 - Out of scope: shortcuts for the pattern tab bar (its selection is already
   covered by the pattern list navigation of Phase 4) and the drumkit label.
 
+Split on 2026-12-18 into 12a (views and settings of the tool bar) and 12b
+(pattern size, `SelectInstrument` and the pattern tab bug).
+
+### 12a: Views and settings
+
+Implemented on 2026-12-18:
+
+- New actions 724 to 734 (`PatternEditorEditModeToggle`,
+  `ShowDrumPatternEditor`, `ShowPianoRollEditor`, `HearNewNotesToggle`,
+  `QuantizeEventsToggle`, `GridResolutionIncrease` / `…Decrease`,
+  `NotePropertySelectNext` / `…Previous`, `PatternEditorZoomIn` / `…Out`)
+  without arguments and without undo steps.
+- Strings (decided 2026-12-18): "Edit mode", "Show drumkit editor", "Show
+  piano roll editor", "Zoom in" and "Zoom out" are reused. "Hear new
+  notes", "Quantize keyboard/midi events to grid" and "Select note
+  properties" were moved unchanged into `CommonStrings`. "Select grid
+  resolution" was added and is the tool tip of the resolution combo box.
+- Descriptions have to be unique, so the zoom actions of both editors are
+  composed with the name of their editor, e.g. "Song Editor: Zoom in".
+- `PatternEditorPanel::toggleEditMode()`, `setHearNewNotes()`,
+  `setQuantizeEvents()`, `stepGridResolution()`, `stepNoteProperty()`,
+  `zoomIn()` and `zoomOut()` are called by the widgets and the actions.
+- Known issue, not fixed: the grid width is stored as an integer, so zoom
+  levels like 1.5 are truncated in the preferences.
+
 ## Phase 13: `Mixer`
 
 Added on 2026-12-16. Instrument actions act on the selected instrument

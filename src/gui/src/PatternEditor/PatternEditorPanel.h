@@ -470,6 +470,19 @@ class PatternEditorPanel : public QWidget,
 	Editor::Instance getInstance() const;
 	void setInstance( Editor::Instance instance );
 
+	/** Act like the widgets of the tool bar. */
+	void toggleEditMode();
+	void setHearNewNotes( bool bHear );
+	void setQuantizeEvents( bool bQuantize );
+	/** Moves by @a nSteps entries of the resolution combo box, skipping
+	 * separators and stopping at both ends. */
+	void stepGridResolution( int nSteps );
+	/** Moves by @a nSteps entries of the note property combo box, stopping
+	 * at both ends. */
+	void stepNoteProperty( int nSteps );
+	void zoomIn();
+	void zoomOut();
+
 	DragType getDragType() const;
 	void setDragType( DragType dragType );
 	std::shared_ptr<H2Core::Note> getTransientDragNote() const;
@@ -482,16 +495,10 @@ class PatternEditorPanel : public QWidget,
 	void gridResolutionChanged( int nSelected );
 	void propertiesComboChanged( int nSelected );
 
-	void hearNotesBtnClick();
-	void quantizeEventsBtnClick();
-
 	void syncToExternalHorizontalScrollbar( int );
 	void contentsMoving( int dummy );
 	void on_patternEditorVScroll( int );
 	void on_patternEditorHScroll( int );
-
-	void zoomInBtnClicked();
-	void zoomOutBtnClicked();
 
 	void patternSizeChanged( double );
 	void switchPatternSizeFocus();

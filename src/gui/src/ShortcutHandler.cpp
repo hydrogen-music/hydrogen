@@ -1141,6 +1141,43 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action,
 	};
 
 	switch ( action ) {
+	case Shortcuts::Action::PatternEditorEditModeToggle:
+		pPatternEditorPanel->toggleEditMode();
+		return;
+	case Shortcuts::Action::ShowDrumPatternEditor:
+		pPatternEditorPanel->setInstance( Editor::Instance::DrumPattern );
+		return;
+	case Shortcuts::Action::ShowPianoRollEditor:
+		pPatternEditorPanel->setInstance( Editor::Instance::PianoRoll );
+		return;
+	case Shortcuts::Action::HearNewNotesToggle:
+		pPatternEditorPanel->setHearNewNotes(
+			!HydrogenApp::pPreferences()->getHearNewNotes()
+		);
+		return;
+	case Shortcuts::Action::QuantizeEventsToggle:
+		pPatternEditorPanel->setQuantizeEvents(
+			!HydrogenApp::pPreferences()->getQuantizeEvents()
+		);
+		return;
+	case Shortcuts::Action::GridResolutionIncrease:
+		pPatternEditorPanel->stepGridResolution( 1 );
+		return;
+	case Shortcuts::Action::GridResolutionDecrease:
+		pPatternEditorPanel->stepGridResolution( -1 );
+		return;
+	case Shortcuts::Action::NotePropertySelectNext:
+		pPatternEditorPanel->stepNoteProperty( 1 );
+		return;
+	case Shortcuts::Action::NotePropertySelectPrevious:
+		pPatternEditorPanel->stepNoteProperty( -1 );
+		return;
+	case Shortcuts::Action::PatternEditorZoomIn:
+		pPatternEditorPanel->zoomIn();
+		return;
+	case Shortcuts::Action::PatternEditorZoomOut:
+		pPatternEditorPanel->zoomOut();
+		return;
 	case Shortcuts::Action::AlignNotesToGrid:
 		if ( pEditor->shortcutSetup() ) {
 			pEditor->alignToGrid();

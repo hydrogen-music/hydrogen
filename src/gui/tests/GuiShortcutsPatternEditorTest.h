@@ -38,6 +38,13 @@ class GuiShortcutsPatternEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testRandomizeVelocityOfNoteAtCursor );
 	CPPUNIT_TEST( testNothingToActOn );
 	CPPUNIT_TEST( testPopupKeyActsOnClickedNote );
+	CPPUNIT_TEST( testEditModeToggle );
+	CPPUNIT_TEST( testShowEditors );
+	CPPUNIT_TEST( testHearNewNotesToggle );
+	CPPUNIT_TEST( testQuantizeEventsToggle );
+	CPPUNIT_TEST( testGridResolution );
+	CPPUNIT_TEST( testNotePropertySelect );
+	CPPUNIT_TEST( testZoom );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -51,6 +58,17 @@ class GuiShortcutsPatternEditorTest : public GuiTestFixture {
 	/** With the popup open, its entry acts on the note the popup was
 	 * opened on, as a click on it would, and only once. */
 	void testPopupKeyActsOnClickedNote();
+	/** The actions of the tool bar act like its widgets. None of them adds
+	 * an undo step. */
+	void testEditModeToggle();
+	void testShowEditors();
+	void testHearNewNotesToggle();
+	void testQuantizeEventsToggle();
+	/** Steps through the entries of the combo box, skipping separators and
+	 * stopping at both ends. */
+	void testGridResolution();
+	void testNotePropertySelect();
+	void testZoom();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_PATTERN_EDITOR_TEST_H

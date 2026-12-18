@@ -1181,8 +1181,14 @@ void ShortcutsTest::testSongEditorPanelActions() {
 		{ Action::StackedPatternMode, s.getStackedPatternMode() },
 		{ Action::PatternEditorLockedToggle,
 		  s.getActionTogglePatternEditorLock() },
-		{ Action::SongEditorZoomIn, s.getZoomIn() },
-		{ Action::SongEditorZoomOut, s.getZoomOut() },
+		{ Action::SongEditorZoomIn,
+		  QString( "%1: %2" )
+			  .arg( s.getSongEditorName() )
+			  .arg( s.getZoomIn() ) },
+		{ Action::SongEditorZoomOut,
+		  QString( "%1: %2" )
+			  .arg( s.getSongEditorName() )
+			  .arg( s.getZoomOut() ) },
 	};
 
 	const auto pDefaults = createDefaults();
@@ -1192,6 +1198,55 @@ void ShortcutsTest::testSongEditorPanelActions() {
 		const auto info = pDefaults->getActionInfo( action );
 		CPPUNIT_ASSERT_MESSAGE(
 			sAction, info.homeCategory == Category::SongEditor
+		);
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
+void ShortcutsTest::testPatternEditorPanelActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const QString sPlus( " (+)" );
+	const QString sMinus = QString( " (" ) + QChar( 0x2212 ) + QString( ")" );
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::PatternEditorEditModeToggle, s.getEditModeButton() },
+		{ Action::ShowDrumPatternEditor, s.getShowDrumkitEditorToolTip() },
+		{ Action::ShowPianoRollEditor, s.getShowPianoRollEditorToolTip() },
+		{ Action::HearNewNotesToggle, s.getHearNewNotes() },
+		{ Action::QuantizeEventsToggle, s.getQuantizeEvents() },
+		{ Action::GridResolutionIncrease, s.getSelectGridResolution() + sPlus },
+		{ Action::GridResolutionDecrease,
+		  s.getSelectGridResolution() + sMinus },
+		{ Action::NotePropertySelectNext,
+		  s.getSelectNoteProperties() + sPlus },
+		{ Action::NotePropertySelectPrevious,
+		  s.getSelectNoteProperties() + sMinus },
+		{ Action::PatternEditorZoomIn,
+		  QString( "%1: %2" )
+			  .arg( s.getPatternEditorName() )
+			  .arg( s.getZoomIn() ) },
+		{ Action::PatternEditorZoomOut,
+		  QString( "%1: %2" )
+			  .arg( s.getPatternEditorName() )
+			  .arg( s.getZoomOut() ) },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, info.homeCategory == Category::PatternEditor
 		);
 		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(

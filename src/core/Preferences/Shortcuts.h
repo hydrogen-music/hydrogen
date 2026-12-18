@@ -195,6 +195,18 @@ public:
 		SelectNextPitch			 	= 721,
 		SelectPreviousPitch		 	= 722,
 		SelectInstrument = 723,
+		// Tool bar of the pattern editor
+		PatternEditorEditModeToggle = 724,
+		ShowDrumPatternEditor = 725,
+		ShowPianoRollEditor = 726,
+		HearNewNotesToggle = 727,
+		QuantizeEventsToggle = 728,
+		GridResolutionIncrease = 729,
+		GridResolutionDecrease = 730,
+		NotePropertySelectNext = 731,
+		NotePropertySelectPrevious = 732,
+		PatternEditorZoomIn = 733,
+		PatternEditorZoomOut = 734,
 
 		// Song editor pattern list, acting on the selected pattern
 		FillClearPatternRowCells = 800,
@@ -692,6 +704,9 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::TimelineToggle ) ==
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistSong ) ==
 			   Shortcuts::Category::PlaylistEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::SelectInstrument ) ==
+			   Shortcuts::Category::PatternEditor );
+static_assert( Shortcuts::categoryOf(
+				   Shortcuts::Action::PatternEditorZoomOut ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::ToggleGridCell ) ==
 			   Shortcuts::Category::SongEditor );
