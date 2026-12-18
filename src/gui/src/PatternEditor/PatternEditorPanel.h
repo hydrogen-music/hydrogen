@@ -486,6 +486,14 @@ class PatternEditorPanel : public QWidget,
 	void stepNoteProperty( int nSteps );
 	void zoomIn();
 	void zoomOut();
+	/** Step the spin boxes of the pattern size like the arrow keys do. Like
+	 * all changes of the pattern size, successive ones are merged into one
+	 * undo step. */
+	void stepPatternSizeNumerator( int nSteps );
+	void stepPatternSizeDenominator( int nSteps );
+	/** Selects the row of instrument @a nInstrument of the kit, like a
+	 * click on it in the sidebar. Out of range numbers are clamped. */
+	void selectInstrument( int nInstrument );
 
 	DragType getDragType() const;
 	void setDragType( DragType dragType );

@@ -31,6 +31,10 @@
 #include <core/Globals.h>
 #include <core/Preferences/Preferences.h>
 
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+
 // used in MainToolBar
 LCDSpinBox::LCDSpinBox( QWidget *pParent, QSize size, Type type, double fMin,
 					   double fMax, int nFlag )
@@ -101,10 +105,47 @@ void LCDSpinBox::stepValue( int nSteps ) {
 		return;
 	}
 	const double fOldValue = value();
-	stepBy( nSteps );
+	if ( m_kind == Kind::PatternSizeDenominator ) {
+		setValue( steppedPatternSizeDenominator( nSteps ) );
+	}
+	else if ( m_kind == Kind::PatternSizeNumerator ) {
+		// Like the keys, which reset values below one to one. But a value
+		// below one already is not increased by a step down.
+		setValue( std::max(
+			fOldValue + nSteps * singleStep(), std::min( fOldValue, 1.0 )
+		) );
+	}
+	else {
+		stepBy( nSteps );
+	}
 	if ( fOldValue != value() && m_nModifierTarget != Modifier::None ) {
 		modify();
 	}
+}
+
+double LCDSpinBox::steppedPatternSizeDenominator( int nSteps ) const
+{
+	const auto& choices = LCDSpinBox::patternSizeDenominators;
+	double fValue = value();
+	for ( int nn = 0; nn < std::abs( nSteps ); ++nn ) {
+		if ( nSteps > 0 ) {
+			const auto it =
+				std::upper_bound( choices.begin(), choices.end(), fValue );
+			if ( it == choices.end() ) {
+				break;
+			}
+			fValue = *it;
+		}
+		else {
+			const auto it =
+				std::lower_bound( choices.begin(), choices.end(), fValue );
+			if ( it == choices.begin() ) {
+				break;
+			}
+			fValue = *std::prev( it );
+		}
+	}
+	return fValue;
 }
 
 void LCDSpinBox::wheelEvent( QWheelEvent *ev ) {
@@ -209,7 +250,7 @@ void LCDSpinBox::keyPressEvent( QKeyEvent *ev ) {
 double LCDSpinBox::nextValueInPatternSizeDenominator( bool bUp, bool bAccelerated ) {
 
 	// Determine the next value.
-	std::vector vChoices{ 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 192 };
+	const auto& vChoices = LCDSpinBox::patternSizeDenominators;
 
 	double fNextValue = 1.0;
 	double fOffset = 0.0;

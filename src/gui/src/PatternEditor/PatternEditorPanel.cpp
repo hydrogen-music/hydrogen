@@ -217,10 +217,13 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 		}
 		else {
 			// Select the pattern in case it is not already selected.
-			if ( nIndex <= m_tabPatternMap.size() &&
-				 m_tabPatternMap[ nIndex ] != m_tabPatternMap[nIndex] ) {
+			const auto it = m_tabPatternMap.find( nIndex );
+			if ( it != m_tabPatternMap.end() &&
+				 it->second != m_nPatternNumber ) {
 				m_bPatternSelectedViaTab = true;
-				HydrogenApp::pEngine()->getCoreActionController()->selectPattern( m_tabPatternMap[nIndex] );
+				HydrogenApp::pEngine()
+					->getCoreActionController()
+					->selectPattern( it->second );
 			}
 		}
 	} );
@@ -339,6 +342,10 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	);
 	m_pLCDSpinBoxNumerator->setModifierTarget( Modifier::Pattern );
 	m_pLCDSpinBoxNumerator->setKind( LCDSpinBox::Kind::PatternSizeNumerator );
+	m_pLCDSpinBoxNumerator->setObjectName( "PatternSizeNumerator" );
+	m_pLCDSpinBoxNumerator->setToolTip(
+		pCommonStrings->getPatternSizeNumerator()
+	);
 	connect(
 		m_pLCDSpinBoxNumerator, &LCDSpinBox::slashKeyPressed, this,
 		&PatternEditorPanel::switchPatternSizeFocus
@@ -368,6 +375,10 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	);
 	m_pLCDSpinBoxDenominator->setModifierTarget( Modifier::Pattern );
 	m_pLCDSpinBoxDenominator->setKind( LCDSpinBox::Kind::PatternSizeDenominator
+	);
+	m_pLCDSpinBoxDenominator->setObjectName( "PatternSizeDenominator" );
+	m_pLCDSpinBoxDenominator->setToolTip(
+		pCommonStrings->getPatternSizeDenominator()
 	);
 	connect(
 		m_pLCDSpinBoxDenominator, &LCDSpinBox::slashKeyPressed, this,
@@ -1744,17 +1755,43 @@ void PatternEditorPanel::patternSizeChanged( double fValue )
 		return;
 	}
 
-	auto pHydrogenApp = HydrogenApp::get_instance();
-	pHydrogenApp->beginUndoMacro( tr( "Change pattern size to %1/%2" )
-									  .arg( fNewNumerator )
-									  .arg( fNewDenominator ) );
-
-	pHydrogenApp->pushUndoCommand( new SE_patternSizeChangedAction(
+	auto pAction = new SE_patternSizeChangedAction(
 		nNewLength, m_pPattern->getLength(), fNewDenominator,
 		m_pPattern->getDenominator(), m_nPatternNumber
-	) );
+	);
+	pAction->setText( tr( "Change pattern size to %1/%2" )
+						  .arg( fNewNumerator )
+						  .arg( fNewDenominator ) );
+	// Successive changes, by hand and by the actions alike, are merged into
+	// one undo step.
+	HydrogenApp::get_instance()->pushUndoCommand(
+		pAction, "PatternEditorPanel:patternSize"
+	);
+}
 
-	pHydrogenApp->endUndoMacro();
+void PatternEditorPanel::stepPatternSizeNumerator( int nSteps )
+{
+	// The change reaches patternSizeChanged() via valueChanged(), like one
+	// made in the spin box.
+	m_pLCDSpinBoxNumerator->stepValue( nSteps );
+}
+
+void PatternEditorPanel::stepPatternSizeDenominator( int nSteps )
+{
+	m_pLCDSpinBoxDenominator->stepValue( nSteps );
+}
+
+void PatternEditorPanel::selectInstrument( int nInstrument )
+{
+	const auto pSong = HydrogenApp::pHydrogen()->getSong();
+	if ( pSong == nullptr || pSong->getDrumkit() == nullptr ||
+		 pSong->getDrumkit()->getInstruments()->size() == 0 ) {
+		return;
+	}
+	// The instruments of the kit are the first rows, in the same order.
+	setSelectedRowDB( std::clamp(
+		nInstrument, 0, pSong->getDrumkit()->getInstruments()->size() - 1
+	) );
 }
 
 void PatternEditorPanel::patternSizeChangedAction(

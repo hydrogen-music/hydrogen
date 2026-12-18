@@ -1073,6 +1073,22 @@ void Shortcuts::createActionInfoMap() {
 		Shortcuts::Action::PatternEditorZoomOut,
 		Description::Composed{ &CommonStrings::getPatternEditorName,
 							   &CommonStrings::getZoomOut } );
+	insertActionInfo(
+		Shortcuts::Action::PatternSizeNumeratorIncrease,
+		Description::Stepped{ &CommonStrings::getPatternSizeNumerator,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::PatternSizeNumeratorDecrease,
+		Description::Stepped{ &CommonStrings::getPatternSizeNumerator,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::PatternSizeDenominatorIncrease,
+		Description::Stepped{ &CommonStrings::getPatternSizeDenominator,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::PatternSizeDenominatorDecrease,
+		Description::Stepped{ &CommonStrings::getPatternSizeDenominator,
+							  Description::Direction::Decrease } );
 
 	insertActionInfo(
 		Shortcuts::Action::SelectNextComponent,

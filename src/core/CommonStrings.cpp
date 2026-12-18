@@ -1090,6 +1090,12 @@ CommonStrings::CommonStrings(){
 	/*: Tool tip of the combo box in the pattern editor choosing the note
 	 *  property shown below the notes. */
 	m_sSelectNoteProperties = tr( "Select note properties" );
+	/*: Tool tip of the spin box in the pattern editor setting the number of
+	 *  beats of the pattern, as in the 3 of 3/4. */
+	m_sPatternSizeNumerator = tr( "Pattern size numerator" );
+	/*: Tool tip of the spin box in the pattern editor setting the length of
+	 *  a beat of the pattern, as in the 4 of 3/4. */
+	m_sPatternSizeDenominator = tr( "Pattern size denominator" );
 
 	m_sErrorNotFound = tr( "File could not be found!" );
 	/*: Shorter version of missing file warning. E.g. used as a prefix for the

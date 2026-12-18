@@ -46,6 +46,11 @@ class GuiShortcutsPatternEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testGridResolutionUndo );
 	CPPUNIT_TEST( testNotePropertySelect );
 	CPPUNIT_TEST( testZoom );
+	CPPUNIT_TEST( testPatternSizeNumerator );
+	CPPUNIT_TEST( testPatternSizeDenominator );
+	CPPUNIT_TEST( testPatternSizeInactive );
+	CPPUNIT_TEST( testSelectInstrument );
+	CPPUNIT_TEST( testPatternTabClick );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -68,11 +73,21 @@ class GuiShortcutsPatternEditorTest : public GuiTestFixture {
 	/** Steps through the entries of the combo box, skipping separators and
 	 * stopping at both ends. */
 	void testGridResolution();
-	/** Successive presses are merged into one undo step, while each
-	 * selection in the combo box is a step of its own. */
+	/** Successive changes, by the actions and in the combo box alike, are
+	 * merged into one undo step. */
 	void testGridResolutionUndo();
 	void testNotePropertySelect();
 	void testZoom();
+	/** Steps act like the arrow keys in the spin boxes. Successive changes,
+	 * by the actions and by hand alike, are merged into one undo step. */
+	void testPatternSizeNumerator();
+	void testPatternSizeDenominator();
+	/** Without a pattern, the spin boxes and the actions do nothing. */
+	void testPatternSizeInactive();
+	/** Selects the row of the instrument right away, like a click on it. */
+	void testSelectInstrument();
+	/** A click on a tab selects its pattern. */
+	void testPatternTabClick();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_PATTERN_EDITOR_TEST_H

@@ -207,6 +207,10 @@ public:
 		NotePropertySelectPrevious = 732,
 		PatternEditorZoomIn = 733,
 		PatternEditorZoomOut = 734,
+		PatternSizeNumeratorIncrease = 735,
+		PatternSizeNumeratorDecrease = 736,
+		PatternSizeDenominatorIncrease = 737,
+		PatternSizeDenominatorDecrease = 738,
 
 		// Song editor pattern list, acting on the selected pattern
 		FillClearPatternRowCells = 800,
@@ -706,7 +710,7 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistSong ) ==
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::SelectInstrument ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf(
-				   Shortcuts::Action::PatternEditorZoomOut ) ==
+				   Shortcuts::Action::PatternSizeDenominatorDecrease ) ==
 			   Shortcuts::Category::PatternEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::ToggleGridCell ) ==
 			   Shortcuts::Category::SongEditor );

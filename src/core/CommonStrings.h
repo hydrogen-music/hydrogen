@@ -788,6 +788,14 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sSelectNoteProperties;
 	}
+	const QString& getPatternSizeNumerator() const
+	{
+		return m_sPatternSizeNumerator;
+	}
+	const QString& getPatternSizeDenominator() const
+	{
+		return m_sPatternSizeDenominator;
+	}
 
 	// Mixer/Instrument-Editor control actions: each is used both as the undo
 	// history description and as the tooltip of the corresponding widget.
@@ -1355,6 +1363,8 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sQuantizeEvents;
 	QString m_sSelectGridResolution;
 	QString m_sSelectNoteProperties;
+	QString m_sPatternSizeNumerator;
+	QString m_sPatternSizeDenominator;
 
 	QString m_sErrorNotFound;
 	QString m_sErrorNotFoundShort;

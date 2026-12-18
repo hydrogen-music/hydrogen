@@ -1238,6 +1238,14 @@ void ShortcutsTest::testPatternEditorPanelActions() {
 		  QString( "%1: %2" )
 			  .arg( s.getPatternEditorName() )
 			  .arg( s.getZoomOut() ) },
+		{ Action::PatternSizeNumeratorIncrease,
+		  s.getPatternSizeNumerator() + sPlus },
+		{ Action::PatternSizeNumeratorDecrease,
+		  s.getPatternSizeNumerator() + sMinus },
+		{ Action::PatternSizeDenominatorIncrease,
+		  s.getPatternSizeDenominator() + sPlus },
+		{ Action::PatternSizeDenominatorDecrease,
+		  s.getPatternSizeDenominator() + sMinus },
 	};
 
 	const auto pDefaults = createDefaults();

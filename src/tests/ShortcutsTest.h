@@ -115,7 +115,7 @@ public:
 	void testSongEditorPlaybackTrackActions();
 	/** Buttons of the song editor panel without argument. */
 	void testSongEditorPanelActions();
-	/** Views and settings of the pattern editor panel. */
+	/** Tool bar of the pattern editor panel. */
 	void testPatternEditorPanelActions();
 	void testComponentEditorActions();
 	void testInstrumentEditorActions();

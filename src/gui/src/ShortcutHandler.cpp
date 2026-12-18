@@ -1091,19 +1091,16 @@ void ShortcutHandler::executeMainMenu( H2Core::Shortcuts::Action action ) {
 
 void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action,
 											const ShortcutArgs& args ) {
-	// Works without a visible editor as well.
-	if ( action == Shortcuts::Action::SelectInstrument ) {
-		auto pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::SelectInstrument );
-		pAction->setValue(
-			args.get( Shortcuts::Argument::Instrument ).toInt() );
-		HydrogenApp::pEngine()->handleMidiAction( pAction );
-		return;
-	}
-
 	auto pPatternEditorPanel = HydrogenApp::get_instance()->getPatternEditorPanel();
 	if ( pPatternEditorPanel == nullptr ) {
 		ERRORLOG( "no PatternEditorPanel" );
+		return;
+	}
+	// Works without a visible editor as well.
+	if ( action == Shortcuts::Action::SelectInstrument ) {
+		pPatternEditorPanel->selectInstrument(
+			args.get( Shortcuts::Argument::Instrument ).toInt()
+		);
 		return;
 	}
 	auto pEditor = pPatternEditorPanel->getVisibleEditor();
@@ -1177,6 +1174,18 @@ void ShortcutHandler::executePatternEditor( H2Core::Shortcuts::Action action,
 		return;
 	case Shortcuts::Action::PatternEditorZoomOut:
 		pPatternEditorPanel->zoomOut();
+		return;
+	case Shortcuts::Action::PatternSizeNumeratorIncrease:
+		pPatternEditorPanel->stepPatternSizeNumerator( 1 );
+		return;
+	case Shortcuts::Action::PatternSizeNumeratorDecrease:
+		pPatternEditorPanel->stepPatternSizeNumerator( -1 );
+		return;
+	case Shortcuts::Action::PatternSizeDenominatorIncrease:
+		pPatternEditorPanel->stepPatternSizeDenominator( 1 );
+		return;
+	case Shortcuts::Action::PatternSizeDenominatorDecrease:
+		pPatternEditorPanel->stepPatternSizeDenominator( -1 );
 		return;
 	case Shortcuts::Action::AlignNotesToGrid:
 		if ( pEditor->shortcutSetup() ) {

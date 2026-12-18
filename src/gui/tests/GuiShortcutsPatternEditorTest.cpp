@@ -22,8 +22,11 @@
 
 #include "GuiShortcutsPatternEditorTest.h"
 
+#include <core/Basics/Drumkit.h>
+#include <core/Basics/InstrumentList.h>
 #include <core/Basics/Note.h>
 #include <core/Basics/Pattern.h>
+#include <core/Basics/PatternList.h>
 #include <core/Basics/Song.h>
 #include <core/CommonStrings.h>
 #include <core/CoreActionController.h>
@@ -38,16 +41,22 @@
 #include "PatternEditor/NotePropertiesRuler.h"
 #include "PatternEditor/PatternEditorPanel.h"
 #include "PatternEditor/PatternEditorRuler.h"
+#include "ShortcutHandler.h"
+#include "Widgets/LCDSpinBox.h"
+
+#include <assertions/RoundTripAssertions.h>
 
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
 #include <QMenu>
+#include <QTabBar>
 #include <QTest>
 #include <QToolButton>
 #include <QUndoStack>
 
 #include <algorithm>
+#include <cmath>
 
 using namespace H2Core;
 using Action = Shortcuts::Action;
@@ -250,6 +259,32 @@ void checkStatus( const QString& sExpected )
 void checkNoUndoStep()
 {
 	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+}
+
+LCDSpinBox* spinBox( const QString& sObjectName )
+{
+	auto pSpinBox = panel()->findChild<LCDSpinBox*>( sObjectName );
+	CPPUNIT_ASSERT_MESSAGE( sObjectName.toStdString(), pSpinBox != nullptr );
+	return pSpinBox;
+}
+
+/** Checks the size of the pattern and the spin boxes showing it. */
+void checkPatternSize( double fNumerator, int nDenominator )
+{
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fNumerator, spinBox( "PatternSizeNumerator" )->value(), 1e-6
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		static_cast<double>( nDenominator ),
+		spinBox( "PatternSizeDenominator" )->value(), 1e-6
+	);
+	CPPUNIT_ASSERT_EQUAL( nDenominator, pattern()->getDenominator() );
+	CPPUNIT_ASSERT_EQUAL(
+		static_cast<int>( std::round(
+			4 * H2Core::nTicksPerQuarter * fNumerator / nDenominator
+		) ),
+		pattern()->getLength()
+	);
 }
 
 /** Triggers @a action @a nTimes. */
@@ -584,7 +619,7 @@ void GuiShortcutsPatternEditorTest::testGridResolutionUndo()
 	helper()->waitForEvents();
 	check( 7, 16, true );
 
-	// Selections in the combo box.
+	// Selections in the combo box are merged with presses of the actions.
 	auto select = [&]( int nIndex ) {
 		pCombo->setCurrentIndex( nIndex );
 		emit pCombo->activated( nIndex );
@@ -594,23 +629,30 @@ void GuiShortcutsPatternEditorTest::testGridResolutionUndo()
 	check( 0, 4, false );
 	// A press at the end of the combo box changes nothing.
 	helper()->trigger( Action::GridResolutionDecrease );
-	HydrogenApp::get_instance()->endUndoContext();
-	CPPUNIT_ASSERT_EQUAL( 2, pStack->count() );
-	select( 11 );
-	check( 11, 4 * H2Core::nTicksPerQuarter, false );
-	// Selecting the current entry again adds no step.
-	select( 11 );
-	CPPUNIT_ASSERT_EQUAL( 3, pStack->count() );
-
-	pStack->undo();
 	helper()->waitForEvents();
 	check( 0, 4, false );
+	helper()->trigger( Action::GridResolutionIncrease );
+	helper()->waitForEvents();
+	check( 1, 8, false );
+	select( 11 );
+	check( 11, 4 * H2Core::nTicksPerQuarter, false );
+	// Selecting the current entry again changes nothing.
+	select( 11 );
+	check( 11, 4 * H2Core::nTicksPerQuarter, false );
+	HydrogenApp::get_instance()->endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 2, pStack->count() );
+	CPPUNIT_ASSERT( pStack->canUndo() );
+
 	pStack->undo();
 	helper()->waitForEvents();
 	check( 7, 16, true );
 	pStack->undo();
 	helper()->waitForEvents();
 	check( 2, 16, false );
+	pStack->redo();
+	pStack->redo();
+	helper()->waitForEvents();
+	check( 11, 4 * H2Core::nTicksPerQuarter, false );
 	___INFOLOG( "passed" );
 }
 
@@ -703,5 +745,225 @@ void GuiShortcutsPatternEditorTest::testZoom()
 	CPPUNIT_ASSERT_DOUBLES_EQUAL( fMinimum, pRuler->getGridWidth(), 1e-6 );
 	checkConsistent();
 	checkNoUndoStep();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testPatternSizeNumerator()
+{
+	___INFOLOG( "" );
+	auto pStack = helper()->getUndoStack();
+	auto pNumerator = spinBox( "PatternSizeNumerator" );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getPatternSizeNumerator().toStdString(),
+		pNumerator->toolTip().toStdString()
+	);
+	checkPatternSize( 4, 4 );
+
+	triggerTimes( Action::PatternSizeNumeratorIncrease, 2 );
+	helper()->waitForEvents();
+	checkPatternSize( 6, 4 );
+	helper()->trigger( Action::PatternSizeNumeratorDecrease );
+	helper()->waitForEvents();
+	checkPatternSize( 5, 4 );
+	HydrogenApp::get_instance()->endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 1, pStack->count() );
+
+	pStack->undo();
+	helper()->waitForEvents();
+	checkPatternSize( 4, 4 );
+	pStack->redo();
+	helper()->waitForEvents();
+	checkPatternSize( 5, 4 );
+
+	// Stops at one, like the arrow keys.
+	triggerTimes( Action::PatternSizeNumeratorDecrease, 6 );
+	helper()->waitForEvents();
+	checkPatternSize( 1, 4 );
+	helper()->trigger( Action::PatternSizeNumeratorDecrease );
+	helper()->waitForEvents();
+	checkPatternSize( 1, 4 );
+
+	// The arrow keys do the same and edits by hand are merged as well.
+	pNumerator->setFocus();
+	QTest::keyClick( pNumerator, Qt::Key_Up );
+	helper()->waitForEvents();
+	// While it has focus, the spin boxes do not follow the pattern.
+	pNumerator->clearFocus();
+	checkPatternSize( 2, 4 );
+	HydrogenApp::get_instance()->endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 2, pStack->count() );
+	CPPUNIT_ASSERT( pStack->canUndo() );
+	pStack->undo();
+	helper()->waitForEvents();
+	checkPatternSize( 5, 4 );
+
+	// Edits by hand alone are merged too.
+	pNumerator->setValue( 7 );
+	helper()->waitForEvents();
+	pNumerator->setValue( 3 );
+	helper()->waitForEvents();
+	checkPatternSize( 3, 4 );
+	HydrogenApp::get_instance()->endUndoContext();
+	pStack->undo();
+	helper()->waitForEvents();
+	checkPatternSize( 5, 4 );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testPatternSizeDenominator()
+{
+	___INFOLOG( "" );
+	auto pStack = helper()->getUndoStack();
+	auto pDenominator = spinBox( "PatternSizeDenominator" );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getPatternSizeDenominator().toStdString(),
+		pDenominator->toolTip().toStdString()
+	);
+	checkPatternSize( 4, 4 );
+
+	// Steps through the common denominators.
+	triggerTimes( Action::PatternSizeDenominatorIncrease, 2 );
+	helper()->waitForEvents();
+	checkPatternSize( 4, 8 );
+	helper()->trigger( Action::PatternSizeDenominatorDecrease );
+	helper()->waitForEvents();
+	checkPatternSize( 4, 6 );
+	HydrogenApp::get_instance()->endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 1, pStack->count() );
+	pStack->undo();
+	helper()->waitForEvents();
+	checkPatternSize( 4, 4 );
+
+	// Stops at both ends.
+	triggerTimes( Action::PatternSizeDenominatorDecrease, 4 );
+	helper()->waitForEvents();
+	checkPatternSize( 4, 1 );
+	triggerTimes( Action::PatternSizeDenominatorIncrease, 20 );
+	helper()->waitForEvents();
+	checkPatternSize( 4, 192 );
+
+	// From a denominator typed in by the user, to the neighbouring ones.
+	// 128 is none of the common ones, but still results in an integer
+	// length.
+	pDenominator->setValue( 128 );
+	helper()->waitForEvents();
+	checkPatternSize( 4, 128 );
+	helper()->trigger( Action::PatternSizeDenominatorDecrease );
+	helper()->waitForEvents();
+	checkPatternSize( 4, 96 );
+	pDenominator->setValue( 128 );
+	helper()->waitForEvents();
+	helper()->trigger( Action::PatternSizeDenominatorIncrease );
+	helper()->waitForEvents();
+	checkPatternSize( 4, 192 );
+
+	// Edits by hand are merged with the presses. The step replaces the one
+	// undone above.
+	HydrogenApp::get_instance()->endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 1, pStack->count() );
+	pStack->undo();
+	helper()->waitForEvents();
+	checkPatternSize( 4, 4 );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testPatternSizeInactive()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	pHydrogen->setSelectedPatternNumber( -1 );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( panel()->getPattern() == nullptr );
+	CPPUNIT_ASSERT( !spinBox( "PatternSizeNumerator" )->getIsActive() );
+	const auto pBefore = helper()->snapshotSong();
+
+	for ( const auto action :
+		  { Action::PatternSizeNumeratorIncrease,
+			Action::PatternSizeNumeratorDecrease,
+			Action::PatternSizeDenominatorIncrease,
+			Action::PatternSizeDenominatorDecrease } ) {
+		helper()->trigger( action );
+		helper()->waitForEvents();
+		CPPUNIT_ASSERT_DOUBLES_EQUAL(
+			4.0, spinBox( "PatternSizeNumerator" )->value(), 1e-6
+		);
+		CPPUNIT_ASSERT_DOUBLES_EQUAL(
+			4.0, spinBox( "PatternSizeDenominator" )->value(), 1e-6
+		);
+	}
+	checkNoUndoStep();
+	RoundTripAssertions::assertSongEqual( helper()->snapshotSong(), pBefore );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testSelectInstrument()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	CPPUNIT_ASSERT_EQUAL( 0, panel()->getSelectedRowDB() );
+
+	// Right away, without a round trip through the engine.
+	helper()->getHydrogenApp()->getShortcutHandler()->executeShortcut(
+		Action::SelectInstrument,
+		ShortcutArgs( { { H2Core::Shortcuts::Argument::Instrument, "3" } } )
+	);
+	CPPUNIT_ASSERT_EQUAL( 3, panel()->getSelectedRowDB() );
+	CPPUNIT_ASSERT_EQUAL( 3, pHydrogen->getSelectedInstrumentNumber() );
+	checkNoUndoStep();
+
+	// Numbers outside of the kit, e.g. of a stored argument after the kit
+	// changed, are clamped.
+	const int nInstruments =
+		pHydrogen->getSong()->getDrumkit()->getInstruments()->size();
+	panel()->selectInstrument( nInstruments );
+	CPPUNIT_ASSERT_EQUAL( nInstruments - 1, panel()->getSelectedRowDB() );
+	panel()->selectInstrument( -1 );
+	CPPUNIT_ASSERT_EQUAL( 0, panel()->getSelectedRowDB() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testPatternTabClick()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pController = HydrogenApp::pEngine()->getCoreActionController();
+	auto pPatternList = pHydrogen->getSong()->getPatternList();
+	CPPUNIT_ASSERT( pPatternList->size() >= 2 );
+
+	// In song mode, the virtual patterns of the selected pattern get tabs
+	// of their own.
+	pController->activateSongMode( true );
+	CPPUNIT_ASSERT( !pHydrogen->isPatternEditorLocked() );
+	CPPUNIT_ASSERT( pController->setVirtualPatterns(
+		0, { pPatternList->get( 1 )->getName() }
+	) );
+	pHydrogen->setSelectedPatternNumber( 1 );
+	helper()->waitForEvents();
+	pHydrogen->setSelectedPatternNumber( 0 );
+	helper()->waitForEvents();
+
+	auto pTabBar = panel()->findChild<QTabBar*>( "patternEditorTabBar" );
+	CPPUNIT_ASSERT( pTabBar != nullptr );
+	CPPUNIT_ASSERT_EQUAL( 2, pTabBar->count() );
+	CPPUNIT_ASSERT_EQUAL( 0, pTabBar->currentIndex() );
+
+	QTest::mouseClick(
+		pTabBar, Qt::LeftButton, Qt::NoModifier,
+		pTabBar->tabRect( 1 ).center()
+	);
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 1, pHydrogen->getSelectedPatternNumber() );
+	CPPUNIT_ASSERT( panel()->getPattern() == pPatternList->get( 1 ) );
+	// The tabs stay.
+	CPPUNIT_ASSERT_EQUAL( 2, pTabBar->count() );
+	CPPUNIT_ASSERT_EQUAL( 1, pTabBar->currentIndex() );
+
+	QTest::mouseClick(
+		pTabBar, Qt::LeftButton, Qt::NoModifier,
+		pTabBar->tabRect( 0 ).center()
+	);
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 0, pHydrogen->getSelectedPatternNumber() );
+	CPPUNIT_ASSERT_EQUAL( 0, pTabBar->currentIndex() );
 	___INFOLOG( "passed" );
 }

@@ -1274,8 +1274,28 @@ Implemented on 2026-12-18:
   levels like 1.5 are truncated in the preferences.
 - Follow-up (2026-12-18): changing the grid resolution is undoable
   (`SE_setGridResolutionAction`), both in the combo box and by the actions.
-  Each selection in the combo box is an undo step of its own, while
-  successive presses of the actions are merged into one.
+  Successive changes, by the actions and in the combo box alike, are merged
+  into one undo step.
+
+### 12b: Pattern size, instrument selection and tabs
+
+Implemented on 2026-12-18:
+
+- New actions 735 to 738 (`PatternSizeNumeratorIncrease` / `…Decrease`,
+  `PatternSizeDenominatorIncrease` / `…Decrease`) step the spin boxes via
+  `LCDSpinBox::stepValue()`. Their changes reach
+  `PatternEditorPanel::patternSizeChanged()` like changes made in the spin
+  boxes and are undoable. Successive changes, by the actions and by hand
+  alike, are merged into one undo step (decided 2026-12-18).
+  The denominator steps through the common denominators, from other values
+  to the neighbouring ones, and the numerator does not step below one, like
+  the arrow keys. Without a pattern, the actions do nothing.
+- Strings (decided 2026-12-18): "Pattern size numerator" and "Pattern size
+  denominator" were added and are the tool tips of the spin boxes.
+- `SelectInstrument` selects the row of the instrument via
+  `PatternEditorPanel::selectInstrument()`, the way a click on the row does,
+  instead of a MIDI action. Out of range numbers are clamped.
+- Bug fix: a click on a pattern tab did not select its pattern.
 
 ## Phase 13: `Mixer`
 
