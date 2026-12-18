@@ -726,6 +726,37 @@ class SE_setPatternEditorLockedAction : public QUndoCommand {
 // pattern editor commands
 
 /** \ingroup docGUI*/
+/** Selects an entry of the grid resolution combo box of the pattern
+ * editor. */
+class SE_setGridResolutionAction : public QUndoCommand {
+   public:
+	SE_setGridResolutionAction(
+		int nOldIndex,
+		int nNewIndex,
+		const QString& sText
+	)
+		: m_nOldIndex( nOldIndex ), m_nNewIndex( nNewIndex )
+	{
+		setText( sText );
+	}
+	virtual void undo()
+	{
+		HydrogenApp::get_instance()
+			->getPatternEditorPanel()
+			->setGridResolutionIndex( m_nOldIndex );
+	}
+	virtual void redo()
+	{
+		HydrogenApp::get_instance()
+			->getPatternEditorPanel()
+			->setGridResolutionIndex( m_nNewIndex );
+	}
+
+   private:
+	int m_nOldIndex;
+	int m_nNewIndex;
+};
+
 class SE_addOrRemoveNoteAction : public QUndoCommand {
    public:
 	SE_addOrRemoveNoteAction(

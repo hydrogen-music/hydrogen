@@ -425,7 +425,10 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	connect(
 		static_cast<QComboBox*>( m_pResolutionCombo ),
 		QOverload<int>::of( &QComboBox::activated ),
-		[&]( int nIndex ) { gridResolutionChanged( nIndex ); }
+		[&]( int nIndex ) {
+			// Each selection is a step of its own.
+			changeGridResolution( nIndex );
+		}
 	);
 	m_pToolBar->addWidget( m_pResolutionCombo );
 
@@ -963,7 +966,28 @@ void PatternEditorPanel::on_patternEditorHScroll( int nValue )
 	resizeEvent( nullptr );
 }
 
-void PatternEditorPanel::gridResolutionChanged( int nSelected )
+void PatternEditorPanel::changeGridResolution( int nIndex )
+{
+	const int nOldIndex = gridResolutionIndex();
+	if ( nIndex == nOldIndex ) {
+		// The combo box may show an entry not applied yet.
+		m_pResolutionCombo->setCurrentIndex( nIndex );
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_setGridResolutionAction(
+			nOldIndex, nIndex,
+			QString( "%1: %2" )
+				.arg( HydrogenApp::get_instance()
+						  ->getCommonStrings()
+						  ->getSelectGridResolution() )
+				.arg( m_pResolutionCombo->itemText( nIndex ) )
+		),
+		"PatternEditorPanel:gridResolution"
+	);
+}
+
+void PatternEditorPanel::setGridResolutionIndex( int nSelected )
 {
 	switch ( nSelected ) {
 		case 0:
@@ -1022,6 +1046,10 @@ void PatternEditorPanel::gridResolutionChanged( int nSelected )
 			);
 			return;
 	}
+	if ( m_pResolutionCombo->currentIndex() != nSelected ) {
+		// Unlike a selection by the user, this does not emit activated().
+		m_pResolutionCombo->setCurrentIndex( nSelected );
+	}
 
 	// The grid feeds the engine's realtime note quantization
 	// (addRealtimeNote): the pair crosses as one command so the
@@ -1072,9 +1100,7 @@ void PatternEditorPanel::stepGridResolution( int nSteps )
 	if ( nIndex == m_pResolutionCombo->currentIndex() ) {
 		return;
 	}
-	// Unlike a selection by the user, this does not emit activated().
-	m_pResolutionCombo->setCurrentIndex( nIndex );
-	gridResolutionChanged( nIndex );
+	changeGridResolution( nIndex );
 }
 
 void PatternEditorPanel::stepNoteProperty( int nSteps )
@@ -2478,6 +2504,11 @@ void PatternEditorPanel::updateResolutionCombo()
 	m_nResolution = pPref->getPatternEditorGridResolution();
 	m_bIsUsingTriplets = pPref->isPatternEditorUsingTriplets();
 
+	m_pResolutionCombo->setCurrentIndex( gridResolutionIndex() );
+}
+
+int PatternEditorPanel::gridResolutionIndex() const
+{
 	int nIndex;
 	if ( m_nResolution == 4 * H2Core::nTicksPerQuarter ) {
 		nIndex = 11;
@@ -2527,7 +2558,7 @@ void PatternEditorPanel::updateResolutionCombo()
 				);
 		}
 	}
-	m_pResolutionCombo->setCurrentIndex( nIndex );
+	return nIndex;
 }
 
 void PatternEditorPanel::updateTypeLabelVisibility()

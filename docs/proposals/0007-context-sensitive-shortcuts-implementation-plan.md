@@ -1272,6 +1272,10 @@ Implemented on 2026-12-18:
   `zoomIn()` and `zoomOut()` are called by the widgets and the actions.
 - Known issue, not fixed: the grid width is stored as an integer, so zoom
   levels like 1.5 are truncated in the preferences.
+- Follow-up (2026-12-18): changing the grid resolution is undoable
+  (`SE_setGridResolutionAction`), both in the combo box and by the actions.
+  Each selection in the combo box is an undo step of its own, while
+  successive presses of the actions are merged into one.
 
 ## Phase 13: `Mixer`
 

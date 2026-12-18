@@ -43,6 +43,7 @@ class GuiShortcutsPatternEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testHearNewNotesToggle );
 	CPPUNIT_TEST( testQuantizeEventsToggle );
 	CPPUNIT_TEST( testGridResolution );
+	CPPUNIT_TEST( testGridResolutionUndo );
 	CPPUNIT_TEST( testNotePropertySelect );
 	CPPUNIT_TEST( testZoom );
 	CPPUNIT_TEST_SUITE_END();
@@ -67,6 +68,9 @@ class GuiShortcutsPatternEditorTest : public GuiTestFixture {
 	/** Steps through the entries of the combo box, skipping separators and
 	 * stopping at both ends. */
 	void testGridResolution();
+	/** Successive presses are merged into one undo step, while each
+	 * selection in the combo box is a step of its own. */
+	void testGridResolutionUndo();
 	void testNotePropertySelect();
 	void testZoom();
 };

@@ -540,12 +540,77 @@ void GuiShortcutsPatternEditorTest::testGridResolution()
 	helper()->trigger( Action::GridResolutionDecrease );
 	helper()->waitForEvents();
 	check( pCombo->count() - 3, 64, true );
-	checkNoUndoStep();
 
 	triggerTimes( Action::GridResolutionDecrease, pCombo->count() );
 	triggerTimes( Action::GridResolutionIncrease, nInitialIndex );
 	helper()->waitForEvents();
 	CPPUNIT_ASSERT_EQUAL( nInitialIndex, pCombo->currentIndex() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsPatternEditorTest::testGridResolutionUndo()
+{
+	___INFOLOG( "" );
+	auto pPref = HydrogenApp::pPreferences();
+	auto pStack = helper()->getUndoStack();
+	auto pCombo = comboBox( "PatternEditorResolutionCombo" );
+	auto check = [&]( int nIndex, int nResolution, bool bTriplets ) {
+		CPPUNIT_ASSERT_EQUAL( nIndex, pCombo->currentIndex() );
+		CPPUNIT_ASSERT_EQUAL( nResolution, panel()->getResolution() );
+		CPPUNIT_ASSERT_EQUAL( bTriplets, panel()->isUsingTriplets() );
+		CPPUNIT_ASSERT_EQUAL(
+			nResolution, pPref->getPatternEditorGridResolution()
+		);
+		CPPUNIT_ASSERT_EQUAL(
+			bTriplets, pPref->isPatternEditorUsingTriplets()
+		);
+	};
+	// 1/16 in the test preferences.
+	check( 2, 16, false );
+
+	triggerTimes( Action::GridResolutionIncrease, 4 );
+	helper()->waitForEvents();
+	check( 7, 16, true );
+	HydrogenApp::get_instance()->endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 1, pStack->count() );
+	CPPUNIT_ASSERT( pStack->text( 0 ).startsWith(
+		commonStrings().getSelectGridResolution()
+	) );
+
+	pStack->undo();
+	helper()->waitForEvents();
+	check( 2, 16, false );
+	pStack->redo();
+	helper()->waitForEvents();
+	check( 7, 16, true );
+
+	// Selections in the combo box.
+	auto select = [&]( int nIndex ) {
+		pCombo->setCurrentIndex( nIndex );
+		emit pCombo->activated( nIndex );
+		helper()->waitForEvents();
+	};
+	select( 0 );
+	check( 0, 4, false );
+	// A press at the end of the combo box changes nothing.
+	helper()->trigger( Action::GridResolutionDecrease );
+	HydrogenApp::get_instance()->endUndoContext();
+	CPPUNIT_ASSERT_EQUAL( 2, pStack->count() );
+	select( 11 );
+	check( 11, 4 * H2Core::nTicksPerQuarter, false );
+	// Selecting the current entry again adds no step.
+	select( 11 );
+	CPPUNIT_ASSERT_EQUAL( 3, pStack->count() );
+
+	pStack->undo();
+	helper()->waitForEvents();
+	check( 0, 4, false );
+	pStack->undo();
+	helper()->waitForEvents();
+	check( 7, 16, true );
+	pStack->undo();
+	helper()->waitForEvents();
+	check( 2, 16, false );
 	___INFOLOG( "passed" );
 }
 

@@ -475,8 +475,12 @@ class PatternEditorPanel : public QWidget,
 	void setHearNewNotes( bool bHear );
 	void setQuantizeEvents( bool bQuantize );
 	/** Moves by @a nSteps entries of the resolution combo box, skipping
-	 * separators and stopping at both ends. */
+	 * separators and stopping at both ends. Successive calls are merged
+	 * into one undo step. */
 	void stepGridResolution( int nSteps );
+	/** Applies entry @a nIndex of the resolution combo box without adding
+	 * an undo step. */
+	void setGridResolutionIndex( int nIndex );
 	/** Moves by @a nSteps entries of the note property combo box, stopping
 	 * at both ends. */
 	void stepNoteProperty( int nSteps );
@@ -491,8 +495,14 @@ class PatternEditorPanel : public QWidget,
    public slots:
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
 
+   private:
+	/** Adds an undo step selecting entry @a nIndex of the resolution combo
+	 * box. */
+	void changeGridResolution( int nIndex );
+	/** Entry of the resolution combo box of the current grid. */
+	int gridResolutionIndex() const;
+
    private slots:
-	void gridResolutionChanged( int nSelected );
 	void propertiesComboChanged( int nSelected );
 
 	void syncToExternalHorizontalScrollbar( int );
