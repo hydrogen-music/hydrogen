@@ -2827,9 +2827,24 @@ void PreferencesDialog::initializeShortcutsTab() {
 	// Allow selection of multiple columns at once.
 	shortcutListView->setSelectionMode( QAbstractItemView::ExtendedSelection );
 
-	shortcutListView->header()->resizeSection( 0, 70 );
-	shortcutListView->header()->resizeSection( 1, 200 );
-	// shortcutListView->header()->resizeSection( 2, 120 );
+	// Set in code, as new translatable strings live in CommonStrings.
+	auto pHeaderItem = shortcutListView->headerItem();
+	pHeaderItem->setText(
+		ShortcutColumnArguments,
+		pCommonStrings->getPreferencesShortcutArguments() );
+	pHeaderItem->setToolTip(
+		ShortcutColumnArguments,
+		pCommonStrings->getPreferencesShortcutArgumentsToolTip() );
+	pHeaderItem->setTextAlignment( ShortcutColumnArguments, Qt::AlignCenter );
+
+	// The minimum of the UI file would keep the column of the arguments
+	// wide. The other columns keep their former widths.
+	auto pHeader = shortcutListView->header();
+	const int nFormerMinimum = pHeader->minimumSectionSize();
+	pHeader->setMinimumSectionSize( 40 );
+	pHeader->resizeSection( ShortcutColumnShortcut, nFormerMinimum );
+	pHeader->resizeSection( ShortcutColumnDescription, 200 );
+	pHeader->resizeSection( ShortcutColumnArguments, 40 );
 }
 
 void PreferencesDialog::updateShortcutsTab() {
@@ -2869,7 +2884,8 @@ void PreferencesDialog::updateShortcutsTab() {
 	if ( shortcutListView->isSortingEnabled() != bSort ) {
 		shortcutListView->setSortingEnabled( bSort );
 		if ( bSort ) {
-			shortcutListView->sortByColumn( 2, Qt::AscendingOrder );
+			shortcutListView->sortByColumn(
+				ShortcutColumnCategory, Qt::AscendingOrder );
 		}
 	}
 
@@ -2899,10 +2915,13 @@ void PreferencesDialog::updateShortcutsTab() {
 
 					QStringList labels = {
 						sKeySequence, sDescription,
+						QString::number( aactionInfo.arguments.size() ),
 						Shortcuts::categoriesToQString( aactionInfo,
 														*pCommonStrings ) };
 					auto pItem = new IndexedTreeItem( static_cast<int>(aaction),
 													  shortcutListView, labels );
+					pItem->setTextAlignment( ShortcutColumnArguments,
+											 Qt::AlignCenter );
 
 					// In case the item was previously selected, we
 					// select it again

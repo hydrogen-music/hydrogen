@@ -288,6 +288,14 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sPreferencesShortcutCapture;
 	}
+	const QString& getPreferencesShortcutArguments() const
+	{
+		return m_sPreferencesShortcutArguments;
+	}
+	const QString& getPreferencesShortcutArgumentsToolTip() const
+	{
+		return m_sPreferencesShortcutArgumentsToolTip;
+	}
 	const QString& getPreferencesSaveFailure() const
 	{
 		return m_sPreferencesSaveFailure;
@@ -1136,6 +1144,8 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sPreferencesNone;
 	QString m_sPreferencesJackToolTip;
 	QString m_sPreferencesShortcutCapture;
+	QString m_sPreferencesShortcutArguments;
+	QString m_sPreferencesShortcutArgumentsToolTip;
 	QString m_sPreferencesSaveFailure;
 
 	QString m_sButtonOk;

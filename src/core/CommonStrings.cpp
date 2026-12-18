@@ -469,6 +469,13 @@ CommonStrings::CommonStrings(){
 	/*: Displayed both as tooltip in the Preferences dialog >
 	  Shortcuts tab as well as window title.*/
 	m_sPreferencesShortcutCapture = tr( "Define a keybinding for the selected shortcut" );
+	/*: Header of the narrow column in the Preferences dialog > Shortcuts
+	 *  tab showing how many arguments a shortcut asks for. Keep it short. */
+	m_sPreferencesShortcutArguments = tr( "Args" );
+	/*: Tool tip of the header of the column in the Preferences dialog >
+	 *  Shortcuts tab showing how many arguments a shortcut asks for. */
+	m_sPreferencesShortcutArgumentsToolTip =
+		tr( "Number of arguments asked for when the shortcut is used" );
 	/*: Warning dialog shown when the Preferences dialog could not persist
 	  its changes to the user configuration (e.g. the file is locked by
 	  another process).*/

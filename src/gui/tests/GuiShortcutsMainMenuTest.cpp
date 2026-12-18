@@ -26,6 +26,7 @@
 #include <core/Basics/InstrumentList.h>
 #include <core/Basics/PatternList.h>
 #include <core/Basics/Song.h>
+#include <core/CommonStrings.h>
 #include <core/CoreActionController.h>
 #include <core/Helpers/Filesystem.h>
 #include <core/Hydrogen.h>
@@ -644,7 +645,8 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 		);
 		for ( const auto* pItem :
 			  pList->findItems( sDescription, Qt::MatchExactly, 1 ) ) {
-			if ( pItem->text( 2 ) == sColumn ) {
+			if ( pItem->text( PreferencesDialog::ShortcutColumnCategory ) ==
+				 sColumn ) {
 				return true;
 			}
 		}
@@ -712,7 +714,10 @@ void GuiShortcutsMainMenuTest::testPreferencesShortcutOrder()
 	};
 	auto checkSortedByCategory = [&]() {
 		CPPUNIT_ASSERT( pList->isSortingEnabled() );
-		CPPUNIT_ASSERT_EQUAL( 2, pList->header()->sortIndicatorSection() );
+		CPPUNIT_ASSERT_EQUAL(
+			static_cast<int>( PreferencesDialog::ShortcutColumnCategory ),
+			pList->header()->sortIndicatorSection()
+		);
 		CPPUNIT_ASSERT_EQUAL(
 			Qt::AscendingOrder, pList->header()->sortIndicatorOrder()
 		);
@@ -756,5 +761,56 @@ void GuiShortcutsMainMenuTest::testPreferencesShortcutOrder()
 
 	selectCategory( Category::All );
 	checkSortedByCategory();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMainMenuTest::testPreferencesShowsArgumentCount()
+{
+	___INFOLOG( "" );
+	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
+	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
+	const int nColumn = PreferencesDialog::ShortcutColumnArguments;
+
+	PreferencesDialog dialog( nullptr );
+	auto pList = dialog.findChild<QTreeWidget*>( "shortcutListView" );
+	CPPUNIT_ASSERT( pList != nullptr );
+	CPPUNIT_ASSERT_EQUAL( 4, pList->columnCount() );
+	CPPUNIT_ASSERT_EQUAL(
+		pCommonStrings->getPreferencesShortcutArguments().toStdString(),
+		pList->headerItem()->text( nColumn ).toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL(
+		pCommonStrings->getPreferencesShortcutArgumentsToolTip().toStdString(),
+		pList->headerItem()->toolTip( nColumn ).toStdString()
+	);
+	// The other columns keep their widths.
+	CPPUNIT_ASSERT_EQUAL(
+		120, pList->header()->sectionSize(
+				 PreferencesDialog::ShortcutColumnShortcut
+			 )
+	);
+	CPPUNIT_ASSERT_EQUAL(
+		200, pList->header()->sectionSize(
+				 PreferencesDialog::ShortcutColumnDescription
+			 )
+	);
+	CPPUNIT_ASSERT( pList->header()->sectionSize( nColumn ) <= 50 );
+
+	const std::vector<std::pair<Action, int>> expected{
+		{ Action::InstrumentVolumeIncrease, 0 },
+		{ Action::SelectInstrument, 1 },
+		{ Action::StripVolume, 2 },
+	};
+	for ( const auto& [action, nArguments] : expected ) {
+		const auto items = pList->findItems(
+			pShortcuts->describe( action, *pCommonStrings ), Qt::MatchExactly,
+			PreferencesDialog::ShortcutColumnDescription
+		);
+		CPPUNIT_ASSERT_EQUAL( 1, static_cast<int>( items.size() ) );
+		CPPUNIT_ASSERT_EQUAL(
+			QString::number( nArguments ).toStdString(),
+			items[0]->text( nColumn ).toStdString()
+		);
+	}
 	___INFOLOG( "passed" );
 }
