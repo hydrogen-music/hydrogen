@@ -1103,6 +1103,12 @@ CommonStrings::CommonStrings(){
 	/*: Stops all samples of the instrument of a mixer strip, like a right
 	 *  click on its play button. */
 	m_sStopAllSamples = tr( "Stop all samples" );
+	/*: Tool tip of the button in the mixer showing the peaks of all
+	 *  instruments. */
+	m_sShowInstrumentPeaks = tr( "Show instrument peaks" );
+	/*: Title of the dialog with the settings of the mixer and tool tip of
+	 *  the button opening it. */
+	m_sMixerSettings = tr( "Mixer Settings" );
 
 	m_sErrorNotFound = tr( "File could not be found!" );
 	/*: Shorter version of missing file warning. E.g. used as a prefix for the

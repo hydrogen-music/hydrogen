@@ -56,6 +56,9 @@ class Mixer : public QWidget, public EventListener, public H2Core::Object<Mixer>
 		/** Strip of instrument @a nInstrument of the kit. nullptr if there
 		 * is none, e.g. while the mixer was not shown yet. */
 		MixerLine* getMixerLine( int nInstrument ) const;
+		MasterLine* getMasterLine() const;
+		/** Like a click on the button showing the instrument peaks. */
+		void toggleShowInstrumentPeaks();
 
 		void showEvent( QShowEvent *ev ) override;
 		void hideEvent( QHideEvent *ev ) override;

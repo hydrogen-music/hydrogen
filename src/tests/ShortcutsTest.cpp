@@ -1330,6 +1330,45 @@ void ShortcutsTest::testMixerStripActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testMixerMasterActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const QString sPlus( " (+)" );
+	const QString sMinus = QString( " (" ) + QChar( 0x2212 ) + QString( ")" );
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::HumanizeVelocityIncrease,
+		  s.getActionSetHumanizeVelocity() + sPlus },
+		{ Action::HumanizeVelocityDecrease,
+		  s.getActionSetHumanizeVelocity() + sMinus },
+		{ Action::HumanizeTimeIncrease, s.getActionSetHumanizeTime() + sPlus },
+		{ Action::HumanizeTimeDecrease,
+		  s.getActionSetHumanizeTime() + sMinus },
+		{ Action::SwingIncrease, s.getActionSetSwing() + sPlus },
+		{ Action::SwingDecrease, s.getActionSetSwing() + sMinus },
+		{ Action::ShowInstrumentPeaksToggle, s.getShowInstrumentPeaks() },
+		{ Action::ShowMixerSettings, s.getMixerSettings() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.homeCategory == Category::Mixer );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.extraCategories.empty() );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "" );
 

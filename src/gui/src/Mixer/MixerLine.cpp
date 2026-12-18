@@ -356,6 +356,16 @@ void MixerLine::stepPan( int nSteps )
 	m_pPanRotary->stepValue( nSteps );
 }
 
+void MixerLine::setVolume( float fVolume )
+{
+	m_pFader->setValue( fVolume, true );
+}
+
+void MixerLine::setPan( float fPan )
+{
+	m_pPanRotary->setValue( fPan, true );
+}
+
 void MixerLine::playSample()
 {
 	const int nLine = retrieveLineNumber();

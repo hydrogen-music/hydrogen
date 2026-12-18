@@ -30,15 +30,22 @@
 #include <core/Basics/InstrumentList.h>
 #include <core/Basics/Sample.h>
 #include <core/Basics/Song.h>
+#include <core/CommonStrings.h>
 #include <core/Helpers/Filesystem.h>
 #include <core/Hydrogen.h>
+#include <core/Midi/Midi.h>
+#include <core/Preferences/Preferences.h>
 #include <core/Logger.h>
 #include <core/Preferences/Shortcuts.h>
 #include <core/Sampler/Sampler.h>
 
+#include "Footer/Footer.h"
+#include "Footer/StatusMessageDisplay.h"
 #include "HydrogenApp.h"
 #include "Mixer/Mixer.h"
 #include "Mixer/MixerLine.h"
+#include "Mixer/MixerSettingsDialog.h"
+#include "ScriptedDialogProvider.h"
 #include "PatternEditor/PatternEditorPanel.h"
 #include "Widgets/Fader.h"
 #include "Widgets/Rotary.h"
@@ -46,6 +53,8 @@
 #include <QPushButton>
 #include <QTest>
 #include <QUndoStack>
+
+#include <functional>
 
 using namespace H2Core;
 using Action = Shortcuts::Action;
@@ -149,6 +158,42 @@ std::pair<int, double> longestSample()
 	}
 	CPPUNIT_ASSERT( nLongest != -1 );
 	return { nLongest, fLongestMs };
+}
+
+/** Widget @a sObjectName of the mixer without a Q_OBJECT macro. */
+template <typename T>
+T* mixerWidget( const QString& sObjectName )
+{
+	for ( auto ppWidget : mixer()->findChildren<QWidget*>( sObjectName ) ) {
+		if ( auto pWidget = dynamic_cast<T*>( ppWidget ) ) {
+			return pWidget;
+		}
+	}
+	CPPUNIT_FAIL( sObjectName.toStdString() + " not found" );
+	return nullptr;
+}
+
+std::shared_ptr<Song> song()
+{
+	return helper()->getHydrogen()->getSong();
+}
+
+float midiToVolume( int nValue )
+{
+	return 1.5f * static_cast<float>( nValue ) /
+		   static_cast<float>( Midi::ParameterMaximum );
+}
+
+void checkStatus( const QString& sExpected )
+{
+	auto pDisplay = helper()
+						->getHydrogenApp()
+						->getFooter()
+						->findChild<StatusMessageDisplay*>();
+	CPPUNIT_ASSERT( pDisplay != nullptr );
+	CPPUNIT_ASSERT_EQUAL(
+		sExpected.toStdString(), pDisplay->text().toStdString()
+	);
 }
 
 void endUndoContext()
@@ -417,5 +462,285 @@ void GuiShortcutsMixerTest::testHomeAndEndKeys()
 	QTest::keyClick( pRotary, Qt::Key_Home );
 	helper()->waitForEvents();
 	CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.0, instrument( 1 )->getPan(), 1e-5 );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testMasterMute()
+{
+	___INFOLOG( "" );
+	CPPUNIT_ASSERT( !song()->getIsMuted() );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->trigger( Action::MasterMute );
+	CPPUNIT_ASSERT( mixer()->isVisible() );
+	CPPUNIT_ASSERT( song()->getIsMuted() );
+	auto pButton = mixerWidget<QPushButton>( "MixerMasterMuteButton" );
+	CPPUNIT_ASSERT( pButton->isChecked() );
+	// Already muted.
+	helper()->trigger( Action::MasterMute );
+	CPPUNIT_ASSERT( song()->getIsMuted() );
+	CPPUNIT_ASSERT_EQUAL( 1, helper()->getUndoStack()->count() );
+
+	helper()->trigger( Action::MasterUnmute );
+	CPPUNIT_ASSERT( !song()->getIsMuted() );
+	CPPUNIT_ASSERT( !pButton->isChecked() );
+	helper()->trigger( Action::MasterUnmute );
+	CPPUNIT_ASSERT( !song()->getIsMuted() );
+
+	helper()->trigger( Action::MasterMuteToggle );
+	CPPUNIT_ASSERT( song()->getIsMuted() );
+	helper()->trigger( Action::MasterMuteToggle );
+	CPPUNIT_ASSERT( !song()->getIsMuted() );
+
+	// Clicks are not merged either.
+	QTest::mouseClick( pButton, Qt::LeftButton );
+	QTest::mouseClick( pButton, Qt::LeftButton );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !song()->getIsMuted() );
+	endUndoContext();
+	helper()->checkUndoRedo( 6, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testMasterVolumeSteps()
+{
+	___INFOLOG( "" );
+	showMixer();
+	const auto pBefore = helper()->snapshotSong();
+	auto pFader = mixerWidget<Fader>( "MasterFader" );
+	const float fInitial = song()->getVolume();
+	const float fStep = pFader->getKeyboardStep();
+	CPPUNIT_ASSERT( fInitial + 2 * fStep <= 1.5 );
+
+	helper()->trigger( Action::MasterVolumeIncrease );
+	helper()->trigger( Action::MasterVolumeIncrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fInitial + 2 * fStep, song()->getVolume(), 1e-5
+	);
+	helper()->trigger( Action::MasterVolumeDecrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( fInitial + fStep, song()->getVolume(), 1e-5 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		song()->getVolume(), pFader->getValue(), 1e-5
+	);
+	endUndoContext();
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	// Within the range of the fader.
+	helper()->getUndoStack()->clear();
+	helper()->expectInputs( { "127" } );
+	helper()->trigger( Action::MasterVolume );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.5, song()->getVolume(), 1e-5 );
+	helper()->trigger( Action::MasterVolumeIncrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.5, song()->getVolume(), 1e-5 );
+	helper()->expectInputs( { "0" } );
+	helper()->trigger( Action::MasterVolume );
+	helper()->trigger( Action::MasterVolumeDecrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 0.0, song()->getVolume(), 1e-5 );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testMasterVolume()
+{
+	___INFOLOG( "" );
+	const auto pBefore = helper()->snapshotSong();
+	helper()->expectInputs( { "100" } );
+	helper()->trigger( Action::MasterVolume );
+	CPPUNIT_ASSERT( mixer()->isVisible() );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		midiToVolume( 100 ), song()->getVolume(), 1e-5
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		midiToVolume( 100 ), mixerWidget<Fader>( "MasterFader" )->getValue(),
+		1e-5
+	);
+	endUndoContext();
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testHumanizeAndSwingSteps()
+{
+	___INFOLOG( "" );
+	showMixer();
+	struct Steps {
+		Action increase;
+		Action decrease;
+		QString sRotary;
+		std::function<float()> value;
+	};
+	const std::vector<Steps> steps{
+		{ Action::HumanizeVelocityIncrease, Action::HumanizeVelocityDecrease,
+		  "HumanizeVelocityRotary",
+		  []() { return song()->getHumanizeVelocityValue(); } },
+		{ Action::HumanizeTimeIncrease, Action::HumanizeTimeDecrease,
+		  "HumanizeTimeRotary",
+		  []() { return song()->getHumanizeTimeValue(); } },
+		{ Action::SwingIncrease, Action::SwingDecrease, "SwingRotary",
+		  []() { return song()->getSwingFactor(); } },
+	};
+	for ( const auto& [increase, decrease, sRotary, value] : steps ) {
+		helper()->getUndoStack()->clear();
+		const auto pBefore = helper()->snapshotSong();
+		auto pRotary = mixerWidget<Rotary>( sRotary );
+		const float fInitial = value();
+		const float fStep = pRotary->getKeyboardStep();
+		CPPUNIT_ASSERT( fInitial + 2 * fStep <= 1.0 );
+
+		helper()->trigger( increase );
+		helper()->trigger( increase );
+		CPPUNIT_ASSERT_DOUBLES_EQUAL( fInitial + 2 * fStep, value(), 1e-5 );
+		helper()->trigger( decrease );
+		CPPUNIT_ASSERT_DOUBLES_EQUAL( fInitial + fStep, value(), 1e-5 );
+		CPPUNIT_ASSERT_DOUBLES_EQUAL( value(), pRotary->getValue(), 1e-5 );
+		endUndoContext();
+		helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	}
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testShowInstrumentPeaksToggle()
+{
+	___INFOLOG( "" );
+	auto pPref = HydrogenApp::pPreferences();
+	const bool bInitial = pPref->showInstrumentPeaks();
+	auto pButton = mixerWidget<QPushButton>( "MixerShowPeaksButton" );
+	CPPUNIT_ASSERT_EQUAL( bInitial, pButton->isChecked() );
+
+	helper()->trigger( Action::ShowInstrumentPeaksToggle );
+	CPPUNIT_ASSERT( mixer()->isVisible() );
+	CPPUNIT_ASSERT_EQUAL( !bInitial, pPref->showInstrumentPeaks() );
+	CPPUNIT_ASSERT_EQUAL( !bInitial, pButton->isChecked() );
+	checkStatus(
+		QString( "Show instrument peaks = %1" ).arg( bInitial ? "Off" : "On" )
+	);
+
+	helper()->trigger( Action::ShowInstrumentPeaksToggle );
+	CPPUNIT_ASSERT_EQUAL( bInitial, pPref->showInstrumentPeaks() );
+	CPPUNIT_ASSERT_EQUAL( bInitial, pButton->isChecked() );
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testShowMixerSettings()
+{
+	___INFOLOG( "" );
+	auto bShown = std::make_shared<bool>( false );
+	helper()->getDialogs()->expectDialog<MixerSettingsDialog>(
+		[=]( MixerSettingsDialog* pDialog ) {
+			*bShown = pDialog->windowTitle() ==
+					  helper()
+						  ->getHydrogenApp()
+						  ->getCommonStrings()
+						  ->getMixerSettings();
+			return static_cast<int>( QDialog::Rejected );
+		}
+	);
+	helper()->trigger( Action::ShowMixerSettings );
+	CPPUNIT_ASSERT( mixer()->isVisible() );
+	helper()->checkDialogs( true );
+	CPPUNIT_ASSERT( *bShown );
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testStripMuteAndSoloToggle()
+{
+	___INFOLOG( "" );
+	select( 0 );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->expectInputs( { "3" } );
+	helper()->trigger( Action::StripMuteToggle );
+	CPPUNIT_ASSERT( mixer()->isVisible() );
+	CPPUNIT_ASSERT_EQUAL(
+		3, helper()->getHydrogen()->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT( instrument( 3 )->isMuted() );
+	CPPUNIT_ASSERT(
+		button( mixerLine( 3 ), "MixerMuteButton", 0 )->isChecked()
+	);
+
+	helper()->expectInputs( { "4" } );
+	helper()->trigger( Action::StripSoloToggle );
+	CPPUNIT_ASSERT_EQUAL(
+		4, helper()->getHydrogen()->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT( instrument( 4 )->isSoloed() );
+	CPPUNIT_ASSERT( !instrument( 3 )->isSoloed() );
+
+	helper()->expectInputs( { "3" } );
+	helper()->trigger( Action::StripMuteToggle );
+	CPPUNIT_ASSERT( !instrument( 3 )->isMuted() );
+	endUndoContext();
+	helper()->checkUndoRedo( 3, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testStripVolumeSteps()
+{
+	___INFOLOG( "" );
+	showMixer();
+	select( 0 );
+	const auto pBefore = helper()->snapshotSong();
+	const float fInitial = instrument( 2 )->getVolume();
+	const float fStep = widgetOf<Fader>( mixerLine( 2 ) )->getKeyboardStep();
+	CPPUNIT_ASSERT( fInitial + 2 * fStep <= 1.5 );
+
+	for ( int ii = 0; ii < 2; ++ii ) {
+		helper()->expectInputs( { "2" } );
+		helper()->trigger( Action::StripVolumeIncrease );
+	}
+	CPPUNIT_ASSERT_EQUAL(
+		2, helper()->getHydrogen()->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fInitial + 2 * fStep, instrument( 2 )->getVolume(), 1e-5
+	);
+	helper()->expectInputs( { "2" } );
+	helper()->trigger( Action::StripVolumeDecrease );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		fInitial + fStep, instrument( 2 )->getVolume(), 1e-5
+	);
+	endUndoContext();
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMixerTest::testStripVolumeAndPan()
+{
+	___INFOLOG( "" );
+	select( 0 );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->expectInputs( { "4", "100" } );
+	helper()->trigger( Action::StripVolume );
+	CPPUNIT_ASSERT_EQUAL(
+		4, helper()->getHydrogen()->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		midiToVolume( 100 ), instrument( 4 )->getVolume(), 1e-5
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		midiToVolume( 100 ), widgetOf<Fader>( mixerLine( 4 ) )->getValue(),
+		1e-5
+	);
+	endUndoContext();
+
+	select( 0 );
+	helper()->expectInputs( { "4", "32" } );
+	helper()->trigger( Action::StripPan );
+	CPPUNIT_ASSERT_EQUAL(
+		4, helper()->getHydrogen()->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		32.0 / static_cast<double>( Midi::ParameterMaximum ),
+		instrument( 4 )->getPanWithRangeFrom0To1(), 1e-5
+	);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(
+		instrument( 4 )->getPan(),
+		widgetOf<Rotary>( mixerLine( 4 ) )->getValue(), 1e-5
+	);
+	endUndoContext();
+	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
 	___INFOLOG( "passed" );
 }

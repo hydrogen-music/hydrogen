@@ -44,7 +44,6 @@ const QMap<QString, int> allowList = {
 	{ "ExportSongDialog.cpp", 10 },
 	{ "MainToolBar/MainToolBar.cpp", 2 },
 	{ "MainToolBar/MidiActionTable.cpp", 1 },
-	{ "Mixer/Mixer.cpp", 1 },
 	{ "Mixer/MixerSettingsDialog.cpp", 2 },
 	{ "OnlineImportDialog/OnlineImportDialog.cpp", 2 },
 	{ "OnlineImportDialog/OnlineImportSourcesDialog.cpp", 1 },

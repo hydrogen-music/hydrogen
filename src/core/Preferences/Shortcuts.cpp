@@ -1118,6 +1118,36 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo(
 		Shortcuts::Action::StopAllSamples,
 		Description::Common{ &CommonStrings::getStopAllSamples } );
+	insertActionInfo(
+		Shortcuts::Action::HumanizeVelocityIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetHumanizeVelocity,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::HumanizeVelocityDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetHumanizeVelocity,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::HumanizeTimeIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetHumanizeTime,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::HumanizeTimeDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetHumanizeTime,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SwingIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetSwing,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SwingDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetSwing,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::ShowInstrumentPeaksToggle,
+		Description::Common{ &CommonStrings::getShowInstrumentPeaks } );
+	insertActionInfo(
+		Shortcuts::Action::ShowMixerSettings,
+		Description::Common{ &CommonStrings::getMixerSettings } );
 
 	insertActionInfo(
 		Shortcuts::Action::SelectNextComponent,

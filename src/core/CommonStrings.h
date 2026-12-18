@@ -798,6 +798,11 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	}
 	const QString& getPlaySample() const { return m_sPlaySample; }
 	const QString& getStopAllSamples() const { return m_sStopAllSamples; }
+	const QString& getShowInstrumentPeaks() const
+	{
+		return m_sShowInstrumentPeaks;
+	}
+	const QString& getMixerSettings() const { return m_sMixerSettings; }
 
 	// Mixer/Instrument-Editor control actions: each is used both as the undo
 	// history description and as the tooltip of the corresponding widget.
@@ -1371,6 +1376,8 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	// Mixer strip
 	QString m_sPlaySample;
 	QString m_sStopAllSamples;
+	QString m_sShowInstrumentPeaks;
+	QString m_sMixerSettings;
 
 	QString m_sErrorNotFound;
 	QString m_sErrorNotFoundShort;

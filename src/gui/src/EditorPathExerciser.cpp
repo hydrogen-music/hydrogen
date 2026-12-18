@@ -143,6 +143,8 @@ void EditorPathExerciser::buildActionList()
 		// buttons.
 		Shortcuts::Action::JackTransportToggle,
 		Shortcuts::Action::JackTimebaseToggle,
+		// Opens the modal mixer settings dialog.
+		Shortcuts::Action::ShowMixerSettings,
 	};
 
 	// The info map holds exactly the actions offered to the user, ordered

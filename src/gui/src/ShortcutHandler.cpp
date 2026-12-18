@@ -45,6 +45,7 @@
 #include "MainForm.h"
 #include "MainToolBar/BpmTap.h"
 #include "MainToolBar/MainToolBar.h"
+#include "Mixer/MasterLine.h"
 #include "Mixer/Mixer.h"
 #include "Mixer/MixerLine.h"
 #include "PatternEditor/PatternEditor.h"
@@ -765,24 +766,39 @@ void ShortcutHandler::executeMixer( H2Core::Shortcuts::Action action,
 									const ShortcutArgs& args )
 {
 	using Argument = Shortcuts::Argument;
-	auto pAccess = HydrogenApp::pEngine();
-	std::shared_ptr<MidiAction> pAction = nullptr;
-	const int nInstrument = args.get( Argument::Instrument ).toInt();
+	auto pMixer = HydrogenApp::get_instance()->getMixer();
+	if ( pMixer == nullptr || pMixer->getMasterLine() == nullptr ) {
+		ERRORLOG( "no Mixer" );
+		return;
+	}
+	auto pMasterLine = pMixer->getMasterLine();
+	// Range of the master and strip faders.
+	const float fMaximumVolume = 1.5;
 
 	// The strip of the selected instrument. The mixer was shown before, so
 	// its strips are up to date.
 	auto stripAction = [&]( const std::function<void( MixerLine* )>& apply ) {
-		auto pMixer = HydrogenApp::get_instance()->getMixer();
-		if ( pMixer == nullptr ) {
-			ERRORLOG( "no Mixer" );
-			return;
-		}
 		auto pLine = pMixer->getMixerLine(
 			HydrogenApp::pHydrogen()->getSelectedInstrumentNumber()
 		);
 		if ( pLine != nullptr ) {
 			apply( pLine );
 		}
+	};
+	// The strip of the instrument asked for. Like their widgets, the
+	// actions select it.
+	auto instrumentStripAction =
+		[&]( const std::function<void( MixerLine* )>& apply ) {
+			auto pLine = pMixer->getMixerLine(
+				args.get( Argument::Instrument ).toInt()
+			);
+			if ( pLine != nullptr ) {
+				apply( pLine );
+			}
+		};
+	// Values asked for are MIDI values, like the ones of the MIDI actions.
+	auto fromMidi = []( const QString& sValue ) {
+		return sValue.toFloat() / static_cast<float>( Midi::ParameterMaximum );
 	};
 
 	switch ( action ) {
@@ -811,73 +827,89 @@ void ShortcutHandler::executeMixer( H2Core::Shortcuts::Action action,
 		stripAction( []( MixerLine* pLine ) { pLine->stopAllSamples(); } );
 		return;
 	case Shortcuts::Action::MasterMute:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Mute );
-		break;
+		pMasterLine->setMuted( true );
+		return;
 	case Shortcuts::Action::MasterUnmute:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Unmute );
-		break;
+		pMasterLine->setMuted( false );
+		return;
 	case Shortcuts::Action::MasterMuteToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MuteToggle );
-		break;
+		pMasterLine->toggleMute();
+		return;
 	case Shortcuts::Action::MasterVolumeIncrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MasterVolumeRelative );
-		pAction->setValue( 1 );
-		break;
+		pMasterLine->stepVolume( 1 );
+		return;
 	case Shortcuts::Action::MasterVolumeDecrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MasterVolumeRelative );
-		pAction->setValue( -1 );
-		break;
+		pMasterLine->stepVolume( -1 );
+		return;
 	case Shortcuts::Action::MasterVolume:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MasterVolumeAbsolute );
-		pAction->setValue( args.get( Argument::Volume ).toInt() );
-		break;
+		pMasterLine->setVolume(
+			fMaximumVolume * fromMidi( args.get( Argument::Volume ) )
+		);
+		return;
+	case Shortcuts::Action::HumanizeVelocityIncrease:
+		pMasterLine->stepHumanizeVelocity( 1 );
+		return;
+	case Shortcuts::Action::HumanizeVelocityDecrease:
+		pMasterLine->stepHumanizeVelocity( -1 );
+		return;
+	case Shortcuts::Action::HumanizeTimeIncrease:
+		pMasterLine->stepHumanizeTime( 1 );
+		return;
+	case Shortcuts::Action::HumanizeTimeDecrease:
+		pMasterLine->stepHumanizeTime( -1 );
+		return;
+	case Shortcuts::Action::SwingIncrease:
+		pMasterLine->stepSwing( 1 );
+		return;
+	case Shortcuts::Action::SwingDecrease:
+		pMasterLine->stepSwing( -1 );
+		return;
+	case Shortcuts::Action::ShowInstrumentPeaksToggle:
+		pMixer->toggleShowInstrumentPeaks();
+		return;
+	case Shortcuts::Action::ShowMixerSettings:
+		pMixer->openMixerSettingsDialog();
+		return;
 
 	case Shortcuts::Action::StripVolumeIncrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::StripVolumeRelative );
-		pAction->setInstrument( nInstrument );
-		pAction->setValue( 1 );
-		break;
+		instrumentStripAction(
+			[]( MixerLine* pLine ) { pLine->stepVolume( 1 ); }
+		);
+		return;
 	case Shortcuts::Action::StripVolumeDecrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::StripVolumeRelative );
-		pAction->setInstrument( nInstrument );
-		pAction->setValue( -1 );
-		break;
+		instrumentStripAction(
+			[]( MixerLine* pLine ) { pLine->stepVolume( -1 ); }
+		);
+		return;
 	case Shortcuts::Action::StripMuteToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::StripMuteToggle );
-		pAction->setInstrument( nInstrument );
-		break;
+		instrumentStripAction(
+			[]( MixerLine* pLine ) { pLine->toggleMute(); }
+		);
+		return;
 	case Shortcuts::Action::StripSoloToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::StripSoloToggle );
-		pAction->setInstrument( nInstrument );
-		break;
+		instrumentStripAction(
+			[]( MixerLine* pLine ) { pLine->toggleSolo(); }
+		);
+		return;
 	case Shortcuts::Action::StripVolume:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::StripVolumeAbsolute );
-		pAction->setInstrument( nInstrument );
-		pAction->setValue( args.get( Argument::Volume ).toInt() );
-		break;
+		instrumentStripAction( [&]( MixerLine* pLine ) {
+			pLine->setVolume(
+				fMaximumVolume * fromMidi( args.get( Argument::Volume ) )
+			);
+		} );
+		return;
 	case Shortcuts::Action::StripPan:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PanAbsolute );
-		pAction->setInstrument( nInstrument );
-		pAction->setValue( args.get( Argument::Pan ).toInt() );
-		break;
+		instrumentStripAction( [&]( MixerLine* pLine ) {
+			pLine->setPan(
+				PAN_MIN +
+				( PAN_MAX - PAN_MIN ) * fromMidi( args.get( Argument::Pan ) )
+			);
+		} );
+		return;
 
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
-	}
-
-	if ( pAction != nullptr ) {
-		pAccess->handleMidiAction( pAction );
 	}
 }
 

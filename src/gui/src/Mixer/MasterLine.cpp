@@ -68,6 +68,7 @@ MasterLine::MasterLine( QWidget* pParent )
 		pCommonStrings->getActionSetMasterVolume(), false, false, 0.0, 1.5
 	);
 	m_pFader->setModifierTarget( Modifier::Song );
+	m_pFader->setObjectName( "MasterFader" );
 	m_pFader->move( 24, 75 );
 	connect( m_pFader, &Fader::valueChanged, [&]() {
 		auto pSong = HydrogenApp::pEngine()->getSong();
@@ -100,6 +101,7 @@ MasterLine::MasterLine( QWidget* pParent )
 		pCommonStrings->getActionSetHumanizeVelocity(), false
 	);
 	m_pHumanizeVelocityRotary->setModifierTarget( Modifier::Song );
+	m_pHumanizeVelocityRotary->setObjectName( "HumanizeVelocityRotary" );
 	m_pHumanizeVelocityRotary->setMidiAction( std::make_shared<MidiAction>(
 		MidiAction::Type::HumanizationVelocityAbsolute
 	) );
@@ -124,6 +126,7 @@ MasterLine::MasterLine( QWidget* pParent )
 		new Rotary( this, Rotary::Type::Normal,
 					pCommonStrings->getActionSetHumanizeTime(), false );
 	m_pHumanizeTimeRotary->setModifierTarget( Modifier::Song );
+	m_pHumanizeTimeRotary->setObjectName( "HumanizeTimeRotary" );
 	m_pHumanizeTimeRotary->setMidiAction( std::make_shared<MidiAction>(
 		MidiAction::Type::HumanizationTimingAbsolute
 	) );
@@ -148,6 +151,7 @@ MasterLine::MasterLine( QWidget* pParent )
 		this, Rotary::Type::Normal, pCommonStrings->getActionSetSwing(), false
 	);
 	m_pSwingRotary->setModifierTarget( Modifier::Song );
+	m_pSwingRotary->setObjectName( "SwingRotary" );
 	m_pSwingRotary->setMidiAction( std::make_shared<MidiAction>(
 		MidiAction::Type::HumanizationSwingAbsolute
 	) );
@@ -185,8 +189,7 @@ MasterLine::MasterLine( QWidget* pParent )
 				new SE_setMasterPropertyAction(
 					SE_setMasterPropertyAction::Property::Mute,
 					pSong->getIsMuted() ? 1.0f : 0.0f,
-					m_pMuteBtn->isChecked() ? 1.0f : 0.0f ),
-				"master:mute" );
+					m_pMuteBtn->isChecked() ? 1.0f : 0.0f ) );
 		}
 	});
 
@@ -215,6 +218,44 @@ MasterLine::MasterLine( QWidget* pParent )
 }
 
 MasterLine::~MasterLine() {
+}
+
+void MasterLine::toggleMute()
+{
+	m_pMuteBtn->click();
+}
+
+void MasterLine::setMuted( bool bMuted )
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong != nullptr && pSong->getIsMuted() != bMuted ) {
+		m_pMuteBtn->click();
+	}
+}
+
+void MasterLine::stepVolume( int nSteps )
+{
+	m_pFader->stepValue( nSteps );
+}
+
+void MasterLine::setVolume( float fVolume )
+{
+	m_pFader->setValue( fVolume, true );
+}
+
+void MasterLine::stepHumanizeVelocity( int nSteps )
+{
+	m_pHumanizeVelocityRotary->stepValue( nSteps );
+}
+
+void MasterLine::stepHumanizeTime( int nSteps )
+{
+	m_pHumanizeTimeRotary->stepValue( nSteps );
+}
+
+void MasterLine::stepSwing( int nSteps )
+{
+	m_pSwingRotary->stepValue( nSteps );
 }
 
 void MasterLine::leaveEvent( QEvent* ev ) {

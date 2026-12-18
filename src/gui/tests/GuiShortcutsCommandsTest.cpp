@@ -35,7 +35,6 @@
 #include <core/Basics/Song.h>
 #include <core/CoreActionController.h>
 #include <core/Hydrogen.h>
-#include <core/Midi/Midi.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Timeline.h>
 
@@ -52,7 +51,6 @@
 #include <QTest>
 #include <QUndoStack>
 
-#include <cmath>
 
 using namespace H2Core;
 using Action = Shortcuts::Action;
@@ -121,101 +119,7 @@ void checkNotUndoable( Action action )
 	);
 }
 
-float midiToVolume( int nValue )
-{
-	return 1.5f * static_cast<float>( nValue ) /
-		   static_cast<float>( Midi::ParameterMaximum );
-}
-
-void assertFloat( float fExpected, float fActual, const QString& sWhat )
-{
-	CPPUNIT_ASSERT_DOUBLES_EQUAL_MESSAGE(
-		sWhat.toStdString(), fExpected, fActual, 1e-4
-	);
-}
 }  // namespace
-
-void GuiShortcutsCommandsTest::testMasterMute()
-{
-	___INFOLOG( "" );
-	CPPUNIT_ASSERT( !song()->getIsMuted() );
-
-	helper()->trigger( Action::MasterMute );
-	helper()->waitUntil(
-		[]() { return song()->getIsMuted(); }, "mute did not mute"
-	);
-	helper()->trigger( Action::MasterMute );
-	helper()->waitForEvents();
-	CPPUNIT_ASSERT( song()->getIsMuted() );
-
-	helper()->trigger( Action::MasterUnmute );
-	helper()->waitUntil(
-		[]() { return !song()->getIsMuted(); }, "unmute did not unmute"
-	);
-
-	helper()->trigger( Action::MasterMuteToggle );
-	helper()->waitUntil(
-		[]() { return song()->getIsMuted(); }, "toggle did not mute"
-	);
-	helper()->trigger( Action::MasterMuteToggle );
-	helper()->waitUntil(
-		[]() { return !song()->getIsMuted(); }, "toggle did not unmute"
-	);
-
-	checkNotUndoable( Action::MasterMuteToggle );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testMasterVolumeSteps()
-{
-	___INFOLOG( "" );
-	const float fInitial = song()->getVolume();
-
-	helper()->trigger( Action::MasterVolumeIncrease );
-	helper()->waitUntil(
-		[=]() { return song()->getVolume() > fInitial; },
-		"volume was not increased"
-	);
-	assertFloat( fInitial + 0.05, song()->getVolume(), "increased volume" );
-
-	helper()->trigger( Action::MasterVolumeDecrease );
-	helper()->waitUntil(
-		[=]() { return song()->getVolume() < fInitial + 0.025; },
-		"volume was not decreased"
-	);
-	assertFloat( fInitial, song()->getVolume(), "decreased volume" );
-
-	checkNotUndoable( Action::MasterVolumeIncrease );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testMasterVolumeStepsStayInRange()
-{
-	___INFOLOG( "" );
-	// The volume range of the master fader.
-	const float fMax = 1.5;
-
-	// Returns whether MIDI feedback was sent, not whether it was set.
-	controller()->setMasterVolume( fMax );
-	assertFloat( fMax, song()->getVolume(), "volume set up" );
-	helper()->trigger( Action::MasterVolumeIncrease );
-	// The action is handled asynchronously. Undoing the faulty clamping is
-	// checked after a second action which is known to finish.
-	helper()->trigger( Action::MasterMute );
-	helper()->waitUntil(
-		[]() { return song()->getIsMuted(); }, "mute did not mute"
-	);
-	assertFloat( fMax, song()->getVolume(), "volume increased at maximum" );
-
-	controller()->setMasterVolume( 0 );
-	helper()->trigger( Action::MasterVolumeDecrease );
-	helper()->trigger( Action::MasterUnmute );
-	helper()->waitUntil(
-		[]() { return !song()->getIsMuted(); }, "unmute did not unmute"
-	);
-	assertFloat( 0, song()->getVolume(), "volume decreased at minimum" );
-	___INFOLOG( "passed" );
-}
 
 void GuiShortcutsCommandsTest::testLoadNextAndPreviousDrumkit()
 {
@@ -259,21 +163,6 @@ void GuiShortcutsCommandsTest::testLoadNextAndPreviousDrumkit()
 	___INFOLOG( "passed" );
 }
 
-void GuiShortcutsCommandsTest::testMasterVolume()
-{
-	___INFOLOG( "" );
-	helper()->expectInputs( { "100" } );
-	helper()->trigger( Action::MasterVolume );
-	helper()->waitUntil(
-		[]() {
-			return std::abs( song()->getVolume() - midiToVolume( 100 ) ) < 1e-4;
-		},
-		"volume was not set"
-	);
-	checkNotUndoable( Action::MasterVolume );
-	___INFOLOG( "passed" );
-}
-
 void GuiShortcutsCommandsTest::testSelectInstrument()
 {
 	___INFOLOG( "" );
@@ -286,123 +175,6 @@ void GuiShortcutsCommandsTest::testSelectInstrument()
 		"instrument was not selected"
 	);
 	checkNotUndoable( Action::SelectInstrument );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testStripVolumeSteps()
-{
-	___INFOLOG( "" );
-	auto pInstrument = instrument( 2 );
-	const float fInitial = pInstrument->getVolume();
-	CPPUNIT_ASSERT( fInitial < 1.4 );
-
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::StripVolumeIncrease );
-	helper()->waitUntil(
-		[=]() { return pInstrument->getVolume() > fInitial; },
-		"strip volume was not increased"
-	);
-	assertFloat( fInitial + 0.1, pInstrument->getVolume(), "increased volume" );
-
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::StripVolumeDecrease );
-	helper()->waitUntil(
-		[=]() { return pInstrument->getVolume() < fInitial + 0.05; },
-		"strip volume was not decreased"
-	);
-	assertFloat( fInitial, pInstrument->getVolume(), "decreased volume" );
-
-	checkNotUndoable( Action::StripVolumeIncrease );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testStripVolumeStepsStayInRange()
-{
-	___INFOLOG( "" );
-	auto pInstrument = instrument( 2 );
-	auto pHydrogen = helper()->getHydrogen();
-	// The volume range of a mixer strip.
-	const float fMax = 1.5;
-
-	// Returns whether MIDI feedback was sent, not whether it was set.
-	controller()->setStripVolume( 2, fMax, false );
-	assertFloat( fMax, pInstrument->getVolume(), "volume set up" );
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::StripVolumeIncrease );
-	// The relative change also selects the strip, which tells when the
-	// asynchronous action was handled.
-	helper()->waitUntil(
-		[=]() { return pHydrogen->getSelectedInstrumentNumber() == 2; },
-		"strip was not handled"
-	);
-	assertFloat(
-		fMax, pInstrument->getVolume(), "volume increased at maximum"
-	);
-
-	pHydrogen->setSelectedInstrumentNumber( 0 );
-	controller()->setStripVolume( 2, 0, false );
-	helper()->expectInputs( { "2" } );
-	helper()->trigger( Action::StripVolumeDecrease );
-	helper()->waitUntil(
-		[=]() { return pHydrogen->getSelectedInstrumentNumber() == 2; },
-		"strip was not handled"
-	);
-	assertFloat( 0, pInstrument->getVolume(), "volume decreased at minimum" );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testStripMuteAndSoloToggle()
-{
-	___INFOLOG( "" );
-	auto pInstrument = instrument( 3 );
-	CPPUNIT_ASSERT( !pInstrument->isMuted() && !pInstrument->isSoloed() );
-
-	for ( const bool bExpected : { true, false } ) {
-		helper()->expectInputs( { "3" } );
-		helper()->trigger( Action::StripMuteToggle );
-		helper()->waitUntil(
-			[=]() { return pInstrument->isMuted() == bExpected; },
-			"strip mute was not toggled"
-		);
-		helper()->expectInputs( { "3" } );
-		helper()->trigger( Action::StripSoloToggle );
-		helper()->waitUntil(
-			[=]() { return pInstrument->isSoloed() == bExpected; },
-			"strip solo was not toggled"
-		);
-	}
-	checkNotUndoable( Action::StripSoloToggle );
-	___INFOLOG( "passed" );
-}
-
-void GuiShortcutsCommandsTest::testStripVolumeAndPan()
-{
-	___INFOLOG( "" );
-	auto pInstrument = instrument( 4 );
-
-	helper()->expectInputs( { "4", "100" } );
-	helper()->trigger( Action::StripVolume );
-	helper()->waitUntil(
-		[=]() {
-			return std::abs( pInstrument->getVolume() - midiToVolume( 100 ) ) <
-				   1e-4;
-		},
-		"strip volume was not set"
-	);
-
-	helper()->expectInputs( { "4", "32" } );
-	helper()->trigger( Action::StripPan );
-	helper()->waitUntil(
-		[=]() {
-			return std::abs(
-					   pInstrument->getPanWithRangeFrom0To1() -
-					   32.0 / static_cast<float>( Midi::ParameterMaximum )
-				   ) < 1e-4;
-		},
-		"strip pan was not set"
-	);
-
-	checkNotUndoable( Action::StripPan );
 	___INFOLOG( "passed" );
 }
 

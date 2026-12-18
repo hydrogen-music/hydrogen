@@ -1368,6 +1368,28 @@ Implemented on 2026-12-18:
   `findChildren<MixerLine*>()` returns wrong addresses. Tests look them up
   via `findChildren<QWidget*>()` and `dynamic_cast`.
 
+### 13b: Master strip, mixer buttons and the `Strip…` actions
+
+Implemented on 2026-12-18:
+
+- New actions 1220 to 1227 (`HumanizeVelocityIncrease` / `…Decrease`,
+  `HumanizeTimeIncrease` / `…Decrease`, `SwingIncrease` / `…Decrease`,
+  `ShowInstrumentPeaksToggle`, `ShowMixerSettings`) without arguments.
+- Strings (decided 2026-12-18): the humanize and swing descriptions are
+  reused with (+) / (−). "Show instrument peaks" and "Mixer Settings" moved
+  unchanged into `CommonStrings`.
+- The master actions (`MasterMute`, `MasterUnmute`, `MasterMuteToggle`,
+  `MasterVolumeIncrease` / `…Decrease`, `MasterVolume`) and the `Strip…`
+  actions do not send MIDI actions anymore. They act on the widgets of the
+  master strip and of the strip of the instrument asked for, and are
+  undoable like them. Steps are the keyboard steps of the widgets. Values
+  asked for are still MIDI values (0 to 127), mapped to the range of the
+  widget. Like edits of their widgets, the `Strip…` actions select their
+  instrument.
+- Clicks on the master mute button are not merged anymore (decided
+  2026-12-18 for all mute and solo buttons).
+- The mixer settings dialog is shown via `DialogProvider`.
+
 ## Phase 14: `SoundLibraryPanel`
 
 Added on 2026-12-16, navigation and folders revised the same day. All

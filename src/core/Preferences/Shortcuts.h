@@ -378,6 +378,15 @@ public:
 		InstrumentPanDecrease = 1217,
 		InstrumentPlaySample = 1218,
 		StopAllSamples = 1219,
+		// Master strip and buttons
+		HumanizeVelocityIncrease = 1220,
+		HumanizeVelocityDecrease = 1221,
+		HumanizeTimeIncrease = 1222,
+		HumanizeTimeDecrease = 1223,
+		SwingIncrease = 1224,
+		SwingDecrease = 1225,
+		ShowInstrumentPeaksToggle = 1226,
+		ShowMixerSettings = 1227,
 
 		// Sound library
 		LoadNextDrumkit = 1300,
@@ -718,7 +727,7 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistSong ) ==
 			   Shortcuts::Category::PlaylistEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::SelectInstrument ) ==
 			   Shortcuts::Category::PatternEditor );
-static_assert( Shortcuts::categoryOf( Shortcuts::Action::StopAllSamples ) ==
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::ShowMixerSettings ) ==
 			   Shortcuts::Category::Mixer );
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::PatternSizeDenominatorDecrease ) ==

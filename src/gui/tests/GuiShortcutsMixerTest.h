@@ -41,6 +41,15 @@ class GuiShortcutsMixerTest : public GuiTestFixture {
 	CPPUNIT_TEST( testWithoutSelectedInstrument );
 	CPPUNIT_TEST( testStaleStripsAreNotUsed );
 	CPPUNIT_TEST( testHomeAndEndKeys );
+	CPPUNIT_TEST( testMasterMute );
+	CPPUNIT_TEST( testMasterVolumeSteps );
+	CPPUNIT_TEST( testMasterVolume );
+	CPPUNIT_TEST( testHumanizeAndSwingSteps );
+	CPPUNIT_TEST( testShowInstrumentPeaksToggle );
+	CPPUNIT_TEST( testShowMixerSettings );
+	CPPUNIT_TEST( testStripMuteAndSoloToggle );
+	CPPUNIT_TEST( testStripVolumeSteps );
+	CPPUNIT_TEST( testStripVolumeAndPan );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -65,6 +74,25 @@ class GuiShortcutsMixerTest : public GuiTestFixture {
 	void testStaleStripsAreNotUsed();
 	/** Home and End set faders and rotaries to their maximum and minimum. */
 	void testHomeAndEndKeys();
+	/** Each change of the master mute is an undo step of its own. Muting a
+	 * muted master adds none. */
+	void testMasterMute();
+	/** Steps of the master fader, merged into one undo step and within its
+	 * range. */
+	void testMasterVolumeSteps();
+	/** Sets the master fader to the value asked for. */
+	void testMasterVolume();
+	/** Steps of the rotaries of the master strip. */
+	void testHumanizeAndSwingSteps();
+	/** An application setting: no undo step. */
+	void testShowInstrumentPeaksToggle();
+	void testShowMixerSettings();
+	/** The strip actions select their instrument and act like the actions
+	 * for the selected instrument. */
+	void testStripMuteAndSoloToggle();
+	void testStripVolumeSteps();
+	/** MIDI values asked for are mapped to the range of the widgets. */
+	void testStripVolumeAndPan();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_MIXER_TEST_H

@@ -83,6 +83,12 @@ public:
 		void toggleSolo();
 		void stepVolume( int nSteps );
 		void stepPan( int nSteps );
+		/** Like an edit of the fader. Values beyond its range are
+		 * clamped. */
+		void setVolume( float fVolume );
+		/** Like an edit of the rotary. Values beyond its range are
+		 * clamped. */
+		void setPan( float fPan );
 		void playSample();
 		void stopAllSamples();
 
