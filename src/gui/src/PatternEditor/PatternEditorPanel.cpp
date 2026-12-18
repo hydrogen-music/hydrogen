@@ -450,7 +450,7 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	// Zoom buttons
 	m_pZoomInBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "plus.svg", "",
-		QSize( 9, 9 ), tr( "Zoom in" )
+		QSize( 9, 9 ), pCommonStrings->getZoomIn()
 	);
 	m_pZoomInBtn->setFocusPolicy( Qt::ClickFocus );
 	connect(
@@ -459,7 +459,7 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 
 	m_pZoomOutBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "minus.svg", "",
-		QSize( 9, 9 ), tr( "Zoom out" )
+		QSize( 9, 9 ), pCommonStrings->getZoomOut()
 	);
 	m_pZoomOutBtn->setFocusPolicy( Qt::ClickFocus );
 	connect(

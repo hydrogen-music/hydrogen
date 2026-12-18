@@ -53,9 +53,12 @@
 #include "SongEditor/PlaybackTrackWaveDisplay.h"
 #include "SongEditor/SongEditor.h"
 #include "SongEditor/SongEditorPanel.h"
+#include "SongEditor/SongEditorPanelBpmWidget.h"
+#include "SongEditor/SongEditorPanelTagWidget.h"
 #include "SongEditor/SongEditorPatternList.h"
 #include "SongEditor/SongEditorPositionRuler.h"
 #include "SongEditor/VirtualPatternDialog.h"
+#include "Widgets/AutomationPathView.h"
 #include "Widgets/Fader.h"
 #include "Widgets/InlineEdit.h"
 #include "Widgets/LCDSpinBox.h"
@@ -67,8 +70,10 @@
 #include <QFileInfo>
 #include <QItemSelectionModel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
+#include <QTableWidget>
 #include <QTest>
 #include <QToolButton>
 #include <QTreeView>
@@ -336,6 +341,53 @@ void hidePlaybackTrack()
 	helper()->waitForEvents();
 	CPPUNIT_ASSERT( !HydrogenApp::pPreferences()->getShowPlaybackTrack() );
 	CPPUNIT_ASSERT( !playbackTrackMenuAction()->isChecked() );
+}
+
+QToolButton* panelButton( const QString& sObjectName )
+{
+	auto pButton = songEditorPanel()->findChild<QToolButton*>( sObjectName );
+	CPPUNIT_ASSERT_MESSAGE( sObjectName.toStdString(), pButton != nullptr );
+	return pButton;
+}
+
+void setCursorColumn( int nColumn )
+{
+	songEditorPanel()->getSongEditor()->setCursorTo( GridPoint( nColumn, 0 ) );
+	CPPUNIT_ASSERT_EQUAL(
+		nColumn,
+		songEditorPanel()->getSongEditor()->getCursorPosition().getColumn()
+	);
+}
+
+/** Lets the tag dialog set @a sTag in the row it opened at. The row is
+ * stored in @a pRow, as exceptions must not cross Qt's event handling. */
+void expectTagDialog( const QString& sTag, std::shared_ptr<int> pRow )
+{
+	helper()->getDialogs()->expectDialog<SongEditorPanelTagWidget>(
+		[=]( SongEditorPanelTagWidget* pDialog ) {
+			*pRow = pDialog->tagTableWidget->currentRow();
+			if ( pDialog->tagTableWidget->currentItem() != nullptr ) {
+				pDialog->tagTableWidget->currentItem()->setText( sTag );
+			}
+			pDialog->okBtn->click();
+			return pDialog->result();
+		}
+	);
+}
+
+/** Lets the tempo marker dialog set @a fBpm at the column it opened at,
+ * which is stored in @a pColumn. */
+void expectTempoMarkerDialog( float fBpm, std::shared_ptr<int> pColumn )
+{
+	helper()->getDialogs()->expectDialog<SongEditorPanelBpmWidget>(
+		[=]( SongEditorPanelBpmWidget* pDialog ) {
+			// The dialog shows the column starting at 1.
+			*pColumn = static_cast<int>( pDialog->columnSpinBox->value() ) - 1;
+			pDialog->bpmSpinBox->setValue( fBpm );
+			pDialog->okBtn->click();
+			return pDialog->result();
+		}
+	);
 }
 
 void checkPlaybackTrackShown()
@@ -978,7 +1030,7 @@ void GuiShortcutsSongEditorTest::testTimelineMarkers()
 	helper()->waitForEvents();
 	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 1 ) );
 	CPPUNIT_ASSERT_DOUBLES_EQUAL( 150, tempoAt( 1 ), 1e-4 );
-	checkUndoStep( 1, QObject::tr( "Edit tempo marker" ) );
+	checkUndoStep( 1, commonStrings().getActionEditTempoMarker() );
 
 	// An existing marker is changed.
 	helper()->expectInputs( { "1", "160" } );
@@ -1349,5 +1401,315 @@ void GuiShortcutsSongEditorTest::testPlaybackTrackVolume()
 	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
 
 	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testTimelineEditTag()
+{
+	___INFOLOG( "" );
+	auto pTimeline = helper()->getSong()->getTimeline();
+	auto pUndoStack = helper()->getUndoStack();
+	setUpSongColumns( 4 );
+	setCursorColumn( 2 );
+
+	// Like its button, disabled in pattern mode.
+	helper()->trigger( Action::TimelineEditTag );
+	helper()->checkDialogs( true );
+
+	activateSongMode( true );
+	auto pRow = std::make_shared<int>( -1 );
+	expectTagDialog( "verse", pRow );
+	helper()->trigger( Action::TimelineEditTag );
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 2, *pRow );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "verse" ), pTimeline->getTagAtColumn( 2 ).toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL( 1, pUndoStack->count() );
+
+	// So far, the button opened it at column 0.
+	setCursorColumn( 3 );
+	expectTagDialog( "chorus", pRow );
+	auto pButton = panelButton( "TagButton" );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getActionEditTag().toStdString(),
+		pButton->toolTip().toStdString()
+	);
+	pButton->click();
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 3, *pRow );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "chorus" ), pTimeline->getTagAtColumn( 3 ).toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testTimelineEditTempoMarker()
+{
+	___INFOLOG( "" );
+	auto pTimeline = helper()->getSong()->getTimeline();
+	setUpSongColumns( 4 );
+	setCursorColumn( 2 );
+
+	// Like its button, disabled in pattern mode and while the Timeline is
+	// inactive.
+	helper()->trigger( Action::TimelineEditTempoMarker );
+	helper()->checkDialogs( true );
+	activateSongMode( true );
+	helper()->trigger( Action::TimelineEditTempoMarker );
+	helper()->checkDialogs( true );
+
+	CPPUNIT_ASSERT( controller()->activateTimeline( true ) );
+	helper()->waitForEvents();
+	auto pColumn = std::make_shared<int>( -1 );
+	expectTempoMarkerDialog( 140, pColumn );
+	helper()->trigger( Action::TimelineEditTempoMarker );
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 2, *pColumn );
+	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 2 ) );
+	CPPUNIT_ASSERT_EQUAL( 1, helper()->getUndoStack()->count() );
+
+	// So far, the button opened it at column 0.
+	setCursorColumn( 3 );
+	expectTempoMarkerDialog( 150, pColumn );
+	auto pButton = panelButton( "TempoMarkerButton" );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getActionEditTempoMarker().toStdString(),
+		pButton->toolTip().toStdString()
+	);
+	pButton->click();
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 3, *pColumn );
+	CPPUNIT_ASSERT( pTimeline->hasColumnTempoMarker( 3 ) );
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testClearPatternSequence()
+{
+	___INFOLOG( "" );
+	auto pUndoStack = helper()->getUndoStack();
+	auto isSequenceEmpty = []() {
+		for ( int nn = 0; nn < patterns()->size(); ++nn ) {
+			if ( !activeColumns( nn ).empty() ) {
+				return false;
+			}
+		}
+		return true;
+	};
+	setUpSongColumns( 3 );
+	const auto columnsBefore = activeColumns( 0 );
+	CPPUNIT_ASSERT( !columnsBefore.empty() );
+	const auto pBefore = helper()->snapshotSong();
+
+	helper()->getDialogs()->expectMessageBox(
+		QMessageBox::Information, QMessageBox::Cancel
+	);
+	helper()->trigger( Action::ClearPatternSequence );
+	helper()->checkDialogs( true );
+	CPPUNIT_ASSERT( activeColumns( 0 ) == columnsBefore );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	helper()->getDialogs()->expectMessageBox(
+		QMessageBox::Information, QMessageBox::Ok
+	);
+	helper()->trigger( Action::ClearPatternSequence );
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( isSequenceEmpty() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+
+	pUndoStack->undo();
+	helper()->waitForEvents();
+	auto pButton = panelButton( "ClearPatternSequenceButton" );
+	helper()->getDialogs()->expectMessageBox(
+		QMessageBox::Information, QMessageBox::Ok
+	);
+	pButton->click();
+	helper()->checkDialogs( true );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( isSequenceEmpty() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testPatternModes()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pSong = helper()->getSong();
+	auto pUndoStack = helper()->getUndoStack();
+	CPPUNIT_ASSERT( pSong->getPatternMode() == Song::PatternMode::Selected );
+
+	// Like their buttons, disabled in song mode.
+	activateSongMode( true );
+	helper()->trigger( Action::StackedPatternMode );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pSong->getPatternMode() == Song::PatternMode::Selected );
+	activateSongMode( false );
+
+	// Already active.
+	helper()->trigger( Action::SelectedPatternMode );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	pHydrogen->setSongModified( false );
+	const auto pBefore = helper()->snapshotSong();
+	helper()->trigger( Action::StackedPatternMode );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pSong->getPatternMode() == Song::PatternMode::Stacked );
+	CPPUNIT_ASSERT( pSong->getIsModified() );
+	CPPUNIT_ASSERT( panelButton( "StackedPatternModeButton" )->isChecked() );
+	checkUndoStep( 1, commonStrings().getStackedPatternMode() );
+
+	helper()->trigger( Action::SelectedPatternMode );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pSong->getPatternMode() == Song::PatternMode::Selected );
+	checkUndoStep( 2, commonStrings().getSelectedPatternMode() );
+	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
+
+	// The buttons do the same.
+	panelButton( "StackedPatternModeButton" )->click();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pSong->getPatternMode() == Song::PatternMode::Stacked );
+	checkUndoStep( 3, commonStrings().getStackedPatternMode() );
+	panelButton( "SelectedPatternModeButton" )->click();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pSong->getPatternMode() == Song::PatternMode::Selected );
+	checkUndoStep( 4, commonStrings().getSelectedPatternMode() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testPatternEditorLock()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pUndoStack = helper()->getUndoStack();
+	CPPUNIT_ASSERT( !pHydrogen->isPatternEditorLocked() );
+
+	// Like its button, disabled in pattern mode.
+	helper()->trigger( Action::PatternEditorLockedToggle );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pHydrogen->isPatternEditorLocked() );
+	CPPUNIT_ASSERT_EQUAL( 0, pUndoStack->count() );
+
+	activateSongMode( true );
+	pHydrogen->setSongModified( false );
+	const auto pBefore = helper()->snapshotSong();
+	helper()->trigger( Action::PatternEditorLockedToggle );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pHydrogen->isPatternEditorLocked() );
+	CPPUNIT_ASSERT( helper()->getSong()->getIsModified() );
+	checkUndoStep( 1, commonStrings().getActionTogglePatternEditorLock() );
+
+	// One step per press.
+	helper()->trigger( Action::PatternEditorLockedToggle );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( !pHydrogen->isPatternEditorLocked() );
+	CPPUNIT_ASSERT_EQUAL( 2, pUndoStack->count() );
+	helper()->checkUndoRedo( 2, pBefore, helper()->snapshotSong() );
+
+	panelButton( "PatternEditorLockedButton" )->click();
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT( pHydrogen->isPatternEditorLocked() );
+	checkUndoStep( 3, commonStrings().getActionTogglePatternEditorLock() );
+
+	activateSongMode( false );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSongEditorTest::testZoom()
+{
+	___INFOLOG( "" );
+	auto pPref = HydrogenApp::pPreferences();
+	auto pSongEditor = songEditorPanel()->getSongEditor();
+	auto pAutomation = songEditorPanel()->getAutomationPathView();
+	auto checkWidth = [&]( int nExpected ) {
+		CPPUNIT_ASSERT_EQUAL( nExpected, pSongEditor->getGridWidth() );
+		CPPUNIT_ASSERT_EQUAL( nExpected, pAutomation->getGridWidth() );
+		CPPUNIT_ASSERT_EQUAL(
+			nExpected, static_cast<int>( pPref->getSongEditorGridWidth() )
+		);
+	};
+	// The test preferences store a width beyond the limits, as older
+	// versions did.
+	CPPUNIT_ASSERT(
+		pPref->getSongEditorGridWidth() > SongEditor::nMaxGridWidth
+	);
+	const int nInitial = pSongEditor->getGridWidth();
+	CPPUNIT_ASSERT_EQUAL( SongEditor::nMaxGridWidth, nInitial );
+	CPPUNIT_ASSERT_EQUAL( nInitial, pAutomation->getGridWidth() );
+
+	// The ruler uses the clamped width as well, so a click hits the bar
+	// under the pointer.
+	setUpSongColumns( 12 );
+	activateSongMode( true );
+	auto pRuler = songEditorPanel()->getSongEditorPositionRuler();
+	QTest::mouseClick(
+		pRuler, Qt::LeftButton, Qt::NoModifier,
+		QPoint(
+			SongEditor::nMargin + 10 * nInitial + nInitial / 2,
+			pRuler->height() - 2
+		)
+	);
+	helper()->waitUntil(
+		[]() { return column() == 10; }, "click did not hit bar 10"
+	);
+	activateSongMode( false );
+
+	helper()->trigger( Action::SongEditorZoomOut );
+	checkWidth( nInitial - 1 );
+	helper()->trigger( Action::SongEditorZoomIn );
+	checkWidth( nInitial );
+
+	auto pZoomIn = songEditorPanel()->findChild<QWidget*>(
+		"SongEditorZoomInButton"
+	);
+	auto pZoomOut = songEditorPanel()->findChild<QWidget*>(
+		"SongEditorZoomOutButton"
+	);
+	CPPUNIT_ASSERT( pZoomIn != nullptr && pZoomOut != nullptr );
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getZoomIn().toStdString(),
+		pZoomIn->toolTip().toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL(
+		commonStrings().getZoomOut().toStdString(),
+		pZoomOut->toolTip().toStdString()
+	);
+	QTest::mouseClick( pZoomOut, Qt::LeftButton );
+	helper()->waitForEvents();
+	checkWidth( nInitial - 1 );
+	QTest::mouseClick( pZoomIn, Qt::LeftButton );
+	helper()->waitForEvents();
+	checkWidth( nInitial );
+
+	// The width stays within its limits.
+	for ( int nn = nInitial; nn <= SongEditor::nMaxGridWidth; ++nn ) {
+		helper()->trigger( Action::SongEditorZoomIn );
+	}
+	checkWidth( SongEditor::nMaxGridWidth );
+	for ( int nn = SongEditor::nMinGridWidth; nn <= SongEditor::nMaxGridWidth;
+		  ++nn ) {
+		helper()->trigger( Action::SongEditorZoomOut );
+	}
+	checkWidth( SongEditor::nMinGridWidth );
+
+	// A view, not part of the song.
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+
+	// The grid width is not restored between tests.
+	for ( int nn = SongEditor::nMinGridWidth; nn < nInitial; ++nn ) {
+		helper()->trigger( Action::SongEditorZoomIn );
+	}
+	checkWidth( nInitial );
+	pPref->setSongEditorGridWidth( SongEditor::nMaxGridWidth + 1 );
 	___INFOLOG( "passed" );
 }

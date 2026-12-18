@@ -1189,6 +1189,34 @@ Implemented on 2026-12-17:
 - `EditorPathExerciser` skips the load and edit actions, as they open
   dialogs.
 
+### 11c: Remaining buttons
+
+Implemented on 2026-12-18:
+
+- New actions 825 to 832 (`TimelineEditTag`, `TimelineEditTempoMarker`,
+  `ClearPatternSequence`, `SelectedPatternMode`, `StackedPatternMode`,
+  `PatternEditorLockedToggle`, `SongEditorZoomIn`, `SongEditorZoomOut`)
+  without arguments.
+- Strings (decided 2026-12-18): "Edit tempo marker", "Clear pattern
+  sequence", "selected pattern mode", "stacked pattern mode", "Zoom in" and
+  "Zoom out" were moved unchanged into `CommonStrings`. "Edit tag" and
+  "Toggle pattern editor lock" were added. The tag, tempo marker and zoom
+  buttons got them as tool tips.
+- `SongEditorPanel::editTag()`, `editTempoMarker()`, `clearSequence()`,
+  `setPatternMode()`, `togglePatternEditorLocked()`, `zoomIn()` and
+  `zoomOut()` are called by the buttons and the actions. Nothing happens
+  while a button is disabled.
+- The tag and tempo marker dialogs open at the column of the cursor. They
+  and the confirmation of clearing are shown by the `DialogProvider`.
+- New `SE_setPatternModeAction` and `SE_setPatternEditorLockedAction`, one
+  step per press. Choosing the active pattern mode adds no step.
+- Zoom bug fixed: the slots are named after what they do, and the clamped
+  width is stored and passed to the ruler and the automation view. Beyond
+  the plan, widths stored out of range by older versions are clamped on
+  startup, and the automation view starts at the width of the song editor
+  instead of 16.
+- `EditorPathExerciser` skips the three actions opening dialogs.
+
 ## Phase 12: `PatternEditorPanel`
 
 Added on 2026-12-16. Actions acting on the pattern size are no-ops while no

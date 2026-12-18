@@ -66,7 +66,12 @@ SongEditor::SongEditor( QWidget *parent, QScrollArea *pScrollView,
 	setFocusPolicy( Qt::StrongFocus );
 	setMouseTracking( true );
 
-	m_nGridWidth = pPref->getSongEditorGridWidth();
+	// Older versions stored widths beyond the limits.
+	m_nGridWidth = std::clamp(
+		static_cast<int>( pPref->getSongEditorGridWidth() ),
+		SongEditor::nMinGridWidth,
+		SongEditor::nMaxGridWidth
+	);
 	m_nGridHeight = pPref->getSongEditorGridHeight();
 
 	auto pSong = HydrogenApp::pEngine()->getSong();

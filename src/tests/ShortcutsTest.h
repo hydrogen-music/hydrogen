@@ -61,6 +61,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testPatternEditorRowActions );
 	CPPUNIT_TEST( testSongEditorPatternListActions );
 	CPPUNIT_TEST( testSongEditorPlaybackTrackActions );
+	CPPUNIT_TEST( testSongEditorPanelActions );
 	CPPUNIT_TEST( testComponentEditorActions );
 	CPPUNIT_TEST( testInstrumentEditorActions );
 	CPPUNIT_TEST( testMainToolBarActions );
@@ -111,6 +112,8 @@ public:
 	 * navigation through its rows. */
 	void testSongEditorPatternListActions();
 	void testSongEditorPlaybackTrackActions();
+	/** Buttons of the song editor panel without argument. */
+	void testSongEditorPanelActions();
 	void testComponentEditorActions();
 	void testInstrumentEditorActions();
 	/** Buttons of the main toolbar and the BeatCounter. */

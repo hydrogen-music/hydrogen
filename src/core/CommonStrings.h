@@ -755,6 +755,29 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sActionEditPlaybackTrack;
 	}
+	const QString& getActionEditTag() const { return m_sActionEditTag; }
+	const QString& getActionEditTempoMarker() const
+	{
+		return m_sActionEditTempoMarker;
+	}
+	const QString& getActionClearPatternSequence() const
+	{
+		return m_sActionClearPatternSequence;
+	}
+	const QString& getSelectedPatternMode() const
+	{
+		return m_sSelectedPatternMode;
+	}
+	const QString& getStackedPatternMode() const
+	{
+		return m_sStackedPatternMode;
+	}
+	const QString& getActionTogglePatternEditorLock() const
+	{
+		return m_sActionTogglePatternEditorLock;
+	}
+	const QString& getZoomIn() const { return m_sZoomIn; }
+	const QString& getZoomOut() const { return m_sZoomOut; }
 
 	// Mixer/Instrument-Editor control actions: each is used both as the undo
 	// history description and as the tooltip of the corresponding widget.
@@ -1304,6 +1327,17 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionAddPlaybackTrack;
 	QString m_sActionDeletePlaybackTrack;
 	QString m_sActionEditPlaybackTrack;
+
+	// Song editor panel: tooltips of its buttons, descriptions of their
+	// shortcuts, and partly undo history descriptions.
+	QString m_sActionEditTag;
+	QString m_sActionEditTempoMarker;
+	QString m_sActionClearPatternSequence;
+	QString m_sSelectedPatternMode;
+	QString m_sStackedPatternMode;
+	QString m_sActionTogglePatternEditorLock;
+	QString m_sZoomIn;
+	QString m_sZoomOut;
 
 	QString m_sErrorNotFound;
 	QString m_sErrorNotFoundShort;

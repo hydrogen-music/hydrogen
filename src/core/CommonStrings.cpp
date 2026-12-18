@@ -1056,6 +1056,28 @@ CommonStrings::CommonStrings(){
 	 *  instance of the playback track within the sample editor. */
 	m_sActionEditPlaybackTrack = tr( "Edit playback track" );
 
+	/*: Tool tip of the button opening the tag dialog of the song editor at
+	 *  the column of the cursor. */
+	m_sActionEditTag = tr( "Edit tag" );
+	/*: Shown in the undo history and as tool tip of the button opening the
+	 *  tempo marker dialog of the song editor at the column of the
+	 *  cursor. */
+	m_sActionEditTempoMarker = tr( "Edit tempo marker" );
+	/*: Tool tip of the button in the song editor removing all patterns from
+	 *  the song. */
+	m_sActionClearPatternSequence = tr( "Clear pattern sequence" );
+	/*: Tool tip of the button in the song editor letting pattern mode play
+	 *  only the selected pattern. Shown in the undo history as well. */
+	m_sSelectedPatternMode = tr( "Selected pattern mode" );
+	/*: Tool tip of the button in the song editor letting pattern mode play
+	 *  several patterns at once. Shown in the undo history as well. */
+	m_sStackedPatternMode = tr( "Stacked pattern mode" );
+	/*: Shown in the undo history when locking or unlocking the pattern
+	 *  editor in song mode. */
+	m_sActionTogglePatternEditorLock = tr( "Toggle pattern editor lock" );
+	m_sZoomIn = tr( "Zoom in" );
+	m_sZoomOut = tr( "Zoom out" );
+
 	m_sErrorNotFound = tr( "File could not be found!" );
 	/*: Shorter version of missing file warning. E.g. used as a prefix for the
 	 *  song path in the Playlist editor.*/

@@ -53,6 +53,12 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testPlaybackTrackDeleteAndEdit );
 	CPPUNIT_TEST( testPlaybackTrackMute );
 	CPPUNIT_TEST( testPlaybackTrackVolume );
+	CPPUNIT_TEST( testTimelineEditTag );
+	CPPUNIT_TEST( testTimelineEditTempoMarker );
+	CPPUNIT_TEST( testClearPatternSequence );
+	CPPUNIT_TEST( testPatternModes );
+	CPPUNIT_TEST( testPatternEditorLock );
+	CPPUNIT_TEST( testZoom );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -104,6 +110,16 @@ class GuiShortcutsSongEditorTest : public GuiTestFixture {
 	void testPlaybackTrackDeleteAndEdit();
 	void testPlaybackTrackMute();
 	void testPlaybackTrackVolume();
+	/** The tag and tempo marker dialogs open at the column of the cursor,
+	 * for the actions and the buttons. */
+	void testTimelineEditTag();
+	void testTimelineEditTempoMarker();
+	void testClearPatternSequence();
+	void testPatternModes();
+	void testPatternEditorLock();
+	/** The buttons and actions zoom in the direction they are named after
+	 * and store the clamped width. */
+	void testZoom();
 };
 
 #endif	// H2C_GUI_SHORTCUTS_SONG_EDITOR_TEST_H

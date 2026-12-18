@@ -1274,6 +1274,30 @@ void ShortcutHandler::executeSongEditor( H2Core::Shortcuts::Action action,
 	case Shortcuts::Action::PlaybackTrackMuteToggle:
 		pSongEditorPanel->togglePlaybackTrackMute();
 		return;
+	case Shortcuts::Action::TimelineEditTag:
+		pSongEditorPanel->editTag();
+		return;
+	case Shortcuts::Action::TimelineEditTempoMarker:
+		pSongEditorPanel->editTempoMarker();
+		return;
+	case Shortcuts::Action::ClearPatternSequence:
+		pSongEditorPanel->clearSequence();
+		return;
+	case Shortcuts::Action::SelectedPatternMode:
+		pSongEditorPanel->setPatternMode( Song::PatternMode::Selected );
+		return;
+	case Shortcuts::Action::StackedPatternMode:
+		pSongEditorPanel->setPatternMode( Song::PatternMode::Stacked );
+		return;
+	case Shortcuts::Action::PatternEditorLockedToggle:
+		pSongEditorPanel->togglePatternEditorLocked();
+		return;
+	case Shortcuts::Action::SongEditorZoomIn:
+		pSongEditorPanel->zoomIn();
+		return;
+	case Shortcuts::Action::SongEditorZoomOut:
+		pSongEditorPanel->zoomOut();
+		return;
 	case Shortcuts::Action::JumpToBar:
 		pSongEditorPanel->getSongEditorPositionRuler()->locateToColumn(
 			nColumn

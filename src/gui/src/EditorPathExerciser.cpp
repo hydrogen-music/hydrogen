@@ -100,6 +100,10 @@ void EditorPathExerciser::buildActionList()
 		// Playback track dialogs
 		Shortcuts::Action::PlaybackTrackLoad,
 		Shortcuts::Action::PlaybackTrackEdit,
+		// Song editor dialogs
+		Shortcuts::Action::TimelineEditTag,
+		Shortcuts::Action::TimelineEditTempoMarker,
+		Shortcuts::Action::ClearPatternSequence,
 		// Playlist dialogs
 		Shortcuts::Action::NewPlaylist,
 		Shortcuts::Action::OpenPlaylist,

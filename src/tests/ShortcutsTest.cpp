@@ -1169,6 +1169,42 @@ void ShortcutsTest::testSongEditorPlaybackTrackActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testSongEditorPanelActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::TimelineEditTag, s.getActionEditTag() },
+		{ Action::TimelineEditTempoMarker, s.getActionEditTempoMarker() },
+		{ Action::ClearPatternSequence, s.getActionClearPatternSequence() },
+		{ Action::SelectedPatternMode, s.getSelectedPatternMode() },
+		{ Action::StackedPatternMode, s.getStackedPatternMode() },
+		{ Action::PatternEditorLockedToggle,
+		  s.getActionTogglePatternEditorLock() },
+		{ Action::SongEditorZoomIn, s.getZoomIn() },
+		{ Action::SongEditorZoomOut, s.getZoomOut() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, info.homeCategory == Category::SongEditor
+		);
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "" );
 

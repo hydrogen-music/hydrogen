@@ -1006,6 +1006,32 @@ void Shortcuts::createActionInfoMap() {
 			&CommonStrings::getActionTogglePlaybackTrackMute } );
 
 	insertActionInfo(
+		Shortcuts::Action::TimelineEditTag,
+		Description::Common{ &CommonStrings::getActionEditTag } );
+	insertActionInfo(
+		Shortcuts::Action::TimelineEditTempoMarker,
+		Description::Common{ &CommonStrings::getActionEditTempoMarker } );
+	insertActionInfo(
+		Shortcuts::Action::ClearPatternSequence,
+		Description::Common{ &CommonStrings::getActionClearPatternSequence } );
+	insertActionInfo(
+		Shortcuts::Action::SelectedPatternMode,
+		Description::Common{ &CommonStrings::getSelectedPatternMode } );
+	insertActionInfo(
+		Shortcuts::Action::StackedPatternMode,
+		Description::Common{ &CommonStrings::getStackedPatternMode } );
+	insertActionInfo(
+		Shortcuts::Action::PatternEditorLockedToggle,
+		Description::Common{
+			&CommonStrings::getActionTogglePatternEditorLock } );
+	insertActionInfo(
+		Shortcuts::Action::SongEditorZoomIn,
+		Description::Common{ &CommonStrings::getZoomIn } );
+	insertActionInfo(
+		Shortcuts::Action::SongEditorZoomOut,
+		Description::Common{ &CommonStrings::getZoomOut } );
+
+	insertActionInfo(
 		Shortcuts::Action::SelectNextComponent,
 		Description::Common{ &CommonStrings::getActionSelectNextComponent } );
 	insertActionInfo(

@@ -457,7 +457,9 @@ class SE_editTimelineAction : public QUndoCommand {
 		bool bTempoMarkerPresent
 	)
 	{
-		setText( QObject::tr( "Edit tempo marker" ) );
+		setText( HydrogenApp::get_instance()
+					 ->getCommonStrings()
+					 ->getActionEditTempoMarker() );
 		m_nOldColumn = nOldColumn;
 		m_nNewColumn = nNewColumn;
 		m_fOldBpm = fOldBpm;
@@ -669,6 +671,54 @@ class SE_activateTimelineAction : public QUndoCommand {
 	}
 
 	bool m_bActivate;
+};
+
+/** Selected or stacked pattern mode, as its buttons in the song editor
+ * set it. */
+class SE_setPatternModeAction : public QUndoCommand {
+   public:
+	SE_setPatternModeAction(
+		H2Core::Song::PatternMode oldMode,
+		H2Core::Song::PatternMode newMode
+	)
+		: m_oldMode( oldMode ), m_newMode( newMode )
+	{
+		const auto pCommonStrings =
+			HydrogenApp::get_instance()->getCommonStrings();
+		setText(
+			newMode == H2Core::Song::PatternMode::Stacked
+				? pCommonStrings->getStackedPatternMode()
+				: pCommonStrings->getSelectedPatternMode()
+		);
+	}
+	virtual void undo() { HydrogenApp::pEngine()->setPatternMode( m_oldMode ); }
+	virtual void redo() { HydrogenApp::pEngine()->setPatternMode( m_newMode ); }
+
+   private:
+	H2Core::Song::PatternMode m_oldMode;
+	H2Core::Song::PatternMode m_newMode;
+};
+
+/** Locks or unlocks the pattern editor in song mode. */
+class SE_setPatternEditorLockedAction : public QUndoCommand {
+   public:
+	SE_setPatternEditorLockedAction( bool bLocked ) : m_bLocked( bLocked )
+	{
+		setText( HydrogenApp::get_instance()
+					 ->getCommonStrings()
+					 ->getActionTogglePatternEditorLock() );
+	}
+	virtual void undo()
+	{
+		HydrogenApp::pEngine()->setIsPatternEditorLocked( !m_bLocked );
+	}
+	virtual void redo()
+	{
+		HydrogenApp::pEngine()->setIsPatternEditorLocked( m_bLocked );
+	}
+
+   private:
+	bool m_bLocked;
 };
 
 // ~time line commands

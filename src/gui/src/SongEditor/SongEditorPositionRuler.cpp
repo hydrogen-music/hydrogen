@@ -38,6 +38,7 @@
 
 #include "SongEditor.h"
 #include "SongEditorPanel.h"
+#include "../DialogProvider.h"
 #include "SongEditorPanelBpmWidget.h"
 #include "SongEditorPanelTagWidget.h"
 #include "PlaybackTrackWaveDisplay.h"
@@ -68,7 +69,12 @@ SongEditorPositionRuler::SongEditorPositionRuler( QWidget *parent )
 	setAttribute(Qt::WA_OpaquePaintEvent);
 	setMouseTracking( true );
 
-	m_nGridWidth = pPref->getSongEditorGridWidth();
+	// Older versions stored widths beyond the limits.
+	m_nGridWidth = std::clamp(
+		static_cast<int>( pPref->getSongEditorGridWidth() ),
+		SongEditor::nMinGridWidth,
+		SongEditor::nMaxGridWidth
+	);
 
 	int nInitialWidth = SongEditor::nMargin + pPref->getMaxBars() * m_nGridWidth;
 
@@ -360,7 +366,7 @@ void SongEditorPositionRuler::showToolTip( const QPoint& pos, const QPoint& glob
 void SongEditorPositionRuler::showTagWidget( int nColumn )
 {
 	SongEditorPanelTagWidget dialog( this , nColumn );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void SongEditorPositionRuler::showBpmWidget( int nColumn )
@@ -376,7 +382,7 @@ void SongEditorPositionRuler::showBpmWidget( int nColumn )
 	update();
 	
 	SongEditorPanelBpmWidget dialog( this , nColumn, bTempoMarkerPresent );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 	
 	m_nActiveBpmWidgetColumn = -1;
 	update();

@@ -257,14 +257,18 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 
     m_pTimelineToolBar->addSeparator();
 
-	m_pTagButton = createButton( m_pTimelineToolBar, "", false );
-	connect( m_pTagButton, &QToolButton::clicked, [=]() {
-        m_pPositionRuler->showTagWidget( 0 );
-    });
-    m_pTempoMarkerButton = createButton( m_pTimelineToolBar, "", false );
+	m_pTagButton = createButton(
+		m_pTimelineToolBar, pCommonStrings->getActionEditTag(), false
+	);
+	m_pTagButton->setObjectName( "TagButton" );
+	connect( m_pTagButton, &QToolButton::clicked, [=]() { editTag(); } );
+	m_pTempoMarkerButton = createButton(
+		m_pTimelineToolBar, pCommonStrings->getActionEditTempoMarker(), false
+	);
+	m_pTempoMarkerButton->setObjectName( "TempoMarkerButton" );
 	connect( m_pTempoMarkerButton, &QToolButton::clicked, [=]() {
-        m_pPositionRuler->showBpmWidget( 0 );
-    });
+		editTempoMarker();
+	} );
 
 	////////////////////////////////////////////////////////////////////////////
 
@@ -292,8 +296,10 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	);
 
 	m_pClearButton = createButton(
-		m_pSongEditorToolBar, tr( "Clear pattern sequence" ), false
+		m_pSongEditorToolBar, pCommonStrings->getActionClearPatternSequence(),
+		false
 	);
+	m_pClearButton->setObjectName( "ClearPatternSequenceButton" );
 	m_pClearButton->setFixedSize(
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
@@ -316,26 +322,28 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	pPatternModeGroup->setExclusive( true );
 
 	m_pSinglePatternModeButton = new MidiLearnableToolButton(
-		m_pSongEditorToolBar, tr( "selected pattern mode" ) );
+		m_pSongEditorToolBar, pCommonStrings->getSelectedPatternMode() );
+	m_pSinglePatternModeButton->setObjectName( "SelectedPatternModeButton" );
 	m_pSinglePatternModeButton->setCheckable( true );
 	m_pSinglePatternModeButton->setFixedSize(
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
 	connect( m_pSinglePatternModeButton, &QToolButton::clicked, [=]() {
-		HydrogenApp::pEngine()->setPatternMode( Song::PatternMode::Selected );
-	});
+		setPatternMode( Song::PatternMode::Selected );
+	} );
 	pPatternModeGroup->addButton( m_pSinglePatternModeButton );
 	m_pSongEditorToolBar->addWidget( m_pSinglePatternModeButton );
 
 	m_pStackedPatternModeButton = new MidiLearnableToolButton(
-		m_pSongEditorToolBar, tr( "stacked pattern mode" ) );
+		m_pSongEditorToolBar, pCommonStrings->getStackedPatternMode() );
+	m_pStackedPatternModeButton->setObjectName( "StackedPatternModeButton" );
 	m_pStackedPatternModeButton->setCheckable( true );
 	m_pStackedPatternModeButton->setFixedSize(
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
 	connect( m_pStackedPatternModeButton, &QToolButton::clicked, [=]() {
-		HydrogenApp::pEngine()->setPatternMode( Song::PatternMode::Stacked );
-	});
+		setPatternMode( Song::PatternMode::Stacked );
+	} );
 	pPatternModeGroup->addButton( m_pStackedPatternModeButton );
 	m_pSongEditorToolBar->addWidget( m_pStackedPatternModeButton );
 
@@ -348,11 +356,9 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
 	m_pPatternEditorLockedButton->setObjectName( "PatternEditorLockedButton" );
-	connect( m_pPatternEditorLockedButton, &QToolButton::clicked, [=](){
-		auto pEngine = HydrogenApp::pEngine();
-		pEngine->setIsPatternEditorLocked(
-			! pEngine->isPatternEditorLocked() );
-	});
+	connect( m_pPatternEditorLockedButton, &QToolButton::clicked, [=]() {
+		togglePatternEditorLocked();
+	} );
 	m_pSongEditorToolBar->addWidget( m_pPatternEditorLockedButton );
 
 // ZOOM
@@ -360,20 +366,19 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	m_pHScrollBar->setObjectName( "SongEditorPanel HScrollBar" );
 	connect( m_pHScrollBar, SIGNAL(valueChanged(int)), this, SLOT( hScrollTo(int) ) );
 
-	// zoom-in btn
 	Button* pZoomInBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "plus.svg", "",
-		QSize( 9, 9 ) );
-	connect( pZoomInBtn, SIGNAL( clicked() ), this, SLOT( zoomOutBtnClicked() ) );
+		QSize( 9, 9 ), pCommonStrings->getZoomIn()
+	);
+	pZoomInBtn->setObjectName( "SongEditorZoomInButton" );
+	connect( pZoomInBtn, &QPushButton::clicked, [=]() { zoomIn(); } );
 
-
-
-	// zoom-out btn
 	Button* pZoomOutBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "minus.svg", "",
-		QSize( 9, 9 ) );
-	connect( pZoomOutBtn, SIGNAL( clicked() ), this, SLOT( zoomInBtnClicked() ) );
-
+		QSize( 9, 9 ), pCommonStrings->getZoomOut()
+	);
+	pZoomOutBtn->setObjectName( "SongEditorZoomOutButton" );
+	connect( pZoomOutBtn, &QPushButton::clicked, [=]() { zoomOut(); } );
 
 	QHBoxLayout *pHZoomLayout = new QHBoxLayout();
 	pHZoomLayout->setSpacing( 0 );
@@ -468,6 +473,7 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	m_pAutomationPathScrollView->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
 	m_pAutomationPathView = new AutomationPathView( m_pAutomationPathScrollView->viewport() );
 	m_pAutomationPathView->setObjectName( "SongEditorAutomationPathView" );
+	m_pAutomationPathView->setGridWidth( m_pSongEditor->getGridWidth() );
 	m_pAutomationPathScrollView->setWidget( m_pAutomationPathView );
 	m_pAutomationPathScrollView->setFixedHeight(
 		AutomationPathView::m_nMinimumHeight );
@@ -797,7 +803,7 @@ void SongEditorPanel::clearSequence()
 	}
 	const auto pSongPatternList = pSong->getPatternList();
 
-	if ( QMessageBox::information(
+	if ( DialogProvider::information(
 			 this, "Hydrogen",
 			 tr( "Warning, this will erase your pattern sequence.\nAre you "
 				 "sure?" ),
@@ -1070,38 +1076,77 @@ void SongEditorPanel::showPlaybackTrack( bool bVisible )
 	}
 }
 
-void SongEditorPanel::zoomInBtnClicked()
+void SongEditorPanel::zoomIn()
 {
+	setGridWidth( m_pSongEditor->getGridWidth() + 1 );
+}
+
+void SongEditorPanel::zoomOut()
+{
+	setGridWidth( m_pSongEditor->getGridWidth() - 1 );
+}
+
+void SongEditorPanel::setGridWidth( int nWidth )
+{
+	// The song editor clamps the width. The others and the preference
+	// follow it.
+	m_pSongEditor->setGridWidth( nWidth );
+	const int nClampedWidth = m_pSongEditor->getGridWidth();
+	m_pPositionRuler->setGridWidth( nClampedWidth );
+	m_pAutomationPathView->setGridWidth( nClampedWidth );
+
 	auto pPref = HydrogenApp::pPreferences();
-
-	unsigned width = m_pSongEditor->getGridWidth();
-	--width;
-	m_pSongEditor->setGridWidth( width );
-	m_pPositionRuler->setGridWidth( width );
-	m_pAutomationPathView->setGridWidth( width );
-
-	pPref->setSongEditorGridWidth( width );
+	pPref->setSongEditorGridWidth( nClampedWidth );
 	pPref->setSongEditorGridHeight( m_pSongEditor->getGridHeight() );
 
 	updateWidth();
 	updateEditors( Editor::Update::Background );
 }
 
-void SongEditorPanel::zoomOutBtnClicked()
+void SongEditorPanel::editTag()
 {
-	auto pPref = HydrogenApp::pPreferences();
+	if ( !m_pTagButton->isEnabled() ) {
+		return;
+	}
+	m_pPositionRuler->showTagWidget(
+		m_pSongEditor->getCursorPosition().getColumn()
+	);
+}
 
-	unsigned width = m_pSongEditor->getGridWidth();
-	++width;
-	m_pSongEditor->setGridWidth( width );
-	m_pPositionRuler->setGridWidth( width );
-	m_pAutomationPathView->setGridWidth( width );
+void SongEditorPanel::editTempoMarker()
+{
+	if ( !m_pTempoMarkerButton->isEnabled() ) {
+		return;
+	}
+	m_pPositionRuler->showBpmWidget(
+		m_pSongEditor->getCursorPosition().getColumn()
+	);
+}
 
-	pPref->setSongEditorGridWidth( width );
-	pPref->setSongEditorGridHeight( m_pSongEditor->getGridHeight() );
-	
-	updateWidth();
-	updateEditors( Editor::Update::Background );
+void SongEditorPanel::setPatternMode( Song::PatternMode mode )
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pSinglePatternModeButton->isEnabled() ||
+		 pSong->getPatternMode() == mode ) {
+		// The exclusive button group keeps the clicked button checked.
+		updatePatternMode();
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_setPatternModeAction( pSong->getPatternMode(), mode )
+	);
+}
+
+void SongEditorPanel::togglePatternEditorLocked()
+{
+	if ( !m_pPatternEditorLockedButton->isEnabled() ) {
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_setPatternEditorLockedAction(
+			!HydrogenApp::pEngine()->isPatternEditorLocked()
+		)
+	);
 }
 
 void SongEditorPanel::loadPlaybackTrack()

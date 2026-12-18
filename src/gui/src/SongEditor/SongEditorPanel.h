@@ -105,6 +105,25 @@ class SongEditorPanel : public QWidget,
 		 * the fader. */
 		void stepPlaybackTrackVolume( int nSteps );
 
+		/** Open the tag / tempo marker dialog at the column of the cursor,
+		 * as their buttons do. Nothing happens while a button is
+		 * disabled. */
+		void editTag();
+		void editTempoMarker();
+		/** Asks for confirmation and removes all patterns from the song as
+		 * one undo step. */
+		void clearSequence();
+		/** Switches the pattern mode as one undo step, as its buttons do.
+		 * Nothing happens in song mode or if @a mode is already active. */
+		void setPatternMode( H2Core::Song::PatternMode mode );
+		/** Locks or unlocks the pattern editor as one undo step, as its
+		 * button does. Nothing happens in pattern mode. */
+		void togglePatternEditorLocked();
+		/** Widens / narrows the cells of the song editor grid within its
+		 * limits, as the zoom buttons do. */
+		void zoomIn();
+		void zoomOut();
+
 		/** @returns `true` in case any of the child editors or sidebar has
 		 * focus.*/
 		bool hasSongEditorFocus() const;
@@ -148,18 +167,14 @@ class SongEditorPanel : public QWidget,
 		void vScrollTo( int value );
 		void hScrollTo( int value );
 
-		void clearSequence();
-		
 		void updatePlaybackFaderPeaks();
 		void updatePlayHeadPosition();
 
-		void zoomInBtnClicked();
-		void zoomOutBtnClicked();
-		
 		void faderChanged( WidgetWithInput* pRef );
 
 	private:
 		virtual void resizeEvent( QResizeEvent *ev ) override;
+		void setGridWidth( int nWidth );
 		/** Closes the playback-track volume-drag undo context (ADR 0027 /
 		 * T4.5) when the pointer leaves the panel. */
 		virtual void leaveEvent( QEvent* ev ) override;

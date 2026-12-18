@@ -224,6 +224,15 @@ public:
 		PlaybackTrackDelete = 822,
 		PlaybackTrackEdit = 823,
 		PlaybackTrackMuteToggle = 824,
+		// Buttons of the song editor panel
+		TimelineEditTag = 825,
+		TimelineEditTempoMarker = 826,
+		ClearPatternSequence = 827,
+		SelectedPatternMode = 828,
+		StackedPatternMode = 829,
+		PatternEditorLockedToggle = 830,
+		SongEditorZoomIn = 831,
+		SongEditorZoomOut = 832,
 
 		// Component editor, acting on the current component
 		SelectNextComponent		 	= 900,
@@ -688,6 +697,8 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::ToggleGridCell ) ==
 			   Shortcuts::Category::SongEditor );
 static_assert( Shortcuts::categoryOf(
 				   Shortcuts::Action::PlaybackTrackMuteToggle ) ==
+			   Shortcuts::Category::SongEditor );
+static_assert( Shortcuts::categoryOf( Shortcuts::Action::SongEditorZoomOut ) ==
 			   Shortcuts::Category::SongEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::LayerGain ) ==
 			   Shortcuts::Category::ComponentEditor );
