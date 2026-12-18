@@ -120,7 +120,10 @@ QList<QAction*> menuEntriesWithKey( const QKeySequence& keySequence )
 {
 	QList<QAction*> entries;
 	for ( auto* pAction : helper()->getMainForm()->findChildren<QAction*>() ) {
+		// Entries of context menus, like the ones of the sound library,
+		// show the key as well.
 		if ( qobject_cast<QMenu*>( pAction->parent() ) != nullptr &&
+			 pAction->shortcutContext() != Qt::WidgetShortcut &&
 			 pAction->shortcuts().contains( keySequence ) ) {
 			entries << pAction;
 		}

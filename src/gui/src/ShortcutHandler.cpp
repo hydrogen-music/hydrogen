@@ -531,12 +531,27 @@ std::optional<SoundLibraryInfo::Type> libraryTypeOf(
 	case Shortcuts::Action::LoadPrevDrumkit:
 	case Shortcuts::Action::DrumkitTreeSelectAbove:
 	case Shortcuts::Action::DrumkitTreeSelectBelow:
+	case Shortcuts::Action::DrumkitLoad:
+	case Shortcuts::Action::DrumkitProperties:
+	case Shortcuts::Action::DrumkitDuplicate:
+	case Shortcuts::Action::DrumkitDelete:
+	case Shortcuts::Action::DrumkitExport:
+	case Shortcuts::Action::LibraryInstrumentAdd:
 		return SoundLibraryInfo::Type::Drumkit;
 	case Shortcuts::Action::PatternTreeSelectAbove:
 	case Shortcuts::Action::PatternTreeSelectBelow:
+	case Shortcuts::Action::LibraryPatternAdd:
+	case Shortcuts::Action::LibraryPatternProperties:
+	case Shortcuts::Action::LibraryPatternDuplicate:
+	case Shortcuts::Action::LibraryPatternDelete:
 		return SoundLibraryInfo::Type::Pattern;
 	case Shortcuts::Action::SongTreeSelectAbove:
 	case Shortcuts::Action::SongTreeSelectBelow:
+	case Shortcuts::Action::LibrarySongLoad:
+	case Shortcuts::Action::LibrarySongProperties:
+	case Shortcuts::Action::LibrarySongDuplicate:
+	case Shortcuts::Action::LibrarySongDelete:
+	case Shortcuts::Action::LibrarySongOnlineImport:
 		return SoundLibraryInfo::Type::Song;
 	default:
 		return std::nullopt;
@@ -976,6 +991,30 @@ void ShortcutHandler::executeSoundLibrary( H2Core::Shortcuts::Action action )
 		break;
 	case Shortcuts::Action::FocusSoundLibrarySearch:
 		pPanel->focusSearch();
+		break;
+	// Context menu entries. Their tree was shown before, while the folder
+	// entries act on the shown one.
+	case Shortcuts::Action::DrumkitLoad:
+	case Shortcuts::Action::DrumkitProperties:
+	case Shortcuts::Action::DrumkitDuplicate:
+	case Shortcuts::Action::DrumkitDelete:
+	case Shortcuts::Action::DrumkitExport:
+	case Shortcuts::Action::LibraryInstrumentAdd:
+	case Shortcuts::Action::LibraryPatternAdd:
+	case Shortcuts::Action::LibraryPatternProperties:
+	case Shortcuts::Action::LibraryPatternDuplicate:
+	case Shortcuts::Action::LibraryPatternDelete:
+	case Shortcuts::Action::LibrarySongLoad:
+	case Shortcuts::Action::LibrarySongProperties:
+	case Shortcuts::Action::LibrarySongDuplicate:
+	case Shortcuts::Action::LibrarySongDelete:
+	case Shortcuts::Action::LibrarySongOnlineImport:
+	case Shortcuts::Action::LibraryFolderRemove:
+		pPanel->getCurrentTree()->triggerMenuEntry( action );
+		break;
+	case Shortcuts::Action::LibraryFolderAdd:
+		// Does not depend on the current item.
+		pPanel->getCurrentTree()->actionAddFolder();
 		break;
 
 	default:

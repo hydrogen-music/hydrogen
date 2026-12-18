@@ -401,6 +401,24 @@ public:
 		LibraryItemCollapse = 1309,
 		RescanSoundLibrary = 1310,
 		FocusSoundLibrarySearch = 1311,
+		// Context menu entries of the sound library
+		DrumkitLoad = 1312,
+		DrumkitProperties = 1313,
+		DrumkitDuplicate = 1314,
+		DrumkitDelete = 1315,
+		DrumkitExport = 1316,
+		LibraryInstrumentAdd = 1317,
+		LibraryPatternAdd = 1318,
+		LibraryPatternProperties = 1319,
+		LibraryPatternDuplicate = 1320,
+		LibraryPatternDelete = 1321,
+		LibrarySongLoad = 1322,
+		LibrarySongProperties = 1323,
+		LibrarySongDuplicate = 1324,
+		LibrarySongDelete = 1325,
+		LibrarySongOnlineImport = 1326,
+		LibraryFolderAdd = 1327,
+		LibraryFolderRemove = 1328,
 
 		/** null element indicating that no action was set*/
 		Null					 	= -1
@@ -730,7 +748,7 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::LoadNextDrumkit ) ==
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::LoadPrevDrumkit ) ==
 			   Shortcuts::Category::SoundLibrary );
 static_assert(
-	Shortcuts::categoryOf( Shortcuts::Action::FocusSoundLibrarySearch ) ==
+	Shortcuts::categoryOf( Shortcuts::Action::LibraryFolderRemove ) ==
 	Shortcuts::Category::SoundLibrary );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistNextSong ) ==
 			   Shortcuts::Category::PlaylistEditor );

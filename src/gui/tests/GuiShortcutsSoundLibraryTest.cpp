@@ -23,23 +23,40 @@
 
 #include "GuiShortcutsSoundLibraryTest.h"
 
+#include <core/Basics/Drumkit.h>
+#include <core/Basics/InstrumentList.h>
+#include <core/Basics/PatternList.h>
+#include <core/Basics/Song.h>
 #include <core/CommonStrings.h>
+#include <core/Helpers/Filesystem.h>
+#include <core/Hydrogen.h>
+#include <core/Preferences/Preferences.h>
 #include <core/Preferences/Shortcuts.h>
 #include <core/SoundLibrary/SoundLibraryInfo.h>
 
+#include "DrumkitPropertiesDialog.h"
 #include "HydrogenApp.h"
+#include "OnlineImportDialog/OnlineImportDialog.h"
+#include "PatternPropertiesDialog.h"
 #include "Rack/Rack.h"
 #include "Rack/SoundLibrary/DrumkitOpenDialog.h"
 #include "Rack/SoundLibrary/SoundLibraryPanel.h"
 #include "Rack/SoundLibrary/SoundLibraryTree.h"
+#include "ScriptedDialogProvider.h"
+#include "SongPropertiesDialog.h"
 
 #include <QApplication>
+#include <QDir>
+#include <QFileDialog>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QLineEdit>
 #include <QSignalSpy>
 #include <QTest>
 #include <QToolButton>
 #include <QUndoStack>
+
+#include <functional>
 
 using namespace H2Core;
 using Action = Shortcuts::Action;
@@ -128,6 +145,40 @@ QTreeWidgetItem* firstOfType( SoundLibraryTree* pTree, Type type )
 	}
 	CPPUNIT_FAIL( "no item of type found" );
 	return nullptr;
+}
+/** First item whose info fulfills @a predicate, with its parents
+ * expanded. */
+QTreeWidgetItem* itemWhere(
+	SoundLibraryTree* pTree,
+	const std::function<bool( const SoundLibraryInfo& )>& predicate
+)
+{
+	QTreeWidgetItemIterator it( pTree );
+	while ( *it != nullptr ) {
+		const auto entry = pTree->getRegistry().find( *it );
+		if ( entry != pTree->getRegistry().end() && entry->second != nullptr &&
+			 predicate( *entry->second ) ) {
+			for ( auto pParent = ( *it )->parent(); pParent != nullptr;
+				  pParent = pParent->parent() ) {
+				pParent->setExpanded( true );
+			}
+			return *it;
+		}
+		++it;
+	}
+	return nullptr;
+}
+
+std::shared_ptr<Song> song()
+{
+	return helper()->getHydrogen()->getSong();
+}
+
+/** Makes @a pItem current and the only selected item. */
+void makeCurrent( SoundLibraryTree* pTree, QTreeWidgetItem* pItem )
+{
+	pTree->clearSelection();
+	pTree->setCurrentItem( pItem );
 }
 }  // namespace
 
@@ -505,5 +556,355 @@ void GuiShortcutsSoundLibraryTest::testFocusSearch()
 	pField->clear();
 	pField->clearFocus();
 	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testMenuEntriesShowKeys()
+{
+	___INFOLOG( "" );
+	const auto pCommonStrings = helper()->getHydrogenApp()->getCommonStrings();
+	struct Case {
+		Type type;
+		Action action;
+		QString sEntry;
+	};
+	const std::vector<Case> cases{
+		{ Type::Drumkit, Action::DrumkitLoad,
+		  pCommonStrings->getMenuActionLoad() },
+		{ Type::Drumkit, Action::LibraryInstrumentAdd,
+		  pCommonStrings->getMenuActionAdd() },
+		{ Type::Pattern, Action::LibraryPatternDelete,
+		  pCommonStrings->getMenuActionDelete() },
+		{ Type::Song, Action::LibrarySongOnlineImport,
+		  pCommonStrings->getMenuActionOnlineImport() },
+		{ Type::Pattern, Action::ImportOnlinePattern,
+		  pCommonStrings->getMenuActionOnlineImport() },
+		{ Type::Song, Action::LibraryFolderRemove,
+		  pCommonStrings->getMenuActionRemoveDirFromSoundLibrary() },
+	};
+	int nKey = 0;
+	for ( const auto& [type, action, sEntry] : cases ) {
+		// A key of its own for each action.
+		const QKeySequence key( QString( "Ctrl+Shift+F%1" ).arg( ++nKey ) );
+		helper()->bindShortcut( action, key );
+		helper()->waitForEvents();
+		int nEntries = 0;
+		for ( auto pMenu : tree( type )->findChildren<QMenu*>() ) {
+			for ( auto pAction : pMenu->actions() ) {
+				if ( pAction->text() == sEntry && pAction->shortcut() == key ) {
+					++nEntries;
+				}
+			}
+		}
+		// At least in the menus for writable and read-only items.
+		CPPUNIT_ASSERT_MESSAGE(
+			QString::number( static_cast<int>( action ) ).toStdString(),
+			nEntries >= 2
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testDrumkitLoad()
+{
+	___INFOLOG( "" );
+	auto pTree = tree( Type::Drumkit );
+	const QString sLoaded = song()->getDrumkit()->getName();
+	const auto pBefore = helper()->snapshotSong();
+
+	// Neither a folder nor an instrument has the entry.
+	makeCurrent( pTree, pTree->topLevelItem( 0 ) );
+	hideLibrary( Type::Pattern );
+	helper()->trigger( Action::DrumkitLoad );
+	checkShown( Type::Drumkit );
+	auto pInstrument = firstOfType( pTree, Type::Instrument );
+	makeCurrent( pTree, pInstrument );
+	helper()->trigger( Action::DrumkitLoad );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		sLoaded.toStdString(), song()->getDrumkit()->getName().toStdString()
+	);
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+
+	auto pOther = itemWhere( pTree, [&]( const SoundLibraryInfo& info ) {
+		return info.getType() == Type::Drumkit && info.getName() != sLoaded;
+	} );
+	CPPUNIT_ASSERT( pOther != nullptr );
+	const QString sOther = pTree->getRegistry().at( pOther )->getName();
+	makeCurrent( pTree, pOther );
+	helper()->trigger( Action::DrumkitLoad );
+	helper()->waitUntil(
+		[=]() { return song()->getDrumkit()->getName() == sOther; },
+		"drumkit was not loaded"
+	);
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	pTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testInstrumentAdd()
+{
+	___INFOLOG( "" );
+	auto pTree = tree( Type::Drumkit );
+	library()->showTab( Type::Drumkit );
+	const int nBefore = song()->getDrumkit()->getInstruments()->size();
+
+	// The menu of a drumkit has no Add.
+	makeCurrent( pTree, firstOfType( pTree, Type::Drumkit ) );
+	helper()->trigger( Action::LibraryInstrumentAdd );
+	CPPUNIT_ASSERT_EQUAL(
+		nBefore, song()->getDrumkit()->getInstruments()->size()
+	);
+
+	auto pFirst = firstOfType( pTree, Type::Instrument );
+	auto pSecond = pTree->itemBelow( pFirst );
+	CPPUNIT_ASSERT(
+		pTree->getRegistry().at( pSecond )->getType() == Type::Instrument
+	);
+	makeCurrent( pTree, pFirst );
+	pSecond->setSelected( true );
+	helper()->trigger( Action::LibraryInstrumentAdd );
+	helper()->waitUntil(
+		[=]() {
+			return song()->getDrumkit()->getInstruments()->size() ==
+				   nBefore + 2;
+		},
+		"instruments were not added"
+	);
+	CPPUNIT_ASSERT( helper()->getUndoStack()->count() > 0 );
+	pTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testPatternAdd()
+{
+	___INFOLOG( "" );
+	auto pTree = tree( Type::Pattern );
+	library()->showTab( Type::Pattern );
+	const int nBefore = song()->getPatternList()->size();
+	const auto pBefore = helper()->snapshotSong();
+
+	makeCurrent( pTree, pTree->topLevelItem( 0 ) );
+	helper()->trigger( Action::LibraryPatternAdd );
+	CPPUNIT_ASSERT_EQUAL( nBefore, song()->getPatternList()->size() );
+
+	auto pFirst = firstOfType( pTree, Type::Pattern );
+	auto pSecond = pTree->itemBelow( pFirst );
+	makeCurrent( pTree, pFirst );
+	pSecond->setSelected( true );
+	helper()->trigger( Action::LibraryPatternAdd );
+	helper()->waitUntil(
+		[=]() { return song()->getPatternList()->size() == nBefore + 2; },
+		"patterns were not added"
+	);
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	pTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testPropertiesAndDuplicate()
+{
+	___INFOLOG( "" );
+	auto pDrumkitTree = tree( Type::Drumkit );
+	makeCurrent( pDrumkitTree, firstOfType( pDrumkitTree, Type::Drumkit ) );
+	helper()->expectCanceled<DrumkitPropertiesDialog>();
+	helper()->trigger( Action::DrumkitProperties );
+	helper()->expectCanceled<DrumkitPropertiesDialog>();
+	helper()->trigger( Action::DrumkitDuplicate );
+
+	auto pPatternTree = tree( Type::Pattern );
+	auto pPattern = firstOfType( pPatternTree, Type::Pattern );
+	makeCurrent( pPatternTree, pPattern );
+	helper()->expectCanceled<PatternPropertiesDialog>();
+	helper()->trigger( Action::LibraryPatternProperties );
+	helper()->expectCanceled<PatternPropertiesDialog>();
+	helper()->trigger( Action::LibraryPatternDuplicate );
+
+	auto pSongTree = tree( Type::Song );
+	makeCurrent( pSongTree, firstOfType( pSongTree, Type::Song ) );
+	helper()->expectCanceled<SongPropertiesDialog>();
+	helper()->trigger( Action::LibrarySongProperties );
+	helper()->expectCanceled<SongPropertiesDialog>();
+	helper()->trigger( Action::LibrarySongDuplicate );
+	helper()->checkDialogs( true );
+
+	// A folder below the top level has no menu.
+	auto pFolder = pPattern->parent();
+	CPPUNIT_ASSERT( pFolder != nullptr && pFolder->parent() != nullptr );
+	makeCurrent( pPatternTree, pFolder );
+	helper()->trigger( Action::LibraryPatternProperties );
+	helper()->checkDialogs( true );
+
+	// Disabled with several items selected.
+	makeCurrent( pPatternTree, pPattern );
+	pPatternTree->itemBelow( pPattern )->setSelected( true );
+	helper()->trigger( Action::LibraryPatternProperties );
+	helper()->trigger( Action::LibraryPatternDuplicate );
+	helper()->checkDialogs( true );
+	CPPUNIT_ASSERT_EQUAL( 0, helper()->getUndoStack()->count() );
+	pDrumkitTree->collapseAll();
+	pPatternTree->collapseAll();
+	pSongTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testDeleteReadOnlyIsNoOp()
+{
+	___INFOLOG( "" );
+	auto pDrumkitTree = tree( Type::Drumkit );
+	makeCurrent( pDrumkitTree, firstOfType( pDrumkitTree, Type::Drumkit ) );
+	helper()->trigger( Action::DrumkitDelete );
+	auto pPatternTree = tree( Type::Pattern );
+	makeCurrent( pPatternTree, firstOfType( pPatternTree, Type::Pattern ) );
+	helper()->trigger( Action::LibraryPatternDelete );
+	auto pSongTree = tree( Type::Song );
+	makeCurrent( pSongTree, firstOfType( pSongTree, Type::Song ) );
+	helper()->trigger( Action::LibrarySongDelete );
+	// No confirmation was asked for.
+	helper()->checkDialogs( true );
+	pDrumkitTree->collapseAll();
+	pPatternTree->collapseAll();
+	pSongTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testDeleteUserPattern()
+{
+	___INFOLOG( "" );
+	auto pTree = tree( Type::Pattern );
+	auto pSystemPattern = firstOfType( pTree, Type::Pattern );
+	const QString sSource =
+		pTree->getRegistry().at( pSystemPattern )->getPath();
+	QDir().mkpath( Filesystem::userPatternsDir() );
+	const QString sCopy = Filesystem::userPatternsDir() +
+						  "/shortcut-test-delete.h2pattern";
+	QFile::remove( sCopy );
+	CPPUNIT_ASSERT( QFile::copy( sSource, sCopy ) );
+	HydrogenApp::pEngine()->updateSoundLibrary( Type::Pattern );
+	QTreeWidgetItem* pItem = nullptr;
+	helper()->waitUntil(
+		[&]() {
+			pItem = itemWhere( pTree, [&]( const SoundLibraryInfo& info ) {
+				return QFileInfo( info.getPath() ) == QFileInfo( sCopy );
+			} );
+			return pItem != nullptr;
+		},
+		"copied pattern not listed"
+	);
+	makeCurrent( pTree, pItem );
+
+	helper()->getDialogs()->expectMessageBox(
+		QMessageBox::Warning, QMessageBox::Cancel
+	);
+	helper()->trigger( Action::LibraryPatternDelete );
+	helper()->checkDialogs( true );
+	CPPUNIT_ASSERT( QFile::exists( sCopy ) );
+
+	helper()->getDialogs()->expectMessageBox(
+		QMessageBox::Warning, QMessageBox::Ok
+	);
+	helper()->trigger( Action::LibraryPatternDelete );
+	helper()->checkDialogs( true );
+	CPPUNIT_ASSERT( !QFile::exists( sCopy ) );
+	pTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testDrumkitExport()
+{
+	___INFOLOG( "" );
+	auto pTree = tree( Type::Drumkit );
+	makeCurrent( pTree, firstOfType( pTree, Type::Drumkit ) );
+	helper()->expectCanceled<QFileDialog>();
+	helper()->trigger( Action::DrumkitExport );
+	helper()->checkDialogs( true );
+	pTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testSongLoadAndOnlineImport()
+{
+	___INFOLOG( "" );
+	auto pTree = tree( Type::Song );
+	auto pItem = firstOfType( pTree, Type::Song );
+	const QString sPath = pTree->getRegistry().at( pItem )->getPath();
+	CPPUNIT_ASSERT( song()->getPath() != sPath );
+	makeCurrent( pTree, pItem );
+	hideLibrary( Type::Drumkit );
+
+	helper()->trigger( Action::LibrarySongLoad );
+	checkShown( Type::Song );
+	helper()->waitUntil(
+		[=]() { return song()->getPath() == sPath; }, "song was not loaded"
+	);
+
+	helper()->expectCanceled<OnlineImportDialog>();
+	helper()->trigger( Action::LibrarySongOnlineImport );
+	helper()->checkDialogs( true );
+	pTree->collapseAll();
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSoundLibraryTest::testFolderAddAndRemove()
+{
+	___INFOLOG( "" );
+	auto pTree = tree( Type::Pattern );
+	library()->showTab( Type::Pattern );
+	// A folder holding a pattern, so it is listed.
+	const QString sDir =
+		QFileInfo( Filesystem::tmpDir() + "/shortcut-test-folder" )
+			.absoluteFilePath();
+	QDir( sDir ).removeRecursively();
+	CPPUNIT_ASSERT( QDir().mkpath( sDir ) );
+	auto pPattern = firstOfType( pTree, Type::Pattern );
+	CPPUNIT_ASSERT( QFile::copy(
+		pTree->getRegistry().at( pPattern )->getPath(),
+		sDir + "/folder.h2pattern"
+	) );
+
+	// Does not depend on the current item.
+	pTree->setCurrentItem( nullptr );
+	helper()->getDialogs()->expectDialog<QFileDialog>(
+		[=]( QFileDialog* pDialog ) {
+			pDialog->selectFile( sDir );
+			return static_cast<int>( QDialog::Accepted );
+		}
+	);
+	helper()->trigger( Action::LibraryFolderAdd );
+	helper()->checkDialogs( true );
+	auto customDirs = [&]() {
+		return HydrogenApp::pPreferences()->getCustomSoundLibraryDirs();
+	};
+	CPPUNIT_ASSERT( customDirs().contains( sDir ) );
+	CPPUNIT_ASSERT_EQUAL( 1, helper()->getUndoStack()->count() );
+
+	auto folderItem = [&]() -> QTreeWidgetItem* {
+		for ( int ii = 0; ii < pTree->topLevelItemCount(); ++ii ) {
+			if ( pTree->topLevelItem( ii )->toolTip( 0 ) == sDir ) {
+				return pTree->topLevelItem( ii );
+			}
+		}
+		return nullptr;
+	};
+	helper()->waitUntil(
+		[&]() { return folderItem() != nullptr; }, "folder not listed"
+	);
+
+	// Built-in folders cannot be removed.
+	auto pSystem = pTree->topLevelItem( 0 ) != folderItem()
+					   ? pTree->topLevelItem( 0 )
+					   : pTree->topLevelItem( 1 );
+	CPPUNIT_ASSERT( pSystem != nullptr && pSystem != folderItem() );
+	makeCurrent( pTree, pSystem );
+	helper()->trigger( Action::LibraryFolderRemove );
+	CPPUNIT_ASSERT( customDirs().contains( sDir ) );
+
+	makeCurrent( pTree, folderItem() );
+	helper()->trigger( Action::LibraryFolderRemove );
+	CPPUNIT_ASSERT( !customDirs().contains( sDir ) );
+	CPPUNIT_ASSERT_EQUAL( 2, helper()->getUndoStack()->count() );
+
+	QDir( sDir ).removeRecursively();
+	pTree->collapseAll();
 	___INFOLOG( "passed" );
 }

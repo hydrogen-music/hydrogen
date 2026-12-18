@@ -47,6 +47,7 @@
 #include "../Rack.h"
 #include <core/CommonStrings.h>
 #include "../../Compatibility/MouseEvent.h"
+#include "../../DialogProvider.h"
 #include "../../DrumkitPropertiesDialog.h"
 #include "../../HydrogenApp.h"
 #include "../../OnlineImportDialog/OnlineImportDialog.h"
@@ -77,19 +78,53 @@ SoundLibraryTree::SoundLibraryTree(
 
 	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
 
+	using Action = Shortcuts::Action;
+	auto byType = [&]( Action drumkit, Action pattern, Action song ) {
+		switch ( m_type ) {
+		case SoundLibraryInfo::Type::Drumkit:
+			return drumkit;
+		case SoundLibraryInfo::Type::Pattern:
+			return pattern;
+		default:
+			return song;
+		}
+	};
+	// Menus never shown in a tree of this type have no action.
+	auto bindEntry = [&]( QAction* pAction, Action action ) {
+		if ( action != Action::Null ) {
+			HydrogenApp::get_instance()->getShortcutHandler()->bind(
+				pAction, action, ShortcutHandler::Scope::ContextMenu
+			);
+			m_menuEntries[ pAction ] = action;
+		}
+		return pAction;
+	};
+
 	// Menus working on artifacts
 	auto addArtifactActions = [&]( QMenu* pMenu, bool bWritable, bool bAdd ) {
 		if ( m_bStandAlone ) {
 			return;
 		}
 		if ( bAdd ) {
-			m_multiSelectActions.insert( pMenu->addAction(
-				pCommonStrings->getMenuActionAdd(), this, SLOT( actionAdd() )
+			m_multiSelectActions.insert( bindEntry(
+				pMenu->addAction(
+					pCommonStrings->getMenuActionAdd(), this,
+					SLOT( actionAdd() )
+				),
+				byType(
+					Action::LibraryInstrumentAdd, Action::LibraryPatternAdd,
+					Action::Null
+				)
 			) );
 		}
 		else {
-			pMenu->addAction(
-				pCommonStrings->getMenuActionLoad(), this, SLOT( actionLoad() )
+			bindEntry(
+				pMenu->addAction(
+					pCommonStrings->getMenuActionLoad(), this,
+					SLOT( actionLoad() )
+				),
+				byType( Action::DrumkitLoad, Action::Null,
+						Action::LibrarySongLoad )
 			);
 		}
 		if ( m_type == SoundLibraryInfo::Type::Drumkit && bAdd ) {
@@ -97,17 +132,36 @@ SoundLibraryTree::SoundLibraryTree(
 			// instruments.
 			return;
 		}
-		pMenu->addAction(
-			pCommonStrings->getMenuActionProperties(), this,
-			SLOT( actionProperties() )
+		bindEntry(
+			pMenu->addAction(
+				pCommonStrings->getMenuActionProperties(), this,
+				SLOT( actionProperties() )
+			),
+			byType(
+				Action::DrumkitProperties, Action::LibraryPatternProperties,
+				Action::LibrarySongProperties
+			)
 		);
 		pMenu->addSeparator();
-		pMenu->addAction(
-			pCommonStrings->getMenuActionDuplicate(), this,
-			SLOT( actionDuplicate() )
+		bindEntry(
+			pMenu->addAction(
+				pCommonStrings->getMenuActionDuplicate(), this,
+				SLOT( actionDuplicate() )
+			),
+			byType(
+				Action::DrumkitDuplicate, Action::LibraryPatternDuplicate,
+				Action::LibrarySongDuplicate
+			)
 		);
-		auto pDeleteAction = pMenu->addAction(
-			pCommonStrings->getMenuActionDelete(), this, SLOT( actionDelete() )
+		auto pDeleteAction = bindEntry(
+			pMenu->addAction(
+				pCommonStrings->getMenuActionDelete(), this,
+				SLOT( actionDelete() )
+			),
+			byType(
+				Action::DrumkitDelete, Action::LibraryPatternDelete,
+				Action::LibrarySongDelete
+			)
 		);
 		m_multiSelectActions.insert( pDeleteAction );
 		if ( !bWritable ) {
@@ -119,22 +173,34 @@ SoundLibraryTree::SoundLibraryTree(
 			// versions. For songs "export" is already in use for rendering to
 			// audio and both songs and patterns can be easily moved using a
 			// file browser.
-			pMenu->addAction(
-				pCommonStrings->getMenuActionExport(), this,
-				SLOT( actionExport() )
+			bindEntry(
+				pMenu->addAction(
+					pCommonStrings->getMenuActionExport(), this,
+					SLOT( actionExport() )
+				),
+				Action::DrumkitExport
 			);
 			pMenu->addSeparator();
-			pMenu->addAction(
-				pCommonStrings->getMenuActionImport(), this,
-				SLOT( actionImport() )
+			bindEntry(
+				pMenu->addAction(
+					pCommonStrings->getMenuActionImport(), this,
+					SLOT( actionImport() )
+				),
+				Action::ImportDrumkit
 			);
 		}
 		else {
 			pMenu->addSeparator();
 		}
-		pMenu->addAction(
-			pCommonStrings->getMenuActionOnlineImport(), this,
-			SLOT( actionOnlineImport() )
+		bindEntry(
+			pMenu->addAction(
+				pCommonStrings->getMenuActionOnlineImport(), this,
+				SLOT( actionOnlineImport() )
+			),
+			byType(
+				Action::ImportOnlineDrumkit, Action::ImportOnlinePattern,
+				Action::LibrarySongOnlineImport
+			)
 		);
 	};
 
@@ -153,15 +219,22 @@ SoundLibraryTree::SoundLibraryTree(
 		if ( m_bStandAlone ) {
 			return;
 		}
-		auto pDeleteAction = pMenu->addAction(
-			pCommonStrings->getMenuActionRemoveDirFromSoundLibrary(), this, SLOT( actionRemoveFolder() )
+		auto pDeleteAction = bindEntry(
+			pMenu->addAction(
+				pCommonStrings->getMenuActionRemoveDirFromSoundLibrary(), this,
+				SLOT( actionRemoveFolder() )
+			),
+			Action::LibraryFolderRemove
 		);
 		if ( !bWritable ) {
 			pDeleteAction->setEnabled( false );
 		}
-		pMenu->addAction(
-			pCommonStrings->getMenuActionAddDirToSoundLibrary(), this,
-			SLOT( actionAddFolder() )
+		bindEntry(
+			pMenu->addAction(
+				pCommonStrings->getMenuActionAddDirToSoundLibrary(), this,
+				SLOT( actionAddFolder() )
+			),
+			Action::LibraryFolderAdd
 		);
 	};
 
@@ -501,7 +574,7 @@ void SoundLibraryTree::actionAdd()
 			const auto pPattern =
 				HydrogenApp::pEngine()->getCoreActionController()->loadPattern( it->second->getPath() );
 			if ( pPattern == nullptr ) {
-				QMessageBox::critical(
+				DialogProvider::critical(
 					this, "Hydrogen", pCommonStrings->getPatternLoadError()
 				);
 				continue;
@@ -586,7 +659,7 @@ void SoundLibraryTree::actionProperties()
 			this, pNewDrumkit, DrumkitPropertiesDialog::Action::None,
 			pNewDrumkit->getPath()
 		);
-		dialog.exec();
+		DialogProvider::exec( &dialog );
 	}
 	else if ( m_type == SoundLibraryInfo::Type::Pattern ) {
 		auto pPattern = Pattern::from(
@@ -602,7 +675,7 @@ void SoundLibraryTree::actionProperties()
 		PatternPropertiesDialog dialog(
 			this, pPattern, -1, PatternPropertiesDialog::Action::None
 		);
-		if ( dialog.exec() == QDialog::Accepted ) {
+		if ( DialogProvider::exec( &dialog ) == QDialog::Accepted ) {
 			pPattern->save( pPattern->getPath() );
 			HydrogenApp::pEngine()->updateSoundLibrary(
 				SoundLibraryInfo::Type::Pattern );
@@ -620,7 +693,7 @@ void SoundLibraryTree::actionProperties()
 		SongPropertiesDialog dialog(
 			this, pSong, SongPropertiesDialog::Action::None
 		);
-		if ( dialog.exec() == QDialog::Accepted ) {
+		if ( DialogProvider::exec( &dialog ) == QDialog::Accepted ) {
 			pSong->save( dialog.getChosenPath(), true, true );
 			HydrogenApp::pEngine()->updateSoundLibrary(
 				SoundLibraryInfo::Type::Song );
@@ -665,7 +738,7 @@ void SoundLibraryTree::actionDuplicate()
 				H2Core::Filesystem::userDrumkitsDir() + pNewDrumkit->getName()
 			)
 		);
-		dialog.exec();
+		DialogProvider::exec( &dialog );
 	}
 	else if ( m_type == SoundLibraryInfo::Type::Pattern ) {
 		auto pPattern = Pattern::from(
@@ -685,13 +758,13 @@ void SoundLibraryTree::actionDuplicate()
 				PatternPropertiesDialog::Action::SaveAs
 			)
 		);
-		if ( dialog.exec() == QDialog::Accepted ) {
+		if ( DialogProvider::exec( &dialog ) == QDialog::Accepted ) {
 			if ( pPattern->save( pPattern->getPath() ) ) {
 				HydrogenApp::pEngine()->updateSoundLibrary(
 					SoundLibraryInfo::Type::Pattern );
 			}
 			else {
-				QMessageBox::warning(
+				DialogProvider::warning(
 					this, "Hydrogen", pCommonStrings->getErrorPatternSaved()
 				);
 			}
@@ -713,7 +786,7 @@ void SoundLibraryTree::actionDuplicate()
 				SongPropertiesDialog::Action::SaveAs
 			)
 		);
-		if ( dialog.exec() == QDialog::Accepted ) {
+		if ( DialogProvider::exec( &dialog ) == QDialog::Accepted ) {
 			pSong->save( dialog.getChosenPath(), true, true );
 			HydrogenApp::pEngine()->updateSoundLibrary(
 				SoundLibraryInfo::Type::Song );
@@ -752,7 +825,7 @@ void SoundLibraryTree::actionDelete()
 
 		if ( it->second->getContext() == Filesystem::Context::System ||
 			 it->second->getContext() == Filesystem::Context::SessionReadOnly ) {
-			QMessageBox::warning(
+			DialogProvider::warning(
 				this, "Hydrogen",
 				QString( "%1 [%2] " )
 					.arg( it->second->getLabel() )
@@ -811,7 +884,7 @@ void SoundLibraryTree::actionDelete()
 				}
 			}
 			if ( bSampleContained ) {
-				QMessageBox::critical(
+				DialogProvider::critical(
 					this, "Hydrogen",
 					tr( "It is not possible to delete drumkit: \n  [%1]\nIt "
 						"contains "
@@ -837,7 +910,7 @@ void SoundLibraryTree::actionDelete()
 						  .arg( candidate.sTargetPath );
 	}
 
-	if ( QMessageBox::warning(
+	if ( DialogProvider::warning(
 			 this, "Hydrogen",
 			 tr( "Warning, the following will be deleted from "
 				 "disk.\nAre you sure?\n\n%1" )
@@ -879,7 +952,7 @@ void SoundLibraryTree::actionDelete()
 	QApplication::restoreOverrideCursor();
 
 	if ( bDeleteFailed ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen", tr( "Deletion failed." )
 		);
 	}
@@ -939,7 +1012,7 @@ void SoundLibraryTree::actionOnlineImport()
 	}
 
 	OnlineImportDialog dialog( this, type );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void SoundLibraryTree::actionAddFolder()
@@ -952,7 +1025,7 @@ void SoundLibraryTree::actionAddFolder()
 	fd.setDirectory( QDir::home() );
 	fd.setWindowTitle( pCommonStrings->getMenuActionAddDirToSoundLibrary() );
 	fd.setAcceptMode( QFileDialog::AcceptSave );
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -1013,6 +1086,81 @@ void SoundLibraryTree::recursivelyUpdateFont( QTreeWidgetItem* pItem )
 	}
 }
 
+QMenu* SoundLibraryTree::popupMenu()
+{
+	if ( m_bStandAlone || currentItem() == nullptr ) {
+		return nullptr;
+	}
+	QMenu* pMenu = nullptr;
+	auto it = m_registry.find( currentItem() );
+	if ( it != m_registry.end() && it->second != nullptr ) {
+		// Show popup menu for artifacts
+		if ( it->second->getContext() == Filesystem::Context::System ||
+			 it->second->getContext() ==
+				 Filesystem::Context::SessionReadOnly ) {
+			if ( it->second->getType() == SoundLibraryInfo::Type::Drumkit ||
+				 it->second->getType() == SoundLibraryInfo::Type::Song ) {
+				pMenu = m_pPopupMenuReadOnly;
+			}
+			else {
+				pMenu = m_pPopupMenuAddReadOnly;
+			}
+		}
+		else {
+			if ( it->second->getType() == SoundLibraryInfo::Type::Drumkit ||
+				 it->second->getType() == SoundLibraryInfo::Type::Song ) {
+				pMenu = m_pPopupMenu;
+			}
+			else {
+				pMenu = m_pPopupMenuAdd;
+			}
+		}
+
+		const bool bMultiSelect = selectedItems().size() > 1;
+		for ( auto* pAction : pMenu->actions() ) {
+			if ( pAction->isSeparator() ) {
+				continue;
+			}
+			if ( !m_multiSelectActions.contains( pAction ) ) {
+				pAction->setEnabled( !bMultiSelect );
+			}
+		}
+
+	}
+	else {
+		// Popup menu for top-level folders
+		for ( const auto& ppItem : m_internalDirs ) {
+			if ( ppItem == currentItem() ) {
+				pMenu = m_pPopupMenuDirReadOnly;
+				break;
+			}
+		}
+		for ( const auto& ppItem : m_customDirs ) {
+			if ( ppItem == currentItem() ) {
+				pMenu = m_pPopupMenuDir;
+				break;
+			}
+		}
+	}
+	return pMenu;
+}
+
+void SoundLibraryTree::triggerMenuEntry( Shortcuts::Action action )
+{
+	auto pMenu = popupMenu();
+	if ( pMenu == nullptr ) {
+		return;
+	}
+	for ( auto pAction : pMenu->actions() ) {
+		const auto it = m_menuEntries.find( pAction );
+		if ( it != m_menuEntries.end() && it->second == action ) {
+			// Does nothing while the entry is disabled.
+			pAction->trigger();
+			return;
+		}
+	}
+}
+
 void SoundLibraryTree::mousePressEvent( QMouseEvent* event )
 {
 	QTreeWidget::mousePressEvent( event );
@@ -1021,58 +1169,7 @@ void SoundLibraryTree::mousePressEvent( QMouseEvent* event )
 
 	if ( event->button() == Qt::RightButton && !m_bStandAlone &&
 		 currentItem() != nullptr ) {
-		QMenu* pMenu = nullptr;
-		auto it = m_registry.find( currentItem() );
-		if ( it != m_registry.end() && it->second != nullptr ) {
-			// Show popup menu for artifacts
-			if ( it->second->getContext() == Filesystem::Context::System ||
-				 it->second->getContext() ==
-					 Filesystem::Context::SessionReadOnly ) {
-				if ( it->second->getType() == SoundLibraryInfo::Type::Drumkit ||
-					 it->second->getType() == SoundLibraryInfo::Type::Song ) {
-					pMenu = m_pPopupMenuReadOnly;
-				}
-				else {
-					pMenu = m_pPopupMenuAddReadOnly;
-				}
-			}
-			else {
-				if ( it->second->getType() == SoundLibraryInfo::Type::Drumkit ||
-					 it->second->getType() == SoundLibraryInfo::Type::Song ) {
-					pMenu = m_pPopupMenu;
-				}
-				else {
-					pMenu = m_pPopupMenuAdd;
-				}
-			}
-
-			const bool bMultiSelect = selectedItems().size() > 1;
-			for ( auto* pAction : pMenu->actions() ) {
-				if ( pAction->isSeparator() ) {
-					continue;
-				}
-				if ( !m_multiSelectActions.contains( pAction ) ) {
-					pAction->setEnabled( !bMultiSelect );
-				}
-			}
-
-		}
-		else {
-			// Popup menu for top-level folders
-			for ( const auto& ppItem : m_internalDirs ) {
-				if ( ppItem == currentItem() ) {
-					pMenu = m_pPopupMenuDirReadOnly;
-					break;
-				}
-			}
-			for ( const auto& ppItem : m_customDirs ) {
-				if ( ppItem == currentItem() ) {
-					pMenu = m_pPopupMenuDir;
-					break;
-				}
-			}
-		}
-
+		auto pMenu = popupMenu();
 		if ( pMenu != nullptr ) {
 			pMenu->popup( pEv->globalPosition().toPoint() );
 		}

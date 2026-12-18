@@ -538,6 +538,74 @@ void Shortcuts::createActionInfoMap() {
 		Shortcuts::Action::FocusSoundLibrarySearch,
 		Description::Composed{ &CommonStrings::getSoundLibraryName,
 							   &CommonStrings::getSearchPlaceholder } );
+	insertActionInfo(
+		Shortcuts::Action::DrumkitLoad,
+		Description::Composed{ &CommonStrings::getDrumkitsLabel,
+							   &CommonStrings::getMenuActionLoad } );
+	insertActionInfo(
+		Shortcuts::Action::DrumkitProperties,
+		Description::Composed{ &CommonStrings::getDrumkitsLabel,
+							   &CommonStrings::getMenuActionProperties } );
+	insertActionInfo(
+		Shortcuts::Action::DrumkitDuplicate,
+		Description::Composed{ &CommonStrings::getDrumkitsLabel,
+							   &CommonStrings::getMenuActionDuplicate } );
+	insertActionInfo(
+		Shortcuts::Action::DrumkitDelete,
+		Description::Composed{ &CommonStrings::getDrumkitsLabel,
+							   &CommonStrings::getMenuActionDelete } );
+	insertActionInfo(
+		Shortcuts::Action::DrumkitExport,
+		Description::Composed{ &CommonStrings::getDrumkitsLabel,
+							   &CommonStrings::getMenuActionExport } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryInstrumentAdd,
+		Description::Composed{ &CommonStrings::getInstrumentButton,
+							   &CommonStrings::getMenuActionAdd } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryPatternAdd,
+		Description::Composed{ &CommonStrings::getPatternsLabel,
+							   &CommonStrings::getMenuActionAdd } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryPatternProperties,
+		Description::Composed{ &CommonStrings::getPatternsLabel,
+							   &CommonStrings::getMenuActionProperties } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryPatternDuplicate,
+		Description::Composed{ &CommonStrings::getPatternsLabel,
+							   &CommonStrings::getMenuActionDuplicate } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryPatternDelete,
+		Description::Composed{ &CommonStrings::getPatternsLabel,
+							   &CommonStrings::getMenuActionDelete } );
+	insertActionInfo(
+		Shortcuts::Action::LibrarySongLoad,
+		Description::Composed{ &CommonStrings::getSongsLabel,
+							   &CommonStrings::getMenuActionLoad } );
+	insertActionInfo(
+		Shortcuts::Action::LibrarySongProperties,
+		Description::Composed{ &CommonStrings::getSongsLabel,
+							   &CommonStrings::getMenuActionProperties } );
+	insertActionInfo(
+		Shortcuts::Action::LibrarySongDuplicate,
+		Description::Composed{ &CommonStrings::getSongsLabel,
+							   &CommonStrings::getMenuActionDuplicate } );
+	insertActionInfo(
+		Shortcuts::Action::LibrarySongDelete,
+		Description::Composed{ &CommonStrings::getSongsLabel,
+							   &CommonStrings::getMenuActionDelete } );
+	insertActionInfo(
+		Shortcuts::Action::LibrarySongOnlineImport,
+		Description::Composed{ &CommonStrings::getSongsLabel,
+							   &CommonStrings::getMenuActionOnlineImport } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryFolderAdd,
+		Description::Common{
+			&CommonStrings::getMenuActionAddDirToSoundLibrary } );
+	insertActionInfo(
+		Shortcuts::Action::LibraryFolderRemove,
+		Description::Common{
+			&CommonStrings::getMenuActionRemoveDirFromSoundLibrary } );
 
 	insertActionInfo( Shortcuts::Action::CountIn,
 					  QT_TRANSLATE_NOOP( "Shortcuts",

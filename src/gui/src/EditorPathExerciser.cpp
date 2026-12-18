@@ -145,6 +145,20 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::JackTimebaseToggle,
 		// Opens the modal mixer settings dialog.
 		Shortcuts::Action::ShowMixerSettings,
+		// Sound library entries opening dialogs or replacing the song.
+		Shortcuts::Action::DrumkitProperties,
+		Shortcuts::Action::DrumkitDuplicate,
+		Shortcuts::Action::DrumkitDelete,
+		Shortcuts::Action::DrumkitExport,
+		Shortcuts::Action::LibraryPatternProperties,
+		Shortcuts::Action::LibraryPatternDuplicate,
+		Shortcuts::Action::LibraryPatternDelete,
+		Shortcuts::Action::LibrarySongLoad,
+		Shortcuts::Action::LibrarySongProperties,
+		Shortcuts::Action::LibrarySongDuplicate,
+		Shortcuts::Action::LibrarySongDelete,
+		Shortcuts::Action::LibrarySongOnlineImport,
+		Shortcuts::Action::LibraryFolderAdd,
 	};
 
 	// The info map holds exactly the actions offered to the user, ordered

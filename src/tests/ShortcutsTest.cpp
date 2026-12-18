@@ -1419,6 +1419,70 @@ void ShortcutsTest::testSoundLibraryNavigationActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testSoundLibraryMenuActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	auto composed = []( const QString& sPrefix, const QString& sText ) {
+		return QString( "%1: %2" ).arg( sPrefix ).arg( sText );
+	};
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::DrumkitLoad,
+		  composed( s.getDrumkitsLabel(), s.getMenuActionLoad() ) },
+		{ Action::DrumkitProperties,
+		  composed( s.getDrumkitsLabel(), s.getMenuActionProperties() ) },
+		{ Action::DrumkitDuplicate,
+		  composed( s.getDrumkitsLabel(), s.getMenuActionDuplicate() ) },
+		{ Action::DrumkitDelete,
+		  composed( s.getDrumkitsLabel(), s.getMenuActionDelete() ) },
+		{ Action::DrumkitExport,
+		  composed( s.getDrumkitsLabel(), s.getMenuActionExport() ) },
+		{ Action::LibraryInstrumentAdd,
+		  composed( s.getInstrumentButton(), s.getMenuActionAdd() ) },
+		{ Action::LibraryPatternAdd,
+		  composed( s.getPatternsLabel(), s.getMenuActionAdd() ) },
+		{ Action::LibraryPatternProperties,
+		  composed( s.getPatternsLabel(), s.getMenuActionProperties() ) },
+		{ Action::LibraryPatternDuplicate,
+		  composed( s.getPatternsLabel(), s.getMenuActionDuplicate() ) },
+		{ Action::LibraryPatternDelete,
+		  composed( s.getPatternsLabel(), s.getMenuActionDelete() ) },
+		{ Action::LibrarySongLoad,
+		  composed( s.getSongsLabel(), s.getMenuActionLoad() ) },
+		{ Action::LibrarySongProperties,
+		  composed( s.getSongsLabel(), s.getMenuActionProperties() ) },
+		{ Action::LibrarySongDuplicate,
+		  composed( s.getSongsLabel(), s.getMenuActionDuplicate() ) },
+		{ Action::LibrarySongDelete,
+		  composed( s.getSongsLabel(), s.getMenuActionDelete() ) },
+		{ Action::LibrarySongOnlineImport,
+		  composed( s.getSongsLabel(), s.getMenuActionOnlineImport() ) },
+		{ Action::LibraryFolderAdd, s.getMenuActionAddDirToSoundLibrary() },
+		{ Action::LibraryFolderRemove,
+		  s.getMenuActionRemoveDirFromSoundLibrary() },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, info.homeCategory == Category::SoundLibrary
+		);
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.extraCategories.empty() );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "" );
 

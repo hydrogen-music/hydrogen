@@ -52,7 +52,6 @@ const QMap<QString, int> allowList = {
 	{ "PatternEditor/PatternEditorSidebar.cpp", 3 },
 	{ "PatternPropertiesDialog.cpp", 4 },
 	{ "PreferencesDialog/PreferencesDialog.cpp", 11 },
-	{ "Rack/SoundLibrary/SoundLibraryTree.cpp", 14 },
 	{ "SampleEditor/SampleEditor.cpp", 1 },
 	{ "SongEditor/SongEditorPanelBpmWidget.cpp", 2 },
 	{ "SongPropertiesDialog.cpp", 4 },

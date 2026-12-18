@@ -39,6 +39,16 @@ class GuiShortcutsSoundLibraryTest : public GuiTestFixture {
 	CPPUNIT_TEST( testOpenDialogTreeKeepsItsKeys );
 	CPPUNIT_TEST( testRescan );
 	CPPUNIT_TEST( testFocusSearch );
+	CPPUNIT_TEST( testMenuEntriesShowKeys );
+	CPPUNIT_TEST( testDrumkitLoad );
+	CPPUNIT_TEST( testInstrumentAdd );
+	CPPUNIT_TEST( testPatternAdd );
+	CPPUNIT_TEST( testPropertiesAndDuplicate );
+	CPPUNIT_TEST( testDeleteReadOnlyIsNoOp );
+	CPPUNIT_TEST( testDeleteUserPattern );
+	CPPUNIT_TEST( testDrumkitExport );
+	CPPUNIT_TEST( testSongLoadAndOnlineImport );
+	CPPUNIT_TEST( testFolderAddAndRemove );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -62,6 +72,26 @@ class GuiShortcutsSoundLibraryTest : public GuiTestFixture {
 	void testOpenDialogTreeKeepsItsKeys();
 	void testRescan();
 	void testFocusSearch();
+
+	// Context menu entries. They act like their entry in the menu of the
+	// current item and are no-ops where it is missing or disabled.
+	/** The keys are shown in the context menus. */
+	void testMenuEntriesShowKeys();
+	/** Undoable like loading a drumkit by the menu. */
+	void testDrumkitLoad();
+	/** Acts on all selected instruments. */
+	void testInstrumentAdd();
+	/** Acts on all selected patterns. */
+	void testPatternAdd();
+	/** Their dialogs are shown for a single item only. */
+	void testPropertiesAndDuplicate();
+	/** Disabled for system items. */
+	void testDeleteReadOnlyIsNoOp();
+	void testDeleteUserPattern();
+	void testDrumkitExport();
+	void testSongLoadAndOnlineImport();
+	/** Removing is possible for custom folders only. */
+	void testFolderAddAndRemove();
 };
 
 #endif

@@ -1481,6 +1481,25 @@ Implemented on 2026-12-18:
   handled by the tree. The tree of the Open from Library dialog keeps all
   its keys.
 
+### 14b: Context menu entries
+
+Implemented on 2026-12-18:
+
+- New actions 1312 to 1328 as in the table above, without arguments.
+- Strings (decided 2026-12-18): the tab labels are the prefixes, as in
+  14a, e.g. "Drumkits: Load", "Patterns: Properties", "Songs: Online
+  Import". "Pattern: Properties" was taken by `EditPatternProperties`.
+  "Instrument: Add" reuses the label of the instrument button. The folder
+  entries keep their texts. No new strings.
+- `SoundLibraryTree::triggerMenuEntry()` triggers the entry bound to the
+  action in the menu the current item would show (`popupMenu()`, shared
+  with the right click). Missing and disabled entries are no-ops.
+  `LibraryFolderAdd` calls `actionAddFolder()` directly.
+- The Import / Online Import entries are bound to `ImportDrumkit`,
+  `ImportOnlineDrumkit` and `ImportOnlinePattern`, so they show their keys.
+- All dialogs of `SoundLibraryTree` go through `DialogProvider`. The
+  actions opening them are skipped by `EditorPathExerciser`.
+
 ## Phase 15: `SampleEditor`
 
 Added on 2026-12-16. The actions only act while the sample editor is open
