@@ -29,6 +29,7 @@
 
 #include <QInputDialog>
 #include <QMessageBox>
+#include <QTest>
 
 namespace {
 ScriptedDialogProvider* dialogs()
@@ -200,6 +201,38 @@ void GuiDialogProviderTest::testWatchdogClosesBypassingDialog()
 	CPPUNIT_ASSERT_EQUAL( 1, static_cast<int>( failures.size() ) );
 	CPPUNIT_ASSERT( failures[0].contains( "bypassing the DialogProvider" ) );
 	CPPUNIT_ASSERT( failures[0].contains( "bypassing" ) );
+
+	___INFOLOG( "passed" );
+}
+
+void GuiDialogProviderTest::testHandlerMayShowDialog()
+{
+	___INFOLOG( "" );
+
+	// A handler may show the modal dialog it was given, e.g. to drive it
+	// with mouse events, for longer than the watchdog interval.
+	bool bVisible = false;
+	dialogs()->expectDialog<QDialog>( [&]( QDialog* pDialog ) {
+		pDialog->show();
+		QTest::qWait( 200 );
+		bVisible = pDialog->isVisible();
+		pDialog->hide();
+		return static_cast<int>( QDialog::Accepted );
+	} );
+
+	QDialog dialog;
+	dialog.setModal( true );
+	CPPUNIT_ASSERT_EQUAL(
+		static_cast<int>( QDialog::Accepted ), DialogProvider::exec( &dialog )
+	);
+	CPPUNIT_ASSERT( bVisible );
+	CPPUNIT_ASSERT( takeFailures().isEmpty() );
+
+	// Afterwards, the dialog is no exception anymore.
+	dialog.show();
+	QTest::qWait( 200 );
+	CPPUNIT_ASSERT( !dialog.isVisible() );
+	CPPUNIT_ASSERT_EQUAL( 1, static_cast<int>( takeFailures().size() ) );
 
 	___INFOLOG( "passed" );
 }

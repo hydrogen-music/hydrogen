@@ -38,6 +38,7 @@ class GuiDialogProviderTest : public GuiTestFixture {
 	CPPUNIT_TEST( testWrongDialogTypeIsRecorded );
 	CPPUNIT_TEST( testDialogsMustArriveInOrder );
 	CPPUNIT_TEST( testWatchdogClosesBypassingDialog );
+	CPPUNIT_TEST( testHandlerMayShowDialog );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -50,6 +51,7 @@ class GuiDialogProviderTest : public GuiTestFixture {
 	void testWrongDialogTypeIsRecorded();
 	void testDialogsMustArriveInOrder();
 	void testWatchdogClosesBypassingDialog();
+	void testHandlerMayShowDialog();
 };
 
 #endif	// H2C_GUI_DIALOG_PROVIDER_TEST_H

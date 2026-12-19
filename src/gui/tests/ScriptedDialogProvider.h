@@ -98,6 +98,9 @@ class ScriptedDialogProvider : public DialogProvider {
 	std::deque<Expectation> m_expectations;
 	QStringList m_failures;
 	QTimer m_watchdog;
+	/** The dialog passed to a handler right now. Handlers may show it, so
+	 * the watchdog must not take it for one bypassing the provider. */
+	QDialog* m_pHandledDialog = nullptr;
 };
 
 template <typename T>

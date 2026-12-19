@@ -24,6 +24,7 @@
 
 #include <QApplication>
 #include <QDialog>
+#include <QScopeGuard>
 
 namespace {
 QString iconToQString( QMessageBox::Icon icon )
@@ -184,6 +185,11 @@ int ScriptedDialogProvider::execDialog( QDialog* pDialog )
 		return static_cast<int>( expectation.answer );
 	}
 
+	// Restored also when a failing assertion in the handler throws.
+	const auto restore = qScopeGuard(
+		[this, pPrevious = m_pHandledDialog]() { m_pHandledDialog = pPrevious; }
+	);
+	m_pHandledDialog = pDialog;
 	const auto result = expectation.handler( pDialog );
 	if ( !result.has_value() ) {
 		addFailure( QString( "Expected %1 but got dialog %2" )
@@ -197,9 +203,9 @@ int ScriptedDialogProvider::execDialog( QDialog* pDialog )
 void ScriptedDialogProvider::checkForUnexpectedModalWidget()
 {
 	// This provider never shows a dialog itself, so any modal widget
-	// bypassed it.
+	// but the one handed to a handler bypassed it.
 	auto pWidget = QApplication::activeModalWidget();
-	if ( pWidget == nullptr ) {
+	if ( pWidget == nullptr || pWidget == m_pHandledDialog ) {
 		return;
 	}
 	addFailure(
