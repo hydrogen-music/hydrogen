@@ -33,6 +33,12 @@
 # so far but not the libraries themselves, which are only installed once all of
 # them are built.
 #
+# On Windows, a build with a cold ccache does not fit into the time limit, and
+# AppVeyor does not reliably save the cache of a job it kills. The build is
+# therefore stopped before (`windows/ci/build_with_deadline.py`) and the cache
+# is saved for failed builds as well. Each job continues where the previous one
+# stopped, as the cached objects never depend on the success of a job.
+#
 
 environment:
   GENERATOR: "MinGW Makefiles"
@@ -41,6 +47,9 @@ environment:
   # Without it, ccache does not cache compilations using the precompiled
   # header of src/gui.
   CCACHE_SLOPPINESS: 'pch_defines,time_macros'
+  # Does not run the preprocessor on a cache miss, which makes a build with a
+  # cold cache about a third slower otherwise.
+  CCACHE_DEPEND: 'true'
   matrix:
 
     - job_name: 'Ubuntu 22.04'
@@ -67,6 +76,10 @@ environment:
       # Set explicitly so it matches the cached directory. The default of
       # ccache 4 is not %APPDATA%\ccache, so that cache was never saved.
       CCACHE_DIR: 'C:\ccache'
+      # The build is stopped before the time limit when the cache is cold
+      # (see windows/ci/build_with_deadline.py). The cache filled so far must
+      # be saved nevertheless.
+      APPVEYOR_SAVE_CACHE_ON_ERROR: 'true'
 
 build:
   verbosity: detailed
@@ -615,6 +628,8 @@ for:
     cache: 'C:\ccache'
     before_build:
       cmd: |-
+          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --write-start %TEMP%\h2-job-start
+
           REM *** In case we are not at a tag, we append some additional information to a)
           REM *** indicate that the artifact is not an official release and b) allow use
           REM *** to track down which sources it corresponds to.
@@ -739,7 +754,12 @@ for:
       - cmd: |-
           REM *** Build ***
           set VERBOSE=1
-          cmake --build . -j %NUMBER_OF_PROCESSORS%
+          REM *** Stopped before the time limit of the job, leaving time for
+          REM     the tests and the packaging (about 12 minutes). With a cold
+          REM     ccache it may not finish. The job fails then, but saves the
+          REM     cache, so the next one gets further. ***
+          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --start-file %TEMP%\h2-job-start --minutes 42 -- cmake --build . -j %NUMBER_OF_PROCESSORS%
+          if %ERRORLEVEL% NEQ 0 exit /b 1
 
           REM *** Run tests and report results ***
           set H2_HOME=%APPVEYOR_BUILD_FOLDER%
@@ -772,7 +792,7 @@ for:
           REM *** Deploy other libraries ***
           set PYTHON=C:\Python38\python
           %PYTHON% -m pip install -r %APPVEYOR_BUILD_FOLDER%\windows\ci\requirements.txt
-          %PYTHON% -m pytest -p no:cacheprovider %APPVEYOR_BUILD_FOLDER%\windows\ci\test_copy_thirdparty_dlls.py
+          %PYTHON% -m pytest -p no:cacheprovider %APPVEYOR_BUILD_FOLDER%\windows\ci\test_copy_thirdparty_dlls.py %APPVEYOR_BUILD_FOLDER%\windows\ci\test_build_with_deadline.py
           %PYTHON% %APPVEYOR_BUILD_FOLDER%\windows\ci\copy_thirdparty_dlls.py --no-overwrite -V info -L %MSYS%\bin -d %APPVEYOR_BUILD_FOLDER%\build\windows\extralibs src/gui/hydrogen.exe src/core/libhydrogen-core-%TARGET_VERSION%.dll
 
           REM *** libcrypto and libssl are not picked up by the Python script above and needs to be copied manually ***
