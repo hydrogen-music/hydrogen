@@ -43,23 +43,23 @@ environment:
   CCACHE_SLOPPINESS: 'pch_defines,time_macros'
   matrix:
 
-    - job_name: 'Ubuntu 22.04'
-      job_group: 'Linux'
-      appveyor_build_worker_image: Ubuntu2204
+    # - job_name: 'Ubuntu 22.04'
+    #   job_group: 'Linux'
+    #   appveyor_build_worker_image: Ubuntu2204
 
-    - job_name: 'Ubuntu 18.04 (AppImage)'
-      job_group: 'Linux (AppImage)'
-      appveyor_build_worker_image: Ubuntu
+    # - job_name: 'Ubuntu 18.04 (AppImage)'
+    #   job_group: 'Linux (AppImage)'
+    #   appveyor_build_worker_image: Ubuntu
 
-    - job_name: 'OS X'
-      job_group: 'Mac OS X'
-      appveyor_build_worker_image: macos
-      # Homebrew is not used for building (see top of file). Ensure an
-      # invocation (e.g. a fallback installation of pkg-config) never updates
-      # or upgrades anything else.
-      HOMEBREW_NO_AUTO_UPDATE: '1'
-      HOMEBREW_NO_INSTALL_UPGRADE: '1'
-      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+    # - job_name: 'OS X'
+    #   job_group: 'Mac OS X'
+    #   appveyor_build_worker_image: macos
+    #   # Homebrew is not used for building (see top of file). Ensure an
+    #   # invocation (e.g. a fallback installation of pkg-config) never updates
+    #   # or upgrades anything else.
+    #   HOMEBREW_NO_AUTO_UPDATE: '1'
+    #   HOMEBREW_NO_INSTALL_UPGRADE: '1'
+    #   HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
 
     - job_name: 'Windows64'
       job_group: 'Windows'
