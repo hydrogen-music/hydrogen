@@ -1,9 +1,13 @@
 
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/config.h.in" "${CMAKE_CURRENT_BINARY_DIR}/config.h" @ONLY)
+# Separate from config.h, which almost every source includes: the display
+# version holds the git revision and changes with each commit.
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/display_version.h.in" "${CMAKE_CURRENT_BINARY_DIR}/display_version.h" @ONLY)
 
 file(GLOB_RECURSE hydrogen_INCLUDES *.h)
 file(GLOB_RECURSE hydrogen_SOURCES *.cpp *.cc *.c)
 list(APPEND hydrogen_INCLUDES ${CMAKE_CURRENT_BINARY_DIR}/config.h)
+list(APPEND hydrogen_INCLUDES ${CMAKE_CURRENT_BINARY_DIR}/display_version.h)
 
 add_library( hydrogen-core-${VERSION} ${H2CORE_LIBRARY_TYPE} ${hydrogen_SOURCES})
 

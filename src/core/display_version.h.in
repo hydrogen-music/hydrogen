@@ -1,0 +1,12 @@
+#ifndef H2C_DISPLAY_VERSION_H
+#define H2C_DISPLAY_VERSION_H
+
+/**
+ * Version of Hydrogen as shown to the user. Outside of releases it holds the
+ * git revision, so it changes with each commit. It is kept out of config.h,
+ * which almost every source includes, so only the sources using it have to
+ * be compiled again. Use H2Core::get_version() instead of including it.
+ */
+#define H2CORE_VERSION "@DISPLAY_VERSION@"
+
+#endif	// H2C_DISPLAY_VERSION_H
