@@ -206,6 +206,7 @@ font-weight: bold; "
 
 	m_pSampleWaveDisplayL =
 		new SampleWaveDisplay( this, WaveDisplay::Channel::Left );
+	m_pSampleWaveDisplayL->setObjectName( "SampleEditorWaveLeft" );
 	m_pSampleWaveDisplayL->setLayer(
 		m_pPreviewInstrumentOriginal->getComponent( 0 )->getLayer( 0 )
 	);
@@ -263,6 +264,7 @@ font-weight: bold; "
 	pSpinBoxContainerLayout->addWidget( pStartFrameLabel );
 
 	m_pLoopStartFrameSpinBox = new LCDSpinBox( pSpinBoxContainer );
+	m_pLoopStartFrameSpinBox->setObjectName( "SampleEditorStartFrame" );
 	m_pLoopStartFrameSpinBox->setMinimumWidth( 100 );
 	m_pLoopStartFrameSpinBox->setToolTip(
 		pCommonStrings->getActionAdjustSampleStartFrame()
@@ -274,7 +276,7 @@ font-weight: bold; "
 		[&]( double ) {
 			HydrogenApp::get_instance()->pushUndoCommand(
 				new SE_changeSliderAction(
-					SampleEditor::Slider::Start, m_loops.nStartFrame,
+					SampleEditor::Slider::Start, m_loops,
 					m_pLoopStartFrameSpinBox->value()
 				),
 				QString( "SampleEditor::slider::%1" )
@@ -293,6 +295,7 @@ font-weight: bold; "
 	pSpinBoxContainerLayout->addWidget( pLoopFrameLabel );
 
 	m_pLoopLoopFrameSpinBox = new LCDSpinBox( pSpinBoxContainer );
+	m_pLoopLoopFrameSpinBox->setObjectName( "SampleEditorLoopFrame" );
 	m_pLoopLoopFrameSpinBox->setMinimumWidth( 100 );
 	m_pLoopLoopFrameSpinBox->setToolTip(
 		pCommonStrings->getActionAdjustSampleLoopFrame()
@@ -304,7 +307,7 @@ font-weight: bold; "
 		[&]( double ) {
 			HydrogenApp::get_instance()->pushUndoCommand(
 				new SE_changeSliderAction(
-					SampleEditor::Slider::Loop, m_loops.nLoopFrame,
+					SampleEditor::Slider::Loop, m_loops,
 					m_pLoopLoopFrameSpinBox->value()
 				),
 				QString( "SampleEditor::slider::%1" )
@@ -369,6 +372,7 @@ font-weight: bold; "
 	pSpinBoxContainerLayout->addWidget( pEndFrameLabel );
 
 	m_pLoopEndFrameSpinBox = new LCDSpinBox( pSpinBoxContainer );
+	m_pLoopEndFrameSpinBox->setObjectName( "SampleEditorEndFrame" );
 	m_pLoopEndFrameSpinBox->setMinimumWidth( 100 );
 	m_pLoopEndFrameSpinBox->setToolTip(
 		pCommonStrings->getActionAdjustSampleEndFrame()
@@ -380,7 +384,7 @@ font-weight: bold; "
 		[&]( double ) {
 			HydrogenApp::get_instance()->pushUndoCommand(
 				new SE_changeSliderAction(
-					SampleEditor::Slider::End, m_loops.nEndFrame,
+					SampleEditor::Slider::End, m_loops,
 					m_pLoopEndFrameSpinBox->value()
 				),
 				QString( "SampleEditor::slider::%1" )
@@ -604,6 +608,7 @@ font-weight: bold; "
 
 	m_pApplyButton =
 		new Button( pButtonContainer, buttonSize, Button::Type::Push );
+	m_pApplyButton->setObjectName( "SampleEditorApply" );
 	m_pApplyButton->setText( pCommonStrings->getButtonApply() );
 	connect( m_pApplyButton, &QPushButton::clicked, [&]() {
 		QApplication::setOverrideCursor( Qt::WaitCursor );
@@ -885,8 +890,6 @@ void SampleEditor::stepMarker( Slider slider, int nSteps )
 	const long long nStep = std::max( 1LL, nFrames / 1000 );
 	const long long nNewFrame =
 		std::clamp( nFrame + nSteps * nStep, 0LL, nFrames - 1 );
-	// The spin box keeps its value while another marker pushes this one.
-	pSpinBox->setValue( nFrame, Event::Trigger::Suppress );
 	pSpinBox->setValue( nNewFrame );
 }
 
@@ -949,11 +952,8 @@ void SampleEditor::toggleEnvelopeType()
 
 void SampleEditor::apply()
 {
-	// The button is enabled again after a preview, even without changes.
-	// While it is disabled, click() does nothing.
-	if ( !m_bSampleEditorClean ) {
-		m_pApplyButton->click();
-	}
+	// Does nothing while the button is disabled, as without changes.
+	m_pApplyButton->click();
 }
 
 void SampleEditor::play()
@@ -1004,9 +1004,7 @@ void SampleEditor::setLoopStartFrame( long long nFrame )
 		m_loops.nEndFrame = m_loops.nStartFrame;
 	}
 
-	m_pLoopStartFrameSpinBox->setValue(
-		nFrameClamped, Event::Trigger::Suppress
-	);
+	updateMarkerSpinBoxes();
 
 	m_selectedSlider = Slider::Start;
 
@@ -1034,9 +1032,7 @@ void SampleEditor::setLoopLoopFrame( long long nFrame )
 		m_loops.nEndFrame = m_loops.nLoopFrame;
 	}
 
-	m_pLoopLoopFrameSpinBox->setValue(
-		nFrameClamped, Event::Trigger::Suppress
-	);
+	updateMarkerSpinBoxes();
 
 	m_selectedSlider = Slider::Loop;
 	setUnclean();
@@ -1063,7 +1059,7 @@ void SampleEditor::setLoopEndFrame( long long nFrame )
 		m_loops.nLoopFrame = m_loops.nEndFrame;
 	}
 
-	m_pLoopEndFrameSpinBox->setValue( nFrameClamped, Event::Trigger::Suppress );
+	updateMarkerSpinBoxes();
 
 	m_selectedSlider = Slider::End;
 	setUnclean();
@@ -1071,10 +1067,9 @@ void SampleEditor::setLoopEndFrame( long long nFrame )
 	updateSourceWaveDisplays();
 }
 
-void SampleEditor::setLoops( Sample::Loops newLoops )
+void SampleEditor::updateMarkerSpinBoxes()
 {
-	m_loops = newLoops;
-
+	// A marker may push the others, so all of them are updated.
 	m_pLoopStartFrameSpinBox->setValue(
 		m_loops.nStartFrame, Event::Trigger::Suppress
 	);
@@ -1084,6 +1079,13 @@ void SampleEditor::setLoops( Sample::Loops newLoops )
 	m_pLoopEndFrameSpinBox->setValue(
 		m_loops.nEndFrame, Event::Trigger::Suppress
 	);
+}
+
+void SampleEditor::setLoops( Sample::Loops newLoops )
+{
+	m_loops = newLoops;
+
+	updateMarkerSpinBoxes();
 	m_pLoopCountSpinBox->setValue( m_loops.nCount, Event::Trigger::Suppress );
 	if ( m_loops.mode == Sample::Loops::Mode::Forward ) {
 		m_pLoopModeComboBox->setCurrentIndex( 0 );
@@ -1403,7 +1405,7 @@ void SampleEditor::lockWidgets( bool bLock )
 	m_pRubberBandPitchSpinBox->setEnabled( !bLock );
 	m_pRubberBandCrispnessComboBox->setEnabled( !bLock );
 
-	m_pApplyButton->setEnabled( !bLock );
+	m_pApplyButton->setEnabled( !bLock && !m_bSampleEditorClean );
 	m_pNewLengthDisplay->setEnabled( !bLock );
 	m_pEnvelopeComboBox->setEnabled( !bLock );
 }

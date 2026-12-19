@@ -1769,12 +1769,14 @@ class SE_replaceMidiEventsAction : public QUndoCommand {
 /** Short-cut action since slider changes are to most frequent loop changes. */
 class SE_changeSliderAction : public QUndoCommand {
    public:
+	/** @a oldLoops are the loops before the change. Moving a marker may push
+	 * the others, so undo restores all of them. */
 	SE_changeSliderAction(
 		SampleEditor::Slider slider,
-		long long nOldFrame,
+		const H2Core::Sample::Loops& oldLoops,
 		long long nNewFrame
 	)
-		: m_slider( slider ), m_nNewFrame( nNewFrame ), m_nOldFrame( nOldFrame )
+		: m_slider( slider ), m_nNewFrame( nNewFrame ), m_oldLoops( oldLoops )
 	{
 		setText( QString( "%1: [%2]" )
 					 .arg( QObject::tr( "Modify slider in sample editor" ) )
@@ -1803,21 +1805,14 @@ class SE_changeSliderAction : public QUndoCommand {
 		if ( pSampleEditor == nullptr ) {
 			return;
 		}
-		if ( m_slider == SampleEditor::Slider::Start ) {
-			pSampleEditor->setLoopStartFrame( m_nOldFrame );
-		}
-		else if ( m_slider == SampleEditor::Slider::Loop ) {
-			pSampleEditor->setLoopLoopFrame( m_nOldFrame );
-		}
-		else if ( m_slider == SampleEditor::Slider::End ) {
-			pSampleEditor->setLoopEndFrame( m_nOldFrame );
-		}
+		pSampleEditor->setLoops( m_oldLoops );
+		pSampleEditor->setSelectedSlider( m_slider );
 	}
 
    private:
 	SampleEditor::Slider m_slider;
-	long long m_nOldFrame;
 	long long m_nNewFrame;
+	H2Core::Sample::Loops m_oldLoops;
 };
 
 /** More general action for all loop-specific stuff apart from frames. */

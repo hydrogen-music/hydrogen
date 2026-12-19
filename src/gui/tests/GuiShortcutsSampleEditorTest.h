@@ -43,6 +43,10 @@ class GuiShortcutsSampleEditorTest : public GuiTestFixture {
 	CPPUNIT_TEST( testEnvelopeTypeToggle );
 	CPPUNIT_TEST( testApply );
 	CPPUNIT_TEST( testPlayLocksWidgets );
+	CPPUNIT_TEST( testPushedMarkersUpdateSpinBoxes );
+	CPPUNIT_TEST( testUndoRestoresPushedMarkers );
+	CPPUNIT_TEST( testUndoDragRestoresPushedMarkers );
+	CPPUNIT_TEST( testApplyDisabledAfterPreview );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -68,6 +72,19 @@ class GuiShortcutsSampleEditorTest : public GuiTestFixture {
 	void testApply();
 	/** While a preview plays, only the play actions act. */
 	void testPlayLocksWidgets();
+
+	// Bugs of the editor found in Phase 15. They are tested here, where the
+	// editor is opened anyway.
+	/** Bug: the spin box of a marker pushed by another one kept its old
+	 * value, and editing it started from there. */
+	void testPushedMarkersUpdateSpinBoxes();
+	/** Bug: undo restored the moved marker only. */
+	void testUndoRestoresPushedMarkers();
+	/** Bug: undoing a drag restored the frame pressed at instead of the
+	 * markers' positions. */
+	void testUndoDragRestoresPushedMarkers();
+	/** Bug: stopping a preview enabled Apply without any change. */
+	void testApplyDisabledAfterPreview();
 };
 
 #endif

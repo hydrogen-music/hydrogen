@@ -80,9 +80,9 @@ class SampleWaveDisplay : public WaveDisplay,
 
 	bool m_bSlidersLocked;
 
-	/** Cache for undo/redo actions during drag moving. Otherwise, the operation
-	 * would be to inefficient. */
-	long long m_nOldFrame;
+	/** The loops when the drag started. The drag pushes a single undo
+	 * command on release, whose undo restores them. */
+	H2Core::Sample::Loops m_oldLoops;
 
 	/** We only change for the vicinity of a slider once when pressing the left
 	 * mouse button. Else we would risk loosing it on faster mouse movements. */

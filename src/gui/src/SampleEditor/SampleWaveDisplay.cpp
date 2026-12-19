@@ -42,7 +42,6 @@ SampleWaveDisplay::SampleWaveDisplay(
 	: WaveDisplay( pParent, channel ),
 	  m_pSampleEditor( pParent ),
 	  m_bSlidersLocked( false ),
-	  m_nOldFrame( 0 ),
 	  m_bDragStarted( false )
 {
 	setFixedSize( SampleWaveDisplay::nWidth, SampleWaveDisplay::nHeight );
@@ -107,9 +106,7 @@ void SampleWaveDisplay::mousePressEvent( QMouseEvent* ev )
 	}
 
 	m_pSampleEditor->setSelectedSlider( intersectWith( pEv->position() ) );
-	m_nOldFrame = xToFrame(
-		std::clamp( static_cast<int>( pEv->position().x() ), 0, width() - 1 )
-	);
+	m_oldLoops = m_pSampleEditor->getLoops();
 	m_bDragStarted = true;
 }
 
@@ -126,7 +123,7 @@ void SampleWaveDisplay::mouseReleaseEvent( QMouseEvent* ev )
 
 	HydrogenApp::get_instance()->pushUndoCommand(
 		new SE_changeSliderAction(
-			m_pSampleEditor->getSelectedSlider(), m_nOldFrame, nNewFrame
+			m_pSampleEditor->getSelectedSlider(), m_oldLoops, nNewFrame
 		),
 		QString( "SampleEditor::slider::%1" )
 			.arg( SampleEditor::SliderToQString(

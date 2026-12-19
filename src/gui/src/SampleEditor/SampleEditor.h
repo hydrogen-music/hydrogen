@@ -164,6 +164,7 @@ class SampleEditor : public QDialog,
 	void setUnclean();
 	void setClean();
 	void updateSourceWaveDisplays();
+	void updateMarkerSpinBoxes();
 	void triggerSampleUpdate();
 	void updateSample();
 	void reloadLayer();

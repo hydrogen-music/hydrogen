@@ -34,9 +34,13 @@
 
 #include "HydrogenApp.h"
 #include "SampleEditor/SampleEditor.h"
+#include "SampleEditor/SampleWaveDisplay.h"
 #include "ScriptedDialogProvider.h"
 
+#include <QAbstractButton>
 #include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QTest>
 #include <QUndoStack>
 
 #include <algorithm>
@@ -577,6 +581,149 @@ void GuiShortcutsSampleEditorTest::testPlayLocksWidgets()
 		}
 		helper()->trigger( Action::SampleStartMarkerRight );
 		CPPUNIT_ASSERT_EQUAL( 2 * nStep, pEditor->getLoopStartFrame() );
+	} );
+	___INFOLOG( "passed" );
+}
+
+namespace {
+QDoubleSpinBox* spinBox( SampleEditor* pEditor, const QString& sName )
+{
+	auto pSpinBox = pEditor->findChild<QDoubleSpinBox*>( sName );
+	CPPUNIT_ASSERT( pSpinBox != nullptr );
+	return pSpinBox;
+}
+
+/** The markers and their spin boxes agree. */
+void checkSpinBoxes( SampleEditor* pEditor, const std::string& sWhat )
+{
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		sWhat + " start", pEditor->getLoopStartFrame(),
+		static_cast<long long>(
+			spinBox( pEditor, "SampleEditorStartFrame" )->value()
+		)
+	);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		sWhat + " loop", pEditor->getLoopLoopFrame(),
+		static_cast<long long>(
+			spinBox( pEditor, "SampleEditorLoopFrame" )->value()
+		)
+	);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		sWhat + " end", pEditor->getLoopEndFrame(),
+		static_cast<long long>(
+			spinBox( pEditor, "SampleEditorEndFrame" )->value()
+		)
+	);
+}
+}  // namespace
+
+void GuiShortcutsSampleEditorTest::testPushedMarkersUpdateSpinBoxes()
+{
+	___INFOLOG( "" );
+	withEditor( []( SampleEditor* pEditor ) {
+		const long long nStep = markerStep();
+		pEditor->setLoopStartFrame( 3 * nStep );
+		CPPUNIT_ASSERT_EQUAL( 3 * nStep, pEditor->getLoopLoopFrame() );
+		checkSpinBoxes( pEditor, "start pushes loop" );
+
+		// Like a click on the arrow of the loop spin box.
+		spinBox( pEditor, "SampleEditorLoopFrame" )->stepBy( 1 );
+		CPPUNIT_ASSERT_EQUAL( 3 * nStep + 1, pEditor->getLoopLoopFrame() );
+		CPPUNIT_ASSERT_EQUAL( 3 * nStep, pEditor->getLoopStartFrame() );
+
+		pEditor->setLoopEndFrame( nStep );
+		CPPUNIT_ASSERT_EQUAL( nStep, pEditor->getLoopStartFrame() );
+		checkSpinBoxes( pEditor, "end pulls both" );
+	} );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSampleEditorTest::testUndoRestoresPushedMarkers()
+{
+	___INFOLOG( "" );
+	withEditor( []( SampleEditor* pEditor ) {
+		const long long nStep = markerStep();
+		const auto before = pEditor->getLoops();
+		helper()->trigger( Action::SampleStartMarkerRight );
+		CPPUNIT_ASSERT_EQUAL( nStep, pEditor->getLoopLoopFrame() );
+		endUndoContext();
+
+		helper()->getUndoStack()->undo();
+		helper()->waitForEvents();
+		CPPUNIT_ASSERT( pEditor->getLoops() == before );
+		checkSpinBoxes( pEditor, "undo" );
+		helper()->getUndoStack()->redo();
+		helper()->waitForEvents();
+		CPPUNIT_ASSERT_EQUAL( nStep, pEditor->getLoopStartFrame() );
+		CPPUNIT_ASSERT_EQUAL( nStep, pEditor->getLoopLoopFrame() );
+	} );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSampleEditorTest::testUndoDragRestoresPushedMarkers()
+{
+	___INFOLOG( "" );
+	withEditor( []( SampleEditor* pEditor ) {
+		pEditor->show();
+		helper()->waitForEvents();
+		auto pDisplay =
+			pEditor->findChild<SampleWaveDisplay*>( "SampleEditorWaveLeft" );
+		CPPUNIT_ASSERT( pDisplay != nullptr );
+		pEditor->setLoopLoopFrame( markerStep() );
+		const auto before = pEditor->getLoops();
+
+		// Grab the start handle a few pixels right of the marker, so the
+		// pressed frame differs from the marker's.
+		const QPoint grab(
+			SampleWaveDisplay::nHandleWidth / 2,
+			SampleWaveDisplay::nHandleMargin +
+				SampleWaveDisplay::nHandleSlope +
+				SampleWaveDisplay::nHandleHeight / 2
+		);
+		const QPoint target( pDisplay->width() / 2, grab.y() );
+		QTest::mousePress( pDisplay, Qt::LeftButton, Qt::NoModifier, grab );
+		QMouseEvent move(
+			QEvent::MouseMove, target, pDisplay->mapToGlobal( target ),
+			Qt::NoButton, Qt::LeftButton, Qt::NoModifier
+		);
+		QApplication::sendEvent( pDisplay, &move );
+		QTest::mouseRelease( pDisplay, Qt::LeftButton, Qt::NoModifier, target );
+		helper()->waitForEvents();
+		CPPUNIT_ASSERT( pEditor->getLoopStartFrame() > 0 );
+		CPPUNIT_ASSERT_EQUAL(
+			pEditor->getLoopStartFrame(), pEditor->getLoopLoopFrame()
+		);
+		endUndoContext();
+
+		helper()->getUndoStack()->undo();
+		helper()->waitForEvents();
+		CPPUNIT_ASSERT( pEditor->getLoops() == before );
+		checkSpinBoxes( pEditor, "undo drag" );
+		pEditor->hide();
+	} );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsSampleEditorTest::testApplyDisabledAfterPreview()
+{
+	___INFOLOG( "" );
+	withEditor( []( SampleEditor* pEditor ) {
+		auto pApply =
+			pEditor->findChild<QAbstractButton*>( "SampleEditorApply" );
+		CPPUNIT_ASSERT( pApply != nullptr );
+		CPPUNIT_ASSERT( !pApply->isEnabled() );
+		helper()->trigger( Action::SamplePlay );
+		helper()->trigger( Action::SamplePlay );
+		CPPUNIT_ASSERT( !isPlaying( pEditor ) );
+		CPPUNIT_ASSERT( !pApply->isEnabled() );
+
+		// With a change, it is enabled again after a preview.
+		helper()->trigger( Action::SampleStartMarkerRight );
+		CPPUNIT_ASSERT( pApply->isEnabled() );
+		helper()->trigger( Action::SamplePlay );
+		CPPUNIT_ASSERT( !pApply->isEnabled() );
+		helper()->trigger( Action::SamplePlay );
+		CPPUNIT_ASSERT( pApply->isEnabled() );
 	} );
 	___INFOLOG( "passed" );
 }
