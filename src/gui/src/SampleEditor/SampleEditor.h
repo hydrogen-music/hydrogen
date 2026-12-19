@@ -104,8 +104,13 @@ class SampleEditor : public QDialog,
 	void setLoopLoopFrame( long long nFrame );
 	long long getLoopEndFrame() const;
 	void setLoopEndFrame( long long nFrame );
+	const H2Core::Sample::Loops& getLoops() const;
 	void setLoops( H2Core::Sample::Loops newLoops );
+	const H2Core::Sample::Rubberband& getRubberband() const;
 	void setRubberband( H2Core::Sample::Rubberband newRubberband );
+	/** Which sample is previewed. */
+	enum class Playback { None, Target, Original };
+	Playback getPlayback() const;
 
 	EnvelopeType getEnvelopeType() const;
 	const std::vector<H2Core::EnvelopePoint>& getCurrentEnvelope() const;
@@ -123,11 +128,28 @@ class SampleEditor : public QDialog,
 	);
 
 	/** EventListener interface */
+	/** Moves the marker of @a slider by @a nSteps times 0.1 % of the frames
+	 * of the original sample, at least one frame, like its spin box. */
+	void stepMarker( Slider slider, int nSteps );
+	void stepLoopCount( int nSteps );
+	void stepLoopMode( int nSteps );
+	void stepLength( int nSteps );
+	/** Shifts the Rubber Band pitch by @a fSemitones. Like stepCrispness(),
+	 * a no-op while its widget is disabled, as while the length is "off". */
+	void stepPitch( double fSemitones );
+	void stepCrispness( int nSteps );
+	void toggleEnvelopeType();
+	/** Like the Apply button. A no-op while there is nothing to apply. */
+	void apply();
+	/** Like the Play button, which starts or stops the preview. */
+	void play();
+	/** Like the Play original button. */
+	void playOriginal();
+
 	void drumkitLoadedEvent() override;
 	void playbackTrackChangedEvent() override;
 
    private:
-	enum class Playback { None, Target, Original };
 
 	void startPlayback( Playback playback );
 	void stopPlayback();
@@ -146,6 +168,15 @@ class SampleEditor : public QDialog,
 	void updateSample();
 	void reloadLayer();
 	void checkRubberbandSettings();
+	/** The Rubber Band section is hidden without Rubber Band. */
+	bool isRubberBandShown() const;
+	/** Sets the combo to @a nIndex like a choice by the user. Does nothing
+	 * while it is disabled or at @a nIndex already. */
+	bool chooseComboIndex( QComboBox* pCombo, int nIndex );
+	void loopModeChosen();
+	void lengthChosen();
+	void crispnessChosen();
+	void envelopeTypeChosen();
 	/** Since this dialog is a modal, we do not have to care about updating the
 	 * style sheet in case the theme is changed in the preferences dialog. */
 	void updateStyleSheet();
@@ -279,6 +310,18 @@ inline long long SampleEditor::getLoopLoopFrame() const
 inline long long SampleEditor::getLoopEndFrame() const
 {
 	return m_loops.nEndFrame;
+}
+inline const H2Core::Sample::Loops& SampleEditor::getLoops() const
+{
+	return m_loops;
+}
+inline const H2Core::Sample::Rubberband& SampleEditor::getRubberband() const
+{
+	return m_rubberband;
+}
+inline SampleEditor::Playback SampleEditor::getPlayback() const
+{
+	return m_playback;
 }
 inline SampleEditor::EnvelopeType SampleEditor::getEnvelopeType() const
 {

@@ -1483,6 +1483,80 @@ void ShortcutsTest::testSoundLibraryMenuActions() {
 	___INFOLOG( "passed" );
 }
 
+void ShortcutsTest::testSampleEditorActions() {
+	___INFOLOG( "" );
+
+	const CommonStrings s;
+	const QString sPlus( " (+)" );
+	const QString sMinus = QString( " (" ) + QChar( 0x2212 ) + QString( ")" );
+	auto composed = []( const QString& sPrefix, const QString& sText ) {
+		return QString( "%1: %2" ).arg( sPrefix ).arg( sText );
+	};
+	const std::vector<std::pair<Action, QString>> expected{
+		{ Action::SampleStartMarkerLeft,
+		  s.getActionAdjustSampleStartFrame() + sMinus },
+		{ Action::SampleStartMarkerRight,
+		  s.getActionAdjustSampleStartFrame() + sPlus },
+		{ Action::SampleLoopMarkerLeft,
+		  s.getActionAdjustSampleLoopFrame() + sMinus },
+		{ Action::SampleLoopMarkerRight,
+		  s.getActionAdjustSampleLoopFrame() + sPlus },
+		{ Action::SampleEndMarkerLeft,
+		  s.getActionAdjustSampleEndFrame() + sMinus },
+		{ Action::SampleEndMarkerRight,
+		  s.getActionAdjustSampleEndFrame() + sPlus },
+		{ Action::SampleLoopCountIncrease, s.getActionSetLoopCount() + sPlus },
+		{ Action::SampleLoopCountDecrease, s.getActionSetLoopCount() + sMinus },
+		{ Action::SampleLoopModeNext, s.getActionSetLoopMode() + sPlus },
+		{ Action::SampleLoopModePrevious, s.getActionSetLoopMode() + sMinus },
+		{ Action::SampleLengthIncrease, s.getActionSetSampleLength() + sPlus },
+		{ Action::SampleLengthDecrease,
+		  s.getActionSetSampleLength() + sMinus },
+		{ Action::SamplePitchCoarseIncrease,
+		  composed( s.getPitchCoarseLabel(), s.getActionSetSamplePitch() ) +
+			  sPlus },
+		{ Action::SamplePitchCoarseDecrease,
+		  composed( s.getPitchCoarseLabel(), s.getActionSetSamplePitch() ) +
+			  sMinus },
+		{ Action::SamplePitchFineIncrease,
+		  composed( s.getPitchFineLabel(), s.getActionSetSamplePitch() ) +
+			  sPlus },
+		{ Action::SamplePitchFineDecrease,
+		  composed( s.getPitchFineLabel(), s.getActionSetSamplePitch() ) +
+			  sMinus },
+		{ Action::SampleCrispnessIncrease, s.getActionSetCrispness() + sPlus },
+		{ Action::SampleCrispnessDecrease,
+		  s.getActionSetCrispness() + sMinus },
+		{ Action::SampleEnvelopeTypeToggle, s.getActionToggleEnvelopeType() },
+		{ Action::SampleApply,
+		  composed( s.getSampleEditorName(), s.getApplyButton() ) },
+		{ Action::SamplePlay,
+		  composed( s.getSampleEditorName(), s.getPlaySample() ) },
+		{ Action::SamplePlayOriginal,
+		  composed( s.getSampleEditorName(), s.getPlayOriginalSample() ) },
+	};
+
+	const auto pDefaults = createDefaults();
+	for ( const auto& [action, sDescription] : expected ) {
+		const auto sAction =
+			QString::number( static_cast<int>( action ) ).toStdString();
+		const auto info = pDefaults->getActionInfo( action );
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, info.homeCategory == Category::SampleEditor
+		);
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.extraCategories.empty() );
+		CPPUNIT_ASSERT_MESSAGE( sAction, info.arguments.empty() );
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(
+			sAction, sDescription.toStdString(),
+			pDefaults->describe( action, s ).toStdString()
+		);
+		CPPUNIT_ASSERT_MESSAGE(
+			sAction, pDefaults->getKeySequence( action ).isEmpty()
+		);
+	}
+	___INFOLOG( "passed" );
+}
+
 void ShortcutsTest::testComponentEditorActions() {
 	___INFOLOG( "" );
 

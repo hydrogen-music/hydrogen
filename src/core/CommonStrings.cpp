@@ -1053,6 +1053,36 @@ CommonStrings::CommonStrings(){
 	/*: Shown in the undo history adding or deleting an envelope point in the
 	 *  sample editor. */
 	m_sActionEditEnvelopePoint = tr( "Add or remove envelope point in sample editor" );
+	/*: Tool tip of the start frame spin box in the sample editor and
+	 *  shortcut description moving the start marker. */
+	m_sActionAdjustSampleStartFrame = tr( "Adjust sample start frame" );
+	/*: Tool tip of the loop frame spin box in the sample editor and
+	 *  shortcut description moving the loop marker. */
+	m_sActionAdjustSampleLoopFrame = tr( "Adjust sample loop begin frame" );
+	/*: Tool tip of the end frame spin box in the sample editor and shortcut
+	 *  description moving the end marker. */
+	m_sActionAdjustSampleEndFrame = tr( "Adjust sample and loop end frame" );
+	/*: Shortcut description changing the loop count in the sample
+	 *  editor. */
+	m_sActionSetLoopCount = tr( "Set loop count" );
+	/*: Shortcut description changing the loop mode (forward, reverse,
+	 *  pingpong) in the sample editor. */
+	m_sActionSetLoopMode = tr( "Set loop mode" );
+	/*: Shortcut description changing the length in beats Rubber Band
+	 *  stretches the sample to in the sample editor. */
+	m_sActionSetSampleLength = tr( "Set sample length" );
+	/*: Shortcut description changing the pitch Rubber Band shifts the
+	 *  sample by in the sample editor. */
+	m_sActionSetSamplePitch = tr( "Set sample pitch" );
+	/*: Shortcut description changing the Rubber Band crispness in the
+	 *  sample editor. */
+	m_sActionSetCrispness = tr( "Set crispness" );
+	/*: Shortcut description switching between the volume and panorama
+	 *  envelope shown in the sample editor. */
+	m_sActionToggleEnvelopeType = tr( "Toggle envelope type" );
+	/*: Shortcut description playing the unmodified sample in the sample
+	 *  editor. */
+	m_sPlayOriginalSample = tr( "Play original sample" );
 	/*: Shown in the undo history and as tool tip for loading a different sample
 	 *  as playback track. */
 	m_sActionAddPlaybackTrack = tr( "Load new playback track" );

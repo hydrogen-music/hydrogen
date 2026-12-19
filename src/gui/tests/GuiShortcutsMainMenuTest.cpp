@@ -607,10 +607,21 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 	auto pList = dialog.findChild<QTreeWidget*>( "shortcutListView" );
 	CPPUNIT_ASSERT( pCategories != nullptr && pList != nullptr );
 
-	// Categories without any action are not offered yet.
 	QStringList categoryLabels;
 	for ( int ii = 0; ii < pCategories->topLevelItemCount(); ++ii ) {
 		categoryLabels << pCategories->topLevelItem( ii )->text( 0 );
+	}
+	// Every category holding an action is offered.
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
+		auto categories = info.extraCategories;
+		categories.push_back( info.homeCategory );
+		for ( const auto category : categories ) {
+			const QString sLabel =
+				Shortcuts::categoryToQString( category, *pCommonStrings );
+			CPPUNIT_ASSERT_MESSAGE(
+				sLabel.toStdString(), categoryLabels.contains( sLabel )
+			);
+		}
 	}
 	QStringList expectedLabels;
 	for ( const auto category :
@@ -619,7 +630,7 @@ void GuiShortcutsMainMenuTest::testPreferencesListsExtraCategories()
 			Category::PatternEditor,
 			Category::SongEditor, Category::Mixer, Category::ComponentEditor,
 			Category::InstrumentEditor, Category::SoundLibrary,
-			Category::All } ) {
+			Category::SampleEditor, Category::All } ) {
 		expectedLabels << Shortcuts::categoryToQString(
 			category, *pCommonStrings
 		);

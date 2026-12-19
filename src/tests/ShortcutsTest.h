@@ -67,6 +67,7 @@ class ShortcutsTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testMixerMasterActions );
 	CPPUNIT_TEST( testSoundLibraryNavigationActions );
 	CPPUNIT_TEST( testSoundLibraryMenuActions );
+	CPPUNIT_TEST( testSampleEditorActions );
 	CPPUNIT_TEST( testComponentEditorActions );
 	CPPUNIT_TEST( testInstrumentEditorActions );
 	CPPUNIT_TEST( testMainToolBarActions );
@@ -129,6 +130,7 @@ public:
 	void testSoundLibraryNavigationActions();
 	/** Entries of the context menus of the sound library. */
 	void testSoundLibraryMenuActions();
+	void testSampleEditorActions();
 	void testComponentEditorActions();
 	void testInstrumentEditorActions();
 	/** Buttons of the main toolbar and the BeatCounter. */

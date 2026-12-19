@@ -264,7 +264,9 @@ font-weight: bold; "
 
 	m_pLoopStartFrameSpinBox = new LCDSpinBox( pSpinBoxContainer );
 	m_pLoopStartFrameSpinBox->setMinimumWidth( 100 );
-	m_pLoopStartFrameSpinBox->setToolTip( tr( "Adjust sample start frame" ) );
+	m_pLoopStartFrameSpinBox->setToolTip(
+		pCommonStrings->getActionAdjustSampleStartFrame()
+	);
 	m_pLoopStartFrameSpinBox->setRange( 0, nFrames );
 	connect(
 		m_pLoopStartFrameSpinBox,
@@ -292,7 +294,8 @@ font-weight: bold; "
 
 	m_pLoopLoopFrameSpinBox = new LCDSpinBox( pSpinBoxContainer );
 	m_pLoopLoopFrameSpinBox->setMinimumWidth( 100 );
-	m_pLoopLoopFrameSpinBox->setToolTip( tr( "Adjust sample loop begin frame" )
+	m_pLoopLoopFrameSpinBox->setToolTip(
+		pCommonStrings->getActionAdjustSampleLoopFrame()
 	);
 	m_pLoopLoopFrameSpinBox->setRange( 0, nFrames );
 	connect(
@@ -320,6 +323,7 @@ font-weight: bold; "
 	pSpinBoxContainerLayout->addWidget( pLoopModeLabel );
 
 	m_pLoopModeComboBox = new LCDCombo( pSpinBoxContainer );
+	m_pLoopModeComboBox->setObjectName( "SampleEditorLoopMode" );
 	m_pLoopModeComboBox->setMinimumWidth( 80 );
 	m_pLoopModeComboBox->setToolTip( tr( "set processing" ) );
 	m_pLoopModeComboBox->addItems(
@@ -327,29 +331,7 @@ font-weight: bold; "
 	);
 	connect(
 		m_pLoopModeComboBox, QOverload<int>::of( &QComboBox::activated ),
-		[&]() {
-			auto newLoops = m_loops;
-			switch ( m_pLoopModeComboBox->currentIndex() ) {
-				case 0:	 //
-					newLoops.mode = Sample::Loops::Mode::Forward;
-					break;
-				case 1:	 //
-					newLoops.mode = Sample::Loops::Mode::Reverse;
-					break;
-				case 2:	 //
-					newLoops.mode = Sample::Loops::Mode::PingPong;
-					break;
-				default:
-					newLoops.mode = Sample::Loops::Mode::Forward;
-			}
-			if ( newLoops.mode == m_loops.mode ) {
-				return;
-			}
-			HydrogenApp::get_instance()->pushUndoCommand(
-				new SE_changeLoopsAction( m_loops, newLoops ),
-				"SampleEditor::loop::mode"
-			);
-		}
+		[&]() { loopModeChosen(); }
 	);
 	pSpinBoxContainerLayout->addWidget( m_pLoopModeComboBox );
 
@@ -388,7 +370,8 @@ font-weight: bold; "
 
 	m_pLoopEndFrameSpinBox = new LCDSpinBox( pSpinBoxContainer );
 	m_pLoopEndFrameSpinBox->setMinimumWidth( 100 );
-	m_pLoopEndFrameSpinBox->setToolTip( tr( "Adjust sample and loop end frame" )
+	m_pLoopEndFrameSpinBox->setToolTip(
+		pCommonStrings->getActionAdjustSampleEndFrame()
 	);
 	m_pLoopEndFrameSpinBox->setRange( 0, nFrames );
 	connect(
@@ -414,6 +397,7 @@ font-weight: bold; "
 	////////////////////////////////////////////////////////////////////////////
 
 	auto pRubberBandContainer = new QWidget( pScrollArea );
+	pRubberBandContainer->setObjectName( "SampleEditorRubberBand" );
 	pVBoxLayout->addWidget( pRubberBandContainer );
 
 	auto pRubberBandContainerLayout = new QVBoxLayout();
@@ -473,48 +457,7 @@ font-weight: bold; "
 	connect(
 		m_pRubberBandLengthComboBox,
 		QOverload<int>::of( &QComboBox::activated ),
-		[&]() {
-			auto newRubberband = m_rubberband;
-			newRubberband.bUse = true;
-			switch ( m_pRubberBandLengthComboBox->currentIndex() ) {
-				case 0:
-					newRubberband.fLengthInBeats = 4.0;
-					newRubberband.bUse = false;
-					break;
-				case 1:
-					newRubberband.fLengthInBeats = 1.0 / 64.0;
-					break;
-				case 2:
-					newRubberband.fLengthInBeats = 1.0 / 32.0;
-					break;
-				case 3:
-					newRubberband.fLengthInBeats = 1.0 / 16.0;
-					break;
-				case 4:
-					newRubberband.fLengthInBeats = 1.0 / 8.0;
-					break;
-				case 5:
-					newRubberband.fLengthInBeats = 1.0 / 4.0;
-					break;
-				case 6:
-					newRubberband.fLengthInBeats = 1.0 / 2.0;
-					break;
-				case 7:
-					newRubberband.fLengthInBeats = 1.0;
-					break;
-				default:
-					newRubberband.fLengthInBeats =
-						(float) m_pRubberBandLengthComboBox->currentIndex() -
-						6.0;
-			}
-			if ( m_rubberband.fLengthInBeats == newRubberband.fLengthInBeats ) {
-				return;
-			}
-			HydrogenApp::get_instance()->pushUndoCommand(
-				new SE_changeRubberbandAction( m_rubberband, newRubberband ),
-				"SampleEditor::rubberband::length"
-			);
-		}
+		[&]() { lengthChosen(); }
 	);
 	pRubberBandWidgetContainerLayout->addWidget( m_pRubberBandLengthComboBox );
 
@@ -533,6 +476,7 @@ font-weight: bold; "
 	m_pRubberBandPitchSpinBox = new LCDSpinBox(
 		pRubberBandWidgetContainer, QSize(), LCDSpinBox::Type::Double, -36, 36
 	);
+	m_pRubberBandPitchSpinBox->setObjectName( "SampleEditorPitch" );
 	m_pRubberBandPitchSpinBox->setMaximumWidth( 74 );
 	m_pRubberBandPitchSpinBox->setToolTip(
 		tr( "Pitch the sample in semitones, cents" )
@@ -570,6 +514,7 @@ font-weight: bold; "
 	pRubberBandWidgetContainerLayout->addWidget( pRubberBandCrispnessLabel );
 
 	m_pRubberBandCrispnessComboBox = new LCDCombo( pRubberBandWidgetContainer );
+	m_pRubberBandCrispnessComboBox->setObjectName( "SampleEditorCrispness" );
 	m_pRubberBandCrispnessComboBox->setMaximumWidth( 45 );
 	m_pRubberBandCrispnessComboBox->setToolTip(
 		"http://www.breakfastquay.com/rubberband/"
@@ -580,21 +525,9 @@ font-weight: bold; "
 	}
 	m_pRubberBandCrispnessComboBox->addItems( crispnessOptions );
 	connect(
-		m_pRubberBandLengthComboBox,
+		m_pRubberBandCrispnessComboBox,
 		QOverload<int>::of( &QComboBox::activated ),
-		[&]() {
-			const int nNewCrispness =
-				m_pRubberBandCrispnessComboBox->currentIndex();
-			if ( nNewCrispness == m_rubberband.nCrispness ) {
-				return;
-			}
-			auto newRubberband = m_rubberband;
-			newRubberband.nCrispness = nNewCrispness;
-			HydrogenApp::get_instance()->pushUndoCommand(
-				new SE_changeRubberbandAction( m_rubberband, newRubberband ),
-				"SampleEditor::rubberband::crispness"
-			);
-		}
+		[&]() { crispnessChosen(); }
 	);
 	pRubberBandWidgetContainerLayout->addWidget( m_pRubberBandCrispnessComboBox
 	);
@@ -632,6 +565,7 @@ font-weight: bold; "
 	addSpacer( pTargetContainerLayout );
 
 	m_pEnvelopeComboBox = new QComboBox( pTargetContainer );
+	m_pEnvelopeComboBox->setObjectName( "SampleEditorEnvelope" );
 	m_pEnvelopeComboBox->setMinimumWidth( 80 );
 	m_pEnvelopeComboBox->setToolTip( tr( "fade-out type" ) );
 	m_pEnvelopeComboBox->addItems(
@@ -639,15 +573,7 @@ font-weight: bold; "
 	);
 	connect(
 		m_pEnvelopeComboBox, QOverload<int>::of( &QComboBox::activated ),
-		[&]() {
-			if ( m_pEnvelopeComboBox->currentIndex() == 0 ) {
-				m_envelopeType = EnvelopeType::Velocity;
-			}
-			else {
-				m_envelopeType = EnvelopeType::Pan;
-			}
-			m_pTargetSection->update();
-		}
+		[&]() { envelopeTypeChosen(); }
 	);
 	pTargetContainerLayout->addWidget( m_pEnvelopeComboBox );
 
@@ -814,6 +740,230 @@ font-weight: bold; "
 SampleEditor::~SampleEditor()
 {
 	HydrogenApp::get_instance()->removeEventListener( this );
+}
+
+void SampleEditor::loopModeChosen()
+{
+	auto newLoops = m_loops;
+	switch ( m_pLoopModeComboBox->currentIndex() ) {
+		case 0:	 //
+			newLoops.mode = Sample::Loops::Mode::Forward;
+			break;
+		case 1:	 //
+			newLoops.mode = Sample::Loops::Mode::Reverse;
+			break;
+		case 2:	 //
+			newLoops.mode = Sample::Loops::Mode::PingPong;
+			break;
+		default:
+			newLoops.mode = Sample::Loops::Mode::Forward;
+	}
+	if ( newLoops.mode == m_loops.mode ) {
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_changeLoopsAction( m_loops, newLoops ),
+		"SampleEditor::loop::mode"
+	);
+}
+
+void SampleEditor::lengthChosen()
+{
+	auto newRubberband = m_rubberband;
+	newRubberband.bUse = true;
+	switch ( m_pRubberBandLengthComboBox->currentIndex() ) {
+		case 0:
+			newRubberband.fLengthInBeats = 4.0;
+			newRubberband.bUse = false;
+			break;
+		case 1:
+			newRubberband.fLengthInBeats = 1.0 / 64.0;
+			break;
+		case 2:
+			newRubberband.fLengthInBeats = 1.0 / 32.0;
+			break;
+		case 3:
+			newRubberband.fLengthInBeats = 1.0 / 16.0;
+			break;
+		case 4:
+			newRubberband.fLengthInBeats = 1.0 / 8.0;
+			break;
+		case 5:
+			newRubberband.fLengthInBeats = 1.0 / 4.0;
+			break;
+		case 6:
+			newRubberband.fLengthInBeats = 1.0 / 2.0;
+			break;
+		case 7:
+			newRubberband.fLengthInBeats = 1.0;
+			break;
+		default:
+			newRubberband.fLengthInBeats =
+				(float) m_pRubberBandLengthComboBox->currentIndex() -
+				6.0;
+	}
+	if ( m_rubberband.fLengthInBeats == newRubberband.fLengthInBeats ) {
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_changeRubberbandAction( m_rubberband, newRubberband ),
+		"SampleEditor::rubberband::length"
+	);
+}
+
+void SampleEditor::crispnessChosen()
+{
+	const int nNewCrispness =
+		m_pRubberBandCrispnessComboBox->currentIndex();
+	if ( nNewCrispness == m_rubberband.nCrispness ) {
+		return;
+	}
+	auto newRubberband = m_rubberband;
+	newRubberband.nCrispness = nNewCrispness;
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_changeRubberbandAction( m_rubberband, newRubberband ),
+		"SampleEditor::rubberband::crispness"
+	);
+}
+
+void SampleEditor::envelopeTypeChosen()
+{
+	if ( m_pEnvelopeComboBox->currentIndex() == 0 ) {
+		m_envelopeType = EnvelopeType::Velocity;
+	}
+	else {
+		m_envelopeType = EnvelopeType::Pan;
+	}
+	m_pTargetSection->update();
+}
+
+bool SampleEditor::isRubberBandShown() const
+{
+	return m_pRubberBandLengthComboBox->isVisibleTo( this );
+}
+
+bool SampleEditor::chooseComboIndex( QComboBox* pCombo, int nIndex )
+{
+	if ( pCombo == nullptr ) {
+		return false;
+	}
+
+	nIndex = std::clamp( nIndex, 0, pCombo->count() - 1 );
+	if ( !pCombo->isEnabled() || pCombo->currentIndex() == nIndex ) {
+		return false;
+	}
+	// Changing the index programmatically does not emit activated().
+	pCombo->setCurrentIndex( nIndex );
+	return true;
+}
+
+void SampleEditor::stepMarker( Slider slider, int nSteps )
+{
+	LCDSpinBox* pSpinBox;
+	long long nFrame;
+	switch ( slider ) {
+		case Slider::Start:
+			pSpinBox = m_pLoopStartFrameSpinBox;
+			nFrame = m_loops.nStartFrame;
+			break;
+		case Slider::Loop:
+			pSpinBox = m_pLoopLoopFrameSpinBox;
+			nFrame = m_loops.nLoopFrame;
+			break;
+		case Slider::End:
+			pSpinBox = m_pLoopEndFrameSpinBox;
+			nFrame = m_loops.nEndFrame;
+			break;
+		default:
+			return;
+	}
+	if ( !pSpinBox->isEnabled() || m_pSampleOriginal == nullptr ||
+		 pSpinBox == nullptr ) {
+		return;
+	}
+	const long long nFrames = m_pSampleOriginal->getFrames();
+	const long long nStep = std::max( 1LL, nFrames / 1000 );
+	const long long nNewFrame =
+		std::clamp( nFrame + nSteps * nStep, 0LL, nFrames - 1 );
+	// The spin box keeps its value while another marker pushes this one.
+	pSpinBox->setValue( nFrame, Event::Trigger::Suppress );
+	pSpinBox->setValue( nNewFrame );
+}
+
+void SampleEditor::stepLoopCount( int nSteps )
+{
+	if ( m_pLoopCountSpinBox->isEnabled() ) {
+		m_pLoopCountSpinBox->stepValue( nSteps );
+	}
+}
+
+void SampleEditor::stepLoopMode( int nSteps )
+{
+	if ( chooseComboIndex(
+			 m_pLoopModeComboBox, m_pLoopModeComboBox->currentIndex() + nSteps
+		 ) ) {
+		loopModeChosen();
+	}
+}
+
+void SampleEditor::stepLength( int nSteps )
+{
+	if ( isRubberBandShown() &&
+		 chooseComboIndex(
+			 m_pRubberBandLengthComboBox,
+			 m_pRubberBandLengthComboBox->currentIndex() + nSteps
+		 ) ) {
+		lengthChosen();
+	}
+}
+
+void SampleEditor::stepPitch( double fSemitones )
+{
+	if ( !isRubberBandShown() || !m_pRubberBandPitchSpinBox->isEnabled() ) {
+		return;
+	}
+	m_pRubberBandPitchSpinBox->setValue(
+		m_pRubberBandPitchSpinBox->value() + fSemitones
+	);
+}
+
+void SampleEditor::stepCrispness( int nSteps )
+{
+	if ( isRubberBandShown() &&
+		 chooseComboIndex(
+			 m_pRubberBandCrispnessComboBox,
+			 m_pRubberBandCrispnessComboBox->currentIndex() + nSteps
+		 ) ) {
+		crispnessChosen();
+	}
+}
+
+void SampleEditor::toggleEnvelopeType()
+{
+	if ( chooseComboIndex(
+			 m_pEnvelopeComboBox, m_pEnvelopeComboBox->currentIndex() == 0
+		 ) ) {
+		envelopeTypeChosen();
+	}
+}
+
+void SampleEditor::apply()
+{
+	// The button is enabled again after a preview, even without changes.
+	// While it is disabled, click() does nothing.
+	if ( !m_bSampleEditorClean ) {
+		m_pApplyButton->click();
+	}
+}
+
+void SampleEditor::play()
+{
+	m_pPlayButton->click();
+}
+
+void SampleEditor::playOriginal()
+{
+	m_pPlayOriginalButton->click();
 }
 
 void SampleEditor::setHoveredSlider( Slider slider )
@@ -1031,7 +1181,8 @@ void SampleEditor::editEnvelopePoint(
 		envelope->push_back( point );
 		sort( envelope->begin(), envelope->end(), EnvelopePoint::Comparator() );
 	}
-	else if ( action == Editor::Action::Delete || ( action == Editor::Action::Toggle && nIndex != 1 ) ) {
+	else if ( action == Editor::Action::Delete ||
+			  ( action == Editor::Action::Toggle && nIndex != -1 ) ) {
 		envelope->erase( envelope->begin() + nIndex );
 		sort( envelope->begin(), envelope->end(), EnvelopePoint::Comparator() );
 	}

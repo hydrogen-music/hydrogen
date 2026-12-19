@@ -751,6 +751,46 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sActionEditEnvelopePoint;
 	}
+	const QString& getActionAdjustSampleStartFrame() const
+	{
+		return m_sActionAdjustSampleStartFrame;
+	}
+	const QString& getActionAdjustSampleLoopFrame() const
+	{
+		return m_sActionAdjustSampleLoopFrame;
+	}
+	const QString& getActionAdjustSampleEndFrame() const
+	{
+		return m_sActionAdjustSampleEndFrame;
+	}
+	const QString& getActionSetLoopCount() const
+	{
+		return m_sActionSetLoopCount;
+	}
+	const QString& getActionSetLoopMode() const
+	{
+		return m_sActionSetLoopMode;
+	}
+	const QString& getActionSetSampleLength() const
+	{
+		return m_sActionSetSampleLength;
+	}
+	const QString& getActionSetSamplePitch() const
+	{
+		return m_sActionSetSamplePitch;
+	}
+	const QString& getActionSetCrispness() const
+	{
+		return m_sActionSetCrispness;
+	}
+	const QString& getActionToggleEnvelopeType() const
+	{
+		return m_sActionToggleEnvelopeType;
+	}
+	const QString& getPlayOriginalSample() const
+	{
+		return m_sPlayOriginalSample;
+	}
 	const QString& getActionAddPlaybackTrack() const
 	{
 		return m_sActionAddPlaybackTrack;
@@ -1365,6 +1405,16 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionBeatCounterNumberOfTaps;
 
 	QString m_sActionEditEnvelopePoint;
+	QString m_sActionAdjustSampleStartFrame;
+	QString m_sActionAdjustSampleLoopFrame;
+	QString m_sActionAdjustSampleEndFrame;
+	QString m_sActionSetLoopCount;
+	QString m_sActionSetLoopMode;
+	QString m_sActionSetSampleLength;
+	QString m_sActionSetSamplePitch;
+	QString m_sActionSetCrispness;
+	QString m_sActionToggleEnvelopeType;
+	QString m_sPlayOriginalSample;
 	QString m_sActionAddPlaybackTrack;
 	QString m_sActionDeletePlaybackTrack;
 	QString m_sActionEditPlaybackTrack;

@@ -1518,8 +1518,8 @@ locked and only the play actions act.
 | Apply | `SampleApply` | existing (`SE_replaceInstrumentAction`) |
 | Play / play original | `SamplePlay`, `SamplePlayOriginal` | exempt (preview) |
 
-- A marker moves by 1 % of the frames of the original sample, at least one
-  frame. The setters clamp it and keep start ≤ loop ≤ end, as for a drag.
+- A marker moves by 0.1 % of the frames of the original sample, at least
+  one frame (1 % until 2026-12-19, which was too coarse). The setters clamp it and keep start ≤ loop ≤ end, as for a drag.
   Each marker has its own pair of actions instead of acting on the selected
   marker, which the user cannot see without the detail view.
 - Coarse pitch steps by a semitone, fine pitch by 0.01, as in Phase 8.
@@ -1540,48 +1540,51 @@ locked and only the play actions act.
     (`SampleEditor.cpp:1034`).
 - Out of scope: the zoom slider and the envelope points.
 
-## Open decisions (2026-12-16)
+Implemented on 2026-12-18:
 
-To be settled before the phase they belong to.
+- Actions 1400 to 1421, without arguments or default keys.
+- Strings (decided 2026-12-18): the three marker tooltips moved into
+  `CommonStrings` and are used as "… (−)" / "… (+)". New: "Set loop count",
+  "Set loop mode", "Set sample length", "Set sample pitch" (prefixed
+  "Coarse" / "Fine" like the layer pitch), "Set crispness", "Toggle envelope
+  type", "Play original sample". Apply and Play are composed with "Sample
+  Editor". The undo texts are the existing ones.
+- `DialogProvider` needed no change: the scripted provider hands the editor
+  to a callback instead of running `exec()`, so tests trigger actions while
+  `HydrogenApp::getSampleEditor()` is set.
+- The combo handlers became member functions shared by the actions. The
+  crispness one is connected to its own combo now.
+- As for a choice in the combos, steps of the loop mode, length and
+  crispness are merged into one undo step each. All combos stop at their
+  ends.
+- Pitch and crispness act while their widgets are enabled. The editor
+  enables them once the sample was recomputed after the length left "off",
+  20 ms later.
+- A marker pushed by another one keeps its old value in its spin box. Its
+  action steps from the actual position nonetheless.
+- Apply checks for changes itself, since a preview enables the button again
+  even without changes.
 
-1. **Strings.** Proposed, to be approved one by one:
-   - category labels: `MainToolBar` "Main Toolbar" (new), `SoundLibrary`
-     "Library" (moved from `Rack`), `SampleEditor` "Sample Editor" (new),
-     all approved on 2026-12-16. The labels "Commands (1 arg)" etc. are
-     removed in 10c.
-   - undo text of the loop mode (10e). The prompts of 10c reuse their
-     existing labels.
-   - moved with their text unchanged: "Clear pattern sequence", "Create new
-     pattern", "selected pattern mode", "stacked pattern mode" (Phase 11),
-     "Hear new notes", "Quantize keyboard/midi events to grid", "Select note
-     properties", "Zoom in", "Zoom out" (Phase 12), "Show instrument peaks",
-     "Mixer Settings", "[Left click]: Play sample…" (Phase 13), "Add
-     folder to Library", "Remove folder from Library" (Phase 14), "Adjust
-     sample start frame", "Adjust sample loop begin frame", "Adjust sample
-     and loop end frame" (Phase 15)
-   - reused as prefixes of composed descriptions (Phase 14): "Drumkit",
-     "Instrument", "Pattern", "Song"
-   - new, where no fitting text exists: undo texts for the new commands
-     (timeline, pattern mode, lock), "Set pattern size numerator" /
-     "…denominator", "Set grid resolution", navigation in the library
-     ("Select item above", "Select item below", "Expand", "Collapse"),
-     "Rescan sound library", "Focus search field", "Stop all samples", "Set
-     loop count", "Set loop mode", "Set sample length", "Set crispness",
-     "Toggle envelope type", and the marker moves. The existing tooltips
-     "loops", "set processing", "fade-out type" and the untranslated Rubber
-     Band URL do not describe an action.
+## Decisions taken during the phases
 
-2. **Proposed on 2026-12-17**, to be confirmed before 10c:
-   - Actions with an instrument, component or layer argument select it
-     first and then act like the action on the selected element.
-   - Their values are asked for in the widget's unit and range instead of
-     MIDI values 0–127, and the instrument is asked for before the value.
-   - Behaviour changes from running through the widgets: the BPM actions
-     do nothing while the Timeline or JACK sets the tempo, fast forward and
-     rewind do nothing in pattern mode, the playlist actions ask about
-     unsaved changes, and the loop mode becomes undoable.
-   - `Panic`, `RecordStrobe`, `RecordStrobeToggle`, `RecordExit` and the
-     virtual keyboard keep calling the core, as no widget does the same.
+All decisions that were still open on 2026-12-16 were settled before the
+phase they belonged to (status of 2026-12-19):
+
+1. **Strings.** Each phase asked for its strings before implementing them
+   and records the outcome in its "Strings (decided …)" note.
+   - The category labels "Main Toolbar", "Library" and "Sample Editor" were
+     approved on 2026-12-16 (see 10a). The labels "Commands (1 arg)" etc.
+     were removed in 10c.
+   - Moved unchanged into `CommonStrings`, new strings and composed
+     descriptions: see the notes of 11c, 12a, 12b, 13a, 13b, 14a, 14b and
+     15.
+   - Two deviations from the proposals. The library actions compose the tab
+     labels ("Drumkits", "Patterns", "Songs") instead of "Drumkit",
+     "Pattern" and "Song", since "Pattern: Properties" was taken (14b). The
+     sample editor reuses its existing undo texts instead of new ones (15).
+2. **Running through the widgets** (proposed on 2026-12-17) was confirmed
+   before 10c and implemented in 10c to 13b. The rules are under "Shortcuts
+   run through their widgets", the behaviour changes in the notes of 10e.
 
 Decided on 2026-12-16 and worked into the phases above:
 

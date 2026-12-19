@@ -420,6 +420,30 @@ public:
 		LibraryFolderAdd = 1327,
 		LibraryFolderRemove = 1328,
 
+		// Sample Editor
+		SampleStartMarkerLeft = 1400,
+		SampleStartMarkerRight = 1401,
+		SampleLoopMarkerLeft = 1402,
+		SampleLoopMarkerRight = 1403,
+		SampleEndMarkerLeft = 1404,
+		SampleEndMarkerRight = 1405,
+		SampleLoopCountIncrease = 1406,
+		SampleLoopCountDecrease = 1407,
+		SampleLoopModeNext = 1408,
+		SampleLoopModePrevious = 1409,
+		SampleLengthIncrease = 1410,
+		SampleLengthDecrease = 1411,
+		SamplePitchCoarseIncrease = 1412,
+		SamplePitchCoarseDecrease = 1413,
+		SamplePitchFineIncrease = 1414,
+		SamplePitchFineDecrease = 1415,
+		SampleCrispnessIncrease = 1416,
+		SampleCrispnessDecrease = 1417,
+		SampleEnvelopeTypeToggle = 1418,
+		SampleApply = 1419,
+		SamplePlay = 1420,
+		SamplePlayOriginal = 1421,
+
 		/** null element indicating that no action was set*/
 		Null					 	= -1
 	};
@@ -750,6 +774,12 @@ static_assert( Shortcuts::categoryOf( Shortcuts::Action::LoadPrevDrumkit ) ==
 static_assert(
 	Shortcuts::categoryOf( Shortcuts::Action::LibraryFolderRemove ) ==
 	Shortcuts::Category::SoundLibrary );
+static_assert(
+	Shortcuts::categoryOf( Shortcuts::Action::SampleStartMarkerLeft ) ==
+	Shortcuts::Category::SampleEditor );
+static_assert(
+	Shortcuts::categoryOf( Shortcuts::Action::SamplePlayOriginal ) ==
+	Shortcuts::Category::SampleEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::PlaylistNextSong ) ==
 			   Shortcuts::Category::PlaylistEditor );
 static_assert( Shortcuts::categoryOf( Shortcuts::Action::TimelineToggle ) ==

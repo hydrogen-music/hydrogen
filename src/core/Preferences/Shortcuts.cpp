@@ -607,6 +607,98 @@ void Shortcuts::createActionInfoMap() {
 		Description::Common{
 			&CommonStrings::getMenuActionRemoveDirFromSoundLibrary } );
 
+	insertActionInfo(
+		Shortcuts::Action::SampleStartMarkerLeft,
+		Description::Stepped{ &CommonStrings::getActionAdjustSampleStartFrame,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SampleStartMarkerRight,
+		Description::Stepped{ &CommonStrings::getActionAdjustSampleStartFrame,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLoopMarkerLeft,
+		Description::Stepped{ &CommonStrings::getActionAdjustSampleLoopFrame,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLoopMarkerRight,
+		Description::Stepped{ &CommonStrings::getActionAdjustSampleLoopFrame,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SampleEndMarkerLeft,
+		Description::Stepped{ &CommonStrings::getActionAdjustSampleEndFrame,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SampleEndMarkerRight,
+		Description::Stepped{ &CommonStrings::getActionAdjustSampleEndFrame,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLoopCountIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetLoopCount,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLoopCountDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetLoopCount,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLoopModeNext,
+		Description::Stepped{ &CommonStrings::getActionSetLoopMode,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLoopModePrevious,
+		Description::Stepped{ &CommonStrings::getActionSetLoopMode,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLengthIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetSampleLength,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SampleLengthDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetSampleLength,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SamplePitchCoarseIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetSamplePitch,
+							  Description::Direction::Increase,
+							  &CommonStrings::getPitchCoarseLabel } );
+	insertActionInfo(
+		Shortcuts::Action::SamplePitchCoarseDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetSamplePitch,
+							  Description::Direction::Decrease,
+							  &CommonStrings::getPitchCoarseLabel } );
+	insertActionInfo(
+		Shortcuts::Action::SamplePitchFineIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetSamplePitch,
+							  Description::Direction::Increase,
+							  &CommonStrings::getPitchFineLabel } );
+	insertActionInfo(
+		Shortcuts::Action::SamplePitchFineDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetSamplePitch,
+							  Description::Direction::Decrease,
+							  &CommonStrings::getPitchFineLabel } );
+	insertActionInfo(
+		Shortcuts::Action::SampleCrispnessIncrease,
+		Description::Stepped{ &CommonStrings::getActionSetCrispness,
+							  Description::Direction::Increase } );
+	insertActionInfo(
+		Shortcuts::Action::SampleCrispnessDecrease,
+		Description::Stepped{ &CommonStrings::getActionSetCrispness,
+							  Description::Direction::Decrease } );
+	insertActionInfo(
+		Shortcuts::Action::SampleEnvelopeTypeToggle,
+		Description::Common{ &CommonStrings::getActionToggleEnvelopeType } );
+	insertActionInfo(
+		Shortcuts::Action::SampleApply,
+		Description::Composed{ &CommonStrings::getSampleEditorName,
+							   &CommonStrings::getApplyButton } );
+	insertActionInfo(
+		Shortcuts::Action::SamplePlay,
+		Description::Composed{ &CommonStrings::getSampleEditorName,
+							   &CommonStrings::getPlaySample } );
+	insertActionInfo(
+		Shortcuts::Action::SamplePlayOriginal,
+		Description::Composed{ &CommonStrings::getSampleEditorName,
+							   &CommonStrings::getPlayOriginalSample } );
+
 	insertActionInfo( Shortcuts::Action::CountIn,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Count in and start playback" ) );

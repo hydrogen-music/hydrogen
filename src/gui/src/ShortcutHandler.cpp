@@ -55,6 +55,7 @@
 #include "Rack/ComponentEditor/ComponentView.h"
 #include "Rack/InstrumentEditor.h"
 #include "Rack/Rack.h"
+#include "SampleEditor/SampleEditor.h"
 #include "Rack/SoundLibrary/SoundLibraryPanel.h"
 #include "Rack/SoundLibrary/SoundLibraryTree.h"
 #include "SongEditor/SongEditor.h"
@@ -513,6 +514,9 @@ void ShortcutHandler::executeShortcut( H2Core::Shortcuts::Action action,
 	case Shortcuts::Category::SoundLibrary:
 		executeSoundLibrary( action );
 		break;
+	case Shortcuts::Category::SampleEditor:
+		executeSampleEditor( action );
+		break;
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
@@ -943,6 +947,90 @@ void ShortcutHandler::executeMixer( H2Core::Shortcuts::Action action,
 	default:
 		WARNINGLOG( QString( "Action [%1] not properly handled" )
 					.arg( static_cast<int>(action) ) );
+	}
+}
+
+void ShortcutHandler::executeSampleEditor( H2Core::Shortcuts::Action action )
+{
+	auto pEditor = HydrogenApp::get_instance()->getSampleEditor();
+	if ( pEditor == nullptr ) {
+		return;
+	}
+	using Slider = SampleEditor::Slider;
+	// Steps of the pitch spin box: a semitone and a cent.
+	constexpr double fCoarse = 1.0;
+	constexpr double fFine = 0.01;
+
+	switch ( action ) {
+	case Shortcuts::Action::SampleStartMarkerLeft:
+		pEditor->stepMarker( Slider::Start, -1 );
+		break;
+	case Shortcuts::Action::SampleStartMarkerRight:
+		pEditor->stepMarker( Slider::Start, 1 );
+		break;
+	case Shortcuts::Action::SampleLoopMarkerLeft:
+		pEditor->stepMarker( Slider::Loop, -1 );
+		break;
+	case Shortcuts::Action::SampleLoopMarkerRight:
+		pEditor->stepMarker( Slider::Loop, 1 );
+		break;
+	case Shortcuts::Action::SampleEndMarkerLeft:
+		pEditor->stepMarker( Slider::End, -1 );
+		break;
+	case Shortcuts::Action::SampleEndMarkerRight:
+		pEditor->stepMarker( Slider::End, 1 );
+		break;
+	case Shortcuts::Action::SampleLoopCountIncrease:
+		pEditor->stepLoopCount( 1 );
+		break;
+	case Shortcuts::Action::SampleLoopCountDecrease:
+		pEditor->stepLoopCount( -1 );
+		break;
+	case Shortcuts::Action::SampleLoopModeNext:
+		pEditor->stepLoopMode( 1 );
+		break;
+	case Shortcuts::Action::SampleLoopModePrevious:
+		pEditor->stepLoopMode( -1 );
+		break;
+	case Shortcuts::Action::SampleLengthIncrease:
+		pEditor->stepLength( 1 );
+		break;
+	case Shortcuts::Action::SampleLengthDecrease:
+		pEditor->stepLength( -1 );
+		break;
+	case Shortcuts::Action::SamplePitchCoarseIncrease:
+		pEditor->stepPitch( fCoarse );
+		break;
+	case Shortcuts::Action::SamplePitchCoarseDecrease:
+		pEditor->stepPitch( -fCoarse );
+		break;
+	case Shortcuts::Action::SamplePitchFineIncrease:
+		pEditor->stepPitch( fFine );
+		break;
+	case Shortcuts::Action::SamplePitchFineDecrease:
+		pEditor->stepPitch( -fFine );
+		break;
+	case Shortcuts::Action::SampleCrispnessIncrease:
+		pEditor->stepCrispness( 1 );
+		break;
+	case Shortcuts::Action::SampleCrispnessDecrease:
+		pEditor->stepCrispness( -1 );
+		break;
+	case Shortcuts::Action::SampleEnvelopeTypeToggle:
+		pEditor->toggleEnvelopeType();
+		break;
+	case Shortcuts::Action::SampleApply:
+		pEditor->apply();
+		break;
+	case Shortcuts::Action::SamplePlay:
+		pEditor->play();
+		break;
+	case Shortcuts::Action::SamplePlayOriginal:
+		pEditor->playOriginal();
+		break;
+	default:
+		WARNINGLOG( QString( "Action [%1] not properly handled" )
+						.arg( static_cast<int>( action ) ) );
 	}
 }
 

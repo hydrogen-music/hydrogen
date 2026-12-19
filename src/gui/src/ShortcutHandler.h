@@ -207,6 +207,8 @@ class ShortcutHandler : public QObject,
 	void executeMixer( H2Core::Shortcuts::Action action,
 					   const ShortcutArgs& args );
 	void executeSoundLibrary( H2Core::Shortcuts::Action action );
+	/** No-ops while the sample editor is closed. */
+	void executeSampleEditor( H2Core::Shortcuts::Action action );
 	/** Settings of the BeatCounter in the main toolbar. */
 	void stepBeatCounter( H2Core::Shortcuts::Action action );
 	void executeVirtualKeyboard( H2Core::Shortcuts::Action action );

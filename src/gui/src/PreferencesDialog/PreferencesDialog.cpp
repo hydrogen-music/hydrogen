@@ -2796,7 +2796,6 @@ void PreferencesDialog::initializeShortcutsTab() {
 	// Set up tree view
 	shortcutCategoryListView->clear();
 
-	// Shortcuts::Category::SampleEditor joins once it holds actions.
 	m_shortcutCategories = {
 		Shortcuts::Category::MainMenu,
 		Shortcuts::Category::MainToolBar,
@@ -2808,6 +2807,7 @@ void PreferencesDialog::initializeShortcutsTab() {
 		Shortcuts::Category::ComponentEditor,
 		Shortcuts::Category::InstrumentEditor,
 		Shortcuts::Category::SoundLibrary,
+		Shortcuts::Category::SampleEditor,
 		Shortcuts::Category::All };
 
 	IndexedTreeItem* pItem;
