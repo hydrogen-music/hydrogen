@@ -1154,8 +1154,10 @@ void SoundLibraryTree::triggerMenuEntry( Shortcuts::Action action )
 	for ( auto pAction : pMenu->actions() ) {
 		const auto it = m_menuEntries.find( pAction );
 		if ( it != m_menuEntries.end() && it->second == action ) {
-			// Does nothing while the entry is disabled.
-			pAction->trigger();
+			// Qt 5 triggers disabled actions too.
+			if ( pAction->isEnabled() ) {
+				pAction->trigger();
+			}
 			return;
 		}
 	}
