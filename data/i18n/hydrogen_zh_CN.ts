@@ -429,7 +429,7 @@
     </message>
     <message>
         <source>Random</source>
-        <extracomment>Text displayed below the rotary to adjust the random part of the instrument pitch in the Instrument Editor. Designed to hold six characters but flexible.</extracomment>
+        <extracomment>Text displayed below the rotary to adjust the random part of the instrument pitch in the Instrument Editor, designed to hold six characters but flexible. Also the sample selection algorithm of the same name in the Component Editor.</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1946,7 +1946,7 @@ Please set your system&apos;s locale to UTF-8!</source>
     </message>
     <message>
         <source>Mixer</source>
-        <extracomment>Tab of the embedded plugin UI showing per-instrument mixer * strips.</extracomment>
+        <extracomment>Tab of the embedded plugin UI showing per-instrument mixer * strips. Also a category in Preferences &gt; Shortcuts.</extracomment>
         <translation>混音器</translation>
     </message>
     <message>
@@ -2117,6 +2117,308 @@ Please set your system&apos;s locale to UTF-8!</source>
         <extracomment>Text displayed at the right margin of the pan knob in the mixer marking the right end of the pan scale. Its size is designed to hold a single character.</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Args</source>
+        <extracomment>Header of the narrow column in the Preferences dialog &gt; Shortcuts * tab showing how many arguments a shortcut asks for. Keep it short.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Number of arguments asked for when the shortcut is used</source>
+        <extracomment>Tool tip of the header of the column in the Preferences dialog &gt; * Shortcuts tab showing how many arguments a shortcut asks for.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Align notes to grid</source>
+        <extracomment>Pattern Editor popup menu entry aligning the selected notes to the * current grid. Also shown in the undo history afterwards.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Randomize velocity</source>
+        <extracomment>Pattern Editor popup menu entry randomizing the velocity of the * selected notes. Also shown in the undo history afterwards.</extracomment>
+        <translation>随机化力度</translation>
+    </message>
+    <message>
+        <source>Fill/Clear cells</source>
+        <extracomment>Song Editor pattern list popup menu entry opening a dialog to fill or * clear a range of cells in the row of the pattern. Also used as the * description of the corresponding keyboard shortcut.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select cells</source>
+        <extracomment>Song Editor pattern list popup menu entry selecting all cells in the * row of the pattern. Also used as the description of the * corresponding keyboard shortcut.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select pattern below</source>
+        <extracomment>Description of the keyboard shortcut selecting the pattern in the row * below the selected one in the Song Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select pattern above</source>
+        <extracomment>Description of the keyboard shortcut selecting the pattern in the row * above the selected one in the Song Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select row below</source>
+        <extracomment>Description of the keyboard shortcut selecting the row below the * selected one in the Pattern Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select row above</source>
+        <extracomment>Description of the keyboard shortcut selecting the row above the * selected one in the Pattern Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select pitch above</source>
+        <extracomment>Description of the keyboard shortcut moving the cursor of the piano * roll to the next higher pitch.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select pitch below</source>
+        <extracomment>Description of the keyboard shortcut moving the cursor of the piano * roll to the next lower pitch.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select next component</source>
+        <extracomment>Description of the keyboard shortcut making the component below the * current one in the Component Editor the current one.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select previous component</source>
+        <extracomment>Description of the keyboard shortcut making the component above the * current one in the Component Editor the current one.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select next layer</source>
+        <extracomment>Description of the keyboard shortcut selecting the next layer of the * current component in the Component Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select previous layer</source>
+        <extracomment>Description of the keyboard shortcut selecting the previous layer of * the current component in the Component Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show/hide layers</source>
+        <extracomment>Tooltip of the button expanding or collapsing a component in the * Component Editor and description of the corresponding keyboard * shortcut.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pattern Mode</source>
+        <extracomment>Main toolbar button activating pattern mode - tooltip, undo history * entry and shortcut description.</extracomment>
+        <translation>样式模式</translation>
+    </message>
+    <message>
+        <source>Song Mode</source>
+        <extracomment>Main toolbar button activating song mode - tooltip, undo history entry * and shortcut description.</extracomment>
+        <translation>乐曲模式</translation>
+    </message>
+    <message>
+        <source>Recalculate Rubberband modified samples if bpm will change</source>
+        <extracomment>Main toolbar button toggling the Rubber Band batch mode - tooltip and * shortcut description.</extracomment>
+        <translation>如果 BPM 会改变，请重新计算 Rubberband 修改的采样</translation>
+    </message>
+    <message>
+        <source>Connect to/disconnect from headless engine</source>
+        <extracomment>Shortcut description of the IPC connection button in the main * toolbar.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BeatCounter note length</source>
+        <extracomment>Shortcut description of the buttons changing the type of note tapped * in the BeatCounter of the main toolbar.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BeatCounter number of taps</source>
+        <extracomment>Shortcut description of the buttons changing the number of taps * averaged in the BeatCounter of the main toolbar.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adjust sample start frame</source>
+        <extracomment>Tool tip of the start frame spin box in the sample editor and * shortcut description moving the start marker.</extracomment>
+        <translation>调整采样的起始帧</translation>
+    </message>
+    <message>
+        <source>Adjust sample loop begin frame</source>
+        <extracomment>Tool tip of the loop frame spin box in the sample editor and * shortcut description moving the loop marker.</extracomment>
+        <translation>调整采样循环的起始帧</translation>
+    </message>
+    <message>
+        <source>Adjust sample and loop end frame</source>
+        <extracomment>Tool tip of the end frame spin box in the sample editor and shortcut * description moving the end marker.</extracomment>
+        <translation>调整采样的末端并循环末端帧</translation>
+    </message>
+    <message>
+        <source>Set loop count</source>
+        <extracomment>Shortcut description changing the loop count in the sample * editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set loop mode</source>
+        <extracomment>Shortcut description changing the loop mode (forward, reverse, * pingpong) in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set sample length</source>
+        <extracomment>Shortcut description changing the length in beats Rubber Band * stretches the sample to in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set sample pitch</source>
+        <extracomment>Shortcut description changing the pitch Rubber Band shifts the * sample by in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set crispness</source>
+        <extracomment>Shortcut description changing the Rubber Band crispness in the * sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toggle envelope type</source>
+        <extracomment>Shortcut description switching between the volume and panorama * envelope shown in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play original sample</source>
+        <extracomment>Shortcut description playing the unmodified sample in the sample * editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit tag</source>
+        <extracomment>Tool tip of the button opening the tag dialog of the song editor at * the column of the cursor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit tempo marker</source>
+        <extracomment>Shown in the undo history and as tool tip of the button opening the * tempo marker dialog of the song editor at the column of the * cursor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear pattern sequence</source>
+        <extracomment>Tool tip of the button in the song editor removing all patterns from * the song.</extracomment>
+        <translation>清除样式序列</translation>
+    </message>
+    <message>
+        <source>Selected pattern mode</source>
+        <extracomment>Tool tip of the button in the song editor letting pattern mode play * only the selected pattern. Shown in the undo history as well.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stacked pattern mode</source>
+        <extracomment>Tool tip of the button in the song editor letting pattern mode play * several patterns at once. Shown in the undo history as well.</extracomment>
+        <translation>堆叠样式模式</translation>
+    </message>
+    <message>
+        <source>Toggle pattern editor lock</source>
+        <extracomment>Shown in the undo history when locking or unlocking the pattern * editor in song mode.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Hear new notes</source>
+        <extracomment>Tool tip of the button in the pattern editor playing notes as they * are added.</extracomment>
+        <translation>播放新音符</translation>
+    </message>
+    <message>
+        <source>Quantize keyboard/midi events to grid</source>
+        <extracomment>Tool tip of the button in the pattern editor aligning notes recorded * from keyboard or MIDI to the grid.</extracomment>
+        <translation>量化 键盘/MIDI 事件到网格</translation>
+    </message>
+    <message>
+        <source>Select grid resolution</source>
+        <extracomment>Tool tip of the combo box in the pattern editor setting the * resolution of the grid.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select note properties</source>
+        <extracomment>Tool tip of the combo box in the pattern editor choosing the note * property shown below the notes.</extracomment>
+        <translation>选择音符属性</translation>
+    </message>
+    <message>
+        <source>Pattern size numerator</source>
+        <extracomment>Tool tip of the spin box in the pattern editor setting the number of * beats of the pattern, as in the 3 of 3/4.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pattern size denominator</source>
+        <extracomment>Tool tip of the spin box in the pattern editor setting the length of * a beat of the pattern, as in the 4 of 3/4.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play sample</source>
+        <extracomment>Plays the sample of the instrument of a mixer strip, like a left * click on its play button.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop all samples</source>
+        <extracomment>Stops all samples of the instrument of a mixer strip, like a right * click on its play button.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show instrument peaks</source>
+        <extracomment>Tool tip of the button in the mixer showing the peaks of all * instruments.</extracomment>
+        <translation>显示乐器峰值</translation>
+    </message>
+    <message>
+        <source>Mixer Settings</source>
+        <extracomment>Title of the dialog with the settings of the mixer and tool tip of * the button opening it.</extracomment>
+        <translation>混音器设置</translation>
+    </message>
+    <message>
+        <source>Expand item</source>
+        <extracomment>Shortcut expanding / collapsing the current item of the tree shown * in the library, like a folder or a drumkit.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collapse item</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan library</source>
+        <extracomment>Tool tip of the button in the library searching the disk for new * drumkits, patterns, and songs.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pattern Editor</source>
+        <extracomment>Name of an editor of the main window. Also a category in * Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Song Editor</source>
+        <extracomment>Name of an editor of the main window. Also a category in * Preferences &gt; Shortcuts.</extracomment>
+        <translation>乐曲编辑器</translation>
+    </message>
+    <message>
+        <source>Component Editor</source>
+        <extracomment>Name of the editor of an instrument&apos;s components and their * layers. Also a category in Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Instrument Editor</source>
+        <extracomment>Name of the editor of an instrument&apos;s general parameters. Also a * category in Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Main Toolbar</source>
+        <extracomment>Name of the toolbar at the top of the main window holding the * transport controls. Also a category in Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <extracomment>Descriptive text in the tab to view the sound library at the * bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure * to check the corresponding tab bar! Also a category in Preferences &gt; * Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sample Editor</source>
+        <extracomment>Name of the dialog editing the sample of an instrument layer. Also a * category in Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ComponentEditor</name>
@@ -2135,11 +2437,6 @@ Please set your system&apos;s locale to UTF-8!</source>
     </message>
     <message>
         <source>Round Robin</source>
-        <extracomment>Sample selection algorithm available in the instrument editor</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Random</source>
         <extracomment>Sample selection algorithm available in the instrument editor</extracomment>
         <translation type="unfinished"></translation>
     </message>
@@ -2564,10 +2861,6 @@ Overwrite the existing file?</source>
 </context>
 <context>
     <name>HydrogenApp</name>
-    <message>
-        <source>Song Editor</source>
-        <translation>乐曲编辑器</translation>
-    </message>
     <message>
         <source>Instrument + Pattern</source>
         <translation>乐器 + 样式</translation>
@@ -3104,18 +3397,6 @@ LilyPond 导出是一项实验性功能。
         <translation>循环乐曲</translation>
     </message>
     <message>
-        <source>Pattern Mode</source>
-        <translation>样式模式</translation>
-    </message>
-    <message>
-        <source>Song Mode</source>
-        <translation>乐曲模式</translation>
-    </message>
-    <message>
-        <source>Recalculate Rubberband modified samples if bpm will change</source>
-        <translation>如果 BPM 会改变，请重新计算 Rubberband 修改的采样</translation>
-    </message>
-    <message>
         <source>Show mixer</source>
         <translation>显示混音器</translation>
     </message>
@@ -3439,20 +3720,12 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</source>
 <context>
     <name>Mixer</name>
     <message>
-        <source>Show instrument peaks</source>
-        <translation>显示乐器峰值</translation>
-    </message>
-    <message>
         <source>Show instrument peaks = On</source>
         <translation>显示乐器峰值：开</translation>
     </message>
     <message>
         <source>Show instrument peaks = Off</source>
         <translation>显示乐器峰值：关</translation>
-    </message>
-    <message>
-        <source>Mixer Settings</source>
-        <translation>混音器设置</translation>
     </message>
 </context>
 <context>
@@ -3469,10 +3742,6 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</source>
 </context>
 <context>
     <name>MixerSettingsDialog</name>
-    <message>
-        <source>Mixer Settings</source>
-        <translation>混音器设置</translation>
-    </message>
     <message>
         <source>------ Linear pan parameter ------</source>
         <translation>------线性声相参数------</translation>
@@ -3599,22 +3868,6 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A&amp;lign to grid</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Randomize velocity</source>
-        <translation>随机化力度</translation>
-    </message>
-    <message>
-        <source>Align notes to grid</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Random velocity</source>
-        <translation>随机化力度</translation>
-    </message>
-    <message>
         <source>Cannot paste multi-pattern selection</source>
         <translation>无法粘贴多样式选择</translation>
     </message>
@@ -3691,26 +3944,6 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</source>
 </context>
 <context>
     <name>PatternEditorPanel</name>
-    <message>
-        <source>Hear new notes</source>
-        <translation>播放新音符</translation>
-    </message>
-    <message>
-        <source>Quantize keyboard/midi events to grid</source>
-        <translation>量化 键盘/MIDI 事件到网格</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>放大</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>缩小</translation>
-    </message>
-    <message>
-        <source>Select note properties</source>
-        <translation>选择音符属性</translation>
-    </message>
     <message>
         <source>No pattern selected</source>
         <translation>未选择样式</translation>
@@ -4187,10 +4420,6 @@ The path to the script and the scriptname must without whitespaces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Song Editor</source>
-        <translation>乐曲编辑器</translation>
-    </message>
-    <message>
         <source>Background</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4232,10 +4461,6 @@ The path to the script and the scriptname must without whitespaces.</source>
     </message>
     <message>
         <source>Stacked Mode Off Next</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pattern Editor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4361,10 +4586,6 @@ The path to the script and the scriptname must without whitespaces.</source>
     </message>
     <message>
         <source>Solo Text</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Component Editor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4895,10 +5116,6 @@ The path to the script and the scriptname must without whitespaces.</source>
         <translation>移动节点</translation>
     </message>
     <message>
-        <source>Edit tempo marker</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Delete tempo marker</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4967,11 +5184,6 @@ The path to the script and the scriptname must without whitespaces.</source>
         <extracomment>Descriptive text in the tab to view the instrument components at * the bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure * to check the corresponding tab bar!</extracomment>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Library</source>
-        <extracomment>Descriptive text in the tab to view the sound library at the * bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure to * check the corresponding tab bar!</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>Reporter</name>
@@ -5007,16 +5219,8 @@ The path to the script and the scriptname must without whitespaces.</source>
         <translation>开始</translation>
     </message>
     <message>
-        <source>Adjust sample start frame</source>
-        <translation>调整采样的起始帧</translation>
-    </message>
-    <message>
         <source>Loop</source>
         <translation>循环</translation>
-    </message>
-    <message>
-        <source>Adjust sample loop begin frame</source>
-        <translation>调整采样循环的起始帧</translation>
     </message>
     <message>
         <source>mode</source>
@@ -5049,10 +5253,6 @@ The path to the script and the scriptname must without whitespaces.</source>
     <message>
         <source>End</source>
         <translation>结束</translation>
-    </message>
-    <message>
-        <source>Adjust sample and loop end frame</source>
-        <translation>调整采样的末端并循环末端帧</translation>
     </message>
     <message>
         <source>&amp;Close</source>
@@ -5480,14 +5680,6 @@ The path to the script and the scriptname must without whitespaces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Use instrument mode for MIDI input</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use drumkit mode for MIDI input</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Show preferences dialog</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5684,22 +5876,6 @@ The path to the script and the scriptname must without whitespaces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Commands (0 args)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Commands (1 arg)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Commands (2 args)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Commands (many args)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Main Window</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5717,10 +5893,6 @@ The path to the script and the scriptname must without whitespaces.</source>
     </message>
     <message>
         <source>Save current drumkit to Sound Library</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save current drumkit to NSM session folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5806,14 +5978,6 @@ The path to the script and the scriptname must without whitespaces.</source>
 <context>
     <name>SongEditorPanel</name>
     <message>
-        <source>Song Editor</source>
-        <translation>乐曲编辑器</translation>
-    </message>
-    <message>
-        <source>Clear pattern sequence</source>
-        <translation>清除样式序列</translation>
-    </message>
-    <message>
         <source>Create new pattern</source>
         <translation>创建新样式</translation>
     </message>
@@ -5826,14 +5990,6 @@ The path to the script and the scriptname must without whitespaces.</source>
 Are you sure?</source>
         <translation>警告，这会删除您的样式序列。
 是否确定？</translation>
-    </message>
-    <message>
-        <source>stacked pattern mode</source>
-        <translation>堆叠样式模式</translation>
-    </message>
-    <message>
-        <source>selected pattern mode</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Playback volume set to</source>
@@ -5908,14 +6064,6 @@ Are you sure?</source>
     <message>
         <source>Fill/remove range of pattern</source>
         <translation>填充/删除样式范围</translation>
-    </message>
-    <message>
-        <source>Fill/Clear cells</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select cells</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
