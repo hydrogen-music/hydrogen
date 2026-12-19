@@ -29,6 +29,7 @@ class SampleTest : public CppUnit::TestCase {
 	CPPUNIT_TEST_SUITE( SampleTest );
 	CPPUNIT_TEST( testLoadInvalidSample );
 	CPPUNIT_TEST( testStoringSamplesInCurrentDrumkit );
+	CPPUNIT_TEST( testRubberbandDefaults );
 	CPPUNIT_TEST_SUITE_END();
 
 	void testLoadInvalidSample();
@@ -40,6 +41,8 @@ class SampleTest : public CppUnit::TestCase {
 	 * corresponding drumkit folder. Priorly they can very well be scattered all
 	 * over the place. */
 	void testStoringSamplesInCurrentDrumkit();
+	/** Switching Rubber Band on must not transpose an unedited sample. */
+	void testRubberbandDefaults();
 };
 
 #endif

@@ -209,3 +209,18 @@ void SampleTest::testStoringSamplesInCurrentDrumkit()
 
 	___INFOLOG( "passed" );
 }
+
+void SampleTest::testRubberbandDefaults()
+{
+	___INFOLOG( "" );
+	const Sample::Rubberband rubberband;
+	CPPUNIT_ASSERT( !rubberband.bUse );
+	CPPUNIT_ASSERT_EQUAL( 0.0f, rubberband.fSemitonesToShift );
+
+	auto pSample = Sample::load( H2TEST_FILE( "drumkits/baseKit/kick.wav" ) );
+	CPPUNIT_ASSERT( pSample != nullptr );
+	CPPUNIT_ASSERT_EQUAL(
+		0.0f, pSample->getRubberband().fSemitonesToShift
+	);
+	___INFOLOG( "passed" );
+}
