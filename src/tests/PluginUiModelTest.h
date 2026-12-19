@@ -35,7 +35,8 @@ class PluginUiModelTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testLandingDrumkitListing );
 	CPPUNIT_TEST( testLandingEditorExecutable );
 	CPPUNIT_TEST( testLandingEditorExecutablePersistence );
-	CPPUNIT_TEST( testLandingEditorReopenAfterProcessExit );
+ 	CPPUNIT_TEST( testLandingEditorReopenAfterProcessExit );
+ 	CPPUNIT_TEST( testLandingEditorCrashRespawnViaPoll );
 	CPPUNIT_TEST( testLandingEmbedSamplesPreference );
 	CPPUNIT_TEST( testHtmlToPlainText );
 	CPPUNIT_TEST( testLandingSongLabel );
@@ -99,6 +100,11 @@ public:
 	 * (any binary, PATH form or absolute path) as a silent
 	 * no-op reporting success. */
 	void testLandingEditorReopenAfterProcessExit();
+	/** ADR 0016's crash contract, driven the way the idle path drives
+	 * it (poll only, no event loop, no clicks): a crashed editor is
+	 * auto-respawned up to the bound, then reported closed — and the
+	 * user's next open gets a fresh respawn budget. */
+	void testLandingEditorCrashRespawnViaPoll();
 	/** TU4.1: the configuration section's embed-samples toggle — the
 	 * checkbox's value is the instance's base-layer preference (the
 	 * same one the CLAP/LV2 state saves read), writes land in it, and

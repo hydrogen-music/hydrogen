@@ -509,6 +509,36 @@ QString makeFakeEditor( const QString& sDir, const QString& sMarker )
 #endif
 	return sScript;
 }
+
+/** A stand-in editor that crashes: appends one line to @a sMarker per
+ * run, then dies the way QProcess reports as CrashExit — by signal on
+ * Unix, with an NTSTATUS-range exit code on Windows (Qt's Windows
+ * backend maps exit codes in [0x80000000, 0xD0000000) onto
+ * CrashExit; -1073741819 is 0xC0000005, STATUS_ACCESS_VIOLATION).
+ * Returns the script's path. */
+QString makeCrashingEditor( const QString& sDir, const QString& sMarker )
+{
+#if defined( _WIN32 )
+	const QString sScript = QDir( sDir ).filePath( "crashing-editor.bat" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "@echo x>>\"" + QDir::toNativeSeparators( sMarker )
+		  + "\"\r\n@exit -1073741819\r\n" ).toUtf8() ) > 0 );
+	file.close();
+#else
+	const QString sScript = QDir( sDir ).filePath( "crashing-editor" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "#!/bin/sh\nprintf 'x\\n' >> \"" + sMarker + "\"\nkill -9 $$\n" )
+			.toUtf8() ) > 0 );
+	file.close();
+	QFile::setPermissions( sScript, QFile::permissions( sScript ) |
+								  QFileDevice::ExeOwner | QFileDevice::ExeUser );
+#endif
+	return sScript;
+}
 } // namespace
 
 void PluginUiModelTest::testLandingEditorReopenAfterProcessExit()
@@ -545,6 +575,58 @@ void PluginUiModelTest::testLandingEditorReopenAfterProcessExit()
 	// spawn again instead of silently reporting success.
 	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
 	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 2, 2000 ) );
+
+	// Leave the override clean for the tests that follow.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+	plugin.closeEditor();
+
+	___INFOLOG( "passed" );
+}
+
+void PluginUiModelTest::testLandingEditorCrashRespawnViaPoll()
+{
+	___INFOLOG( "" );
+
+	const unsigned nSampleRate = 44100;
+	const unsigned nBlock = 512;
+	HydrogenPlugin plugin( nSampleRate, nBlock, 2 );
+	plugin.activate( nSampleRate, nBlock );
+	PluginUiLandingModel model( &plugin );
+
+	QTemporaryDir tmp;
+	CPPUNIT_ASSERT( tmp.isValid() );
+	const QString sMarker = QDir( tmp.path() ).filePath( "editor-crashes" );
+	const QString sScript = makeCrashingEditor( tmp.path(), sMarker );
+
+	// The user opens the editor; the stand-in records its run and
+	// dies by signal — a crash, not a clean close.
+	CPPUNIT_ASSERT( model.setEditorExecutable( sScript ) );
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 1, 2000 ) );
+
+	// The idle path (LV2 ui:idleInterface / CLAP timer-support) has
+	// no event loop either: it reconciles by polling, one crash per
+	// tick. ADR 0016 bounds the auto-respawn — one user launch plus
+	// three respawns leaves four recorded runs.
+	for ( int ii = 0; ii < 250 && markerLineCount( sMarker ) < 4; ++ii ) {
+		plugin.isEditorProcessRunning();
+		QThread::msleep( 20 );
+	}
+	CPPUNIT_ASSERT_EQUAL( 4, markerLineCount( sMarker ) );
+
+	// The bound held: no fifth run, the editor is reported closed,
+	// and no process is left behind.
+	QThread::msleep( 200 );
+	plugin.isEditorProcessRunning();
+	CPPUNIT_ASSERT_EQUAL( 4, markerLineCount( sMarker ) );
+	CPPUNIT_ASSERT( ! plugin.isEditorOpen() );
+	CPPUNIT_ASSERT( ! plugin.isEditorProcessRunning() );
+
+	// ADR 0016's recovery: the user's next open gets a fresh respawn
+	// budget — a persistently crashing editor does not brick the
+	// plugin.
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 5, 2000 ) );
 
 	// Leave the override clean for the tests that follow.
 	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );

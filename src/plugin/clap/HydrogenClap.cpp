@@ -272,8 +272,22 @@ void unregisterFrameTimer( H2ClapPlugin* p ) {
 }
 void CLAP_ABI onTimer( const clap_plugin_t* plugin, clap_id timerId ) {
 	auto* p = self( plugin );
-	if ( p->timerId == timerId && p->pWindow != nullptr ) {
+	if ( p->timerId != timerId ) {
+		return;
+	}
+	// One frame per tick (ADR 0035: the host drives rendering).
+	if ( p->pWindow != nullptr ) {
 		p->pWindow->idle();
+	}
+	// Reconcile the editor process on the host's pump (ADR 0016): a
+	// host never runs a Qt event loop, so this tick is where a
+	// crashed editor is respawned (bounded) and a closed one is
+	// noticed, without waiting for the next Open-editor click. The
+	// return value is irrelevant here; the call itself is the
+	// reconciliation. (The timer is GUI-scoped — with the plugin
+	// window hidden, reconciliation defers to that next click.)
+	if ( p->engine != nullptr ) {
+		p->engine->isEditorProcessRunning();
 	}
 }
 const clap_plugin_timer_support_t kTimerSupport = { onTimer };
