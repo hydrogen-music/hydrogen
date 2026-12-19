@@ -256,8 +256,14 @@ InlineEdit* inlineEdit()
 
 QString sampleFile( const QString& sName )
 {
-	return QString( CMAKE_SOURCE_DIR ) +
-		   "/src/tests/data/drumkits/instrument-type-ref/" + sName;
+	// absoluteFilePath() resolves the drive letter the path is relative
+	// to. Without it the drive-less form baked in by the cross build
+	// works for file access but is rejected by Windows-specific
+	// consumers like QFileSystemModel::index().
+	return QFileInfo(
+		QString( CMAKE_SOURCE_DIR ) +
+		"/src/tests/data/drumkits/instrument-type-ref/" + sName )
+		.absoluteFilePath();
 }
 
 std::shared_ptr<Instrument> playbackTrack()
