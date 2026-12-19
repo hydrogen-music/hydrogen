@@ -765,6 +765,13 @@ void HydrogenPlugin::clearEventSink( EngineEventSink* pExpected ) {
 }
 
 bool HydrogenPlugin::openEditor( bool bLaunchProcess ) {
+	// Reconcile first: a host never runs a Qt event loop, so a
+	// previous editor process that ended (window closed, crash, exit
+	// before showing a window) is only noticed here. Without this the
+	// stale open flag below would swallow every reopen attempt as a
+	// silent no-op reporting success.
+	pollEditorProcess();
+
 	if ( m_bEditorOpen ) {
 		return true;
 	}
@@ -834,6 +841,13 @@ bool HydrogenPlugin::launchEditorProcess() {
 	}
 	___INFOLOG( QString( "Starting editor [%1]" ).arg( sEditorBinary ) );
 
+	// Retire the previous process instead of destroying it here: a
+	// respawn runs inside the old process's finished emission (the
+	// poll delivers that emission synchronously), and destroying a
+	// QObject during its own signal emission is not allowed. The
+	// retired object is released once no emission can be on the
+	// stack — the next pollEditorProcess() or closeEditor().
+	m_pRetiredEditorProcess = std::move( m_pEditorProcess );
 	m_pEditorProcess = std::make_unique<QProcess>();
 	QObject::connect(
 		m_pEditorProcess.get(),
@@ -889,7 +903,33 @@ void HydrogenPlugin::onEditorProcessFinished( bool bCrashed ) {
 	}
 }
 
-bool HydrogenPlugin::isEditorProcessRunning() const {
+void HydrogenPlugin::pollEditorProcess() {
+	// Release a process retired by a respawn: by the time a later poll
+	// runs, the retired process's finished emission has fully
+	// unwound, so destroying it here is safe (it would not be inside
+	// the emission itself).
+	m_pRetiredEditorProcess.reset();
+
+	if ( m_pEditorProcess == nullptr ) {
+		return;
+	}
+	// A plugin host never runs a Qt event loop, so the QProcess exit
+	// signals never dispatch on their own. The zero-timeout waits
+	// reconcile the process state with the OS synchronously — and
+	// deliver the connected handlers (FailedToStart → closed;
+	// finished → onEditorProcessFinished) inside the call, no event
+	// loop required. Both are no-ops (plain timeouts) while the
+	// editor is alive.
+	if ( m_pEditorProcess->state() == QProcess::Starting ) {
+		m_pEditorProcess->waitForStarted( 0 );
+	}
+	if ( m_pEditorProcess->state() != QProcess::NotRunning ) {
+		m_pEditorProcess->waitForFinished( 0 );
+	}
+}
+
+bool HydrogenPlugin::isEditorProcessRunning() {
+	pollEditorProcess();
 	return m_pEditorProcess != nullptr &&
 		m_pEditorProcess->state() != QProcess::NotRunning;
 }
@@ -907,6 +947,9 @@ void HydrogenPlugin::closeEditor() {
 		}
 		m_pEditorProcess.reset();
 	}
+	// No emission of a retired process can be on the stack here —
+	// closeEditor is a host-thread call, never a QProcess slot.
+	m_pRetiredEditorProcess.reset();
 	// The engine session stays up: it is the plugin-lifetime drain/fan-out
 	// loop (ADR 0035 UI-3), not part of the editor. Only the process and the
 	// open flag go away; the endpoint stays served for a reopen (or an

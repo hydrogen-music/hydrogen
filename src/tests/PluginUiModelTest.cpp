@@ -48,6 +48,8 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QTemporaryDir>
+#include <QtCore/QThread>
 #include <QTranslator>
 
 #include "TestHelper.h"
@@ -439,6 +441,114 @@ void PluginUiModelTest::testLandingEditorExecutablePersistence()
 	// Clearing the override persists as well (automatic resolution again).
 	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
 	CPPUNIT_ASSERT( pPreferences->getPluginEditorBinary().isEmpty() );
+
+	___INFOLOG( "passed" );
+}
+
+namespace {
+/** Line count of the marker file the fake editor appends to — one
+ * line per editor run observed. */
+int markerLineCount( const QString& sPath )
+{
+	QFile file( sPath );
+	if ( ! file.exists() ) {
+		return 0;
+	}
+	if ( ! file.open( QIODevice::ReadOnly | QIODevice::Text ) ) {
+		return -1;
+	}
+	int nLines = 0;
+	while ( ! file.atEnd() ) {
+		if ( ! file.readLine().trimmed().isEmpty() ) {
+			++nLines;
+		}
+	}
+	return nLines;
+}
+
+/** Bounded wait until the marker file holds at least @a nExpected
+ * lines. Deliberately without any Qt event pumping: the condition
+ * under test is exactly a host that never runs an event loop. */
+bool waitForMarkerLines( const QString& sPath, int nExpected, int nTimeoutMs )
+{
+	for ( int nElapsed = 0; nElapsed < nTimeoutMs; nElapsed += 10 ) {
+		if ( markerLineCount( sPath ) >= nExpected ) {
+			return true;
+		}
+		QThread::msleep( 10 );
+	}
+	return markerLineCount( sPath ) >= nExpected;
+}
+
+/** A launchable stand-in editor: appends one line to @a sMarker per
+ * run and exits at once — the exact shape of an editor the user
+ * closed (or that exited before showing a window). Returns the
+ * script's path. */
+QString makeFakeEditor( const QString& sDir, const QString& sMarker )
+{
+#if defined( _WIN32 )
+	// A batch file counts as executable for QFileInfo on Windows, and
+	// CreateProcess runs it through cmd.exe.
+	const QString sScript = QDir( sDir ).filePath( "fake-editor.bat" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "@echo x>>\"" + QDir::toNativeSeparators( sMarker ) + "\"\r\n" )
+			.toUtf8() ) > 0 );
+	file.close();
+#else
+	const QString sScript = QDir( sDir ).filePath( "fake-editor" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "#!/bin/sh\nprintf 'x\\n' >> \"" + sMarker + "\"\n" ).toUtf8() )
+		> 0 );
+	file.close();
+	QFile::setPermissions( sScript, QFile::permissions( sScript ) |
+								  QFileDevice::ExeOwner | QFileDevice::ExeUser );
+#endif
+	return sScript;
+}
+} // namespace
+
+void PluginUiModelTest::testLandingEditorReopenAfterProcessExit()
+{
+	___INFOLOG( "" );
+
+	const unsigned nSampleRate = 44100;
+	const unsigned nBlock = 512;
+	HydrogenPlugin plugin( nSampleRate, nBlock, 2 );
+	plugin.activate( nSampleRate, nBlock );
+	PluginUiLandingModel model( &plugin );
+
+	QTemporaryDir tmp;
+	CPPUNIT_ASSERT( tmp.isValid() );
+	const QString sMarker = QDir( tmp.path() ).filePath( "editor-runs" );
+	const QString sScript = makeFakeEditor( tmp.path(), sMarker );
+
+	// First open: the stand-in runs once (the marker gains its first
+	// line) — the launch itself works without an event loop, the
+	// fork/exec in QProcess::start() is synchronous.
+	CPPUNIT_ASSERT( model.setEditorExecutable( sScript ) );
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 1, 2000 ) );
+
+	// The stand-in has exited by now. A plugin host never runs a Qt
+	// event loop, so QProcess's exit signals never dispatch on their
+	// own — polling must notice the ended process.
+	QThread::msleep( 300 );
+	CPPUNIT_ASSERT( ! plugin.isEditorProcessRunning() );
+	CPPUNIT_ASSERT( ! plugin.isEditorOpen() );
+
+	// The reported bug: after the editor process ended, a retry —
+	// with any binary, PATH form or absolute path — must actually
+	// spawn again instead of silently reporting success.
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 2, 2000 ) );
+
+	// Leave the override clean for the tests that follow.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+	plugin.closeEditor();
 
 	___INFOLOG( "passed" );
 }
