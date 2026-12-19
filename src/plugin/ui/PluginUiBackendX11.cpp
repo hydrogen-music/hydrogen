@@ -30,17 +30,21 @@
 #include <imgui_impl_opengl3.h>
 
 #include <X11/Xlib.h>
+#include <X11/Xatom.h>
 #include <X11/Xutil.h>
 #include <X11/Xresource.h>
 #include <X11/keysym.h>
 #include <GL/glx.h>
 
+#include <algorithm>
 #include <cfloat>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <new>
 #include <memory>
 #include <string>
+#include <thread>
 
 namespace H2Core {
 
@@ -49,8 +53,9 @@ namespace {
 // X11 KeySym → ImGuiKey for the subset the basic UI needs: navigation,
 // digits, letters, minus (negative channel entry), modifiers. Everything
 // else maps to ImGuiKey_None and only its composed text (if any) reaches
-// imgui. Modifiers map to the real L/R keys — imgui derives the mod state
-// from them, and its docs prefer them over the ImGuiMod_* aliases.
+// imgui. Modifiers map to the real L/R keys; the ImGuiMod_* flags are
+// separate key data that imgui does NOT derive from them —
+// addModKeyEvent() sends them alongside (see PluginUiBackend.h).
 ImGuiKey imguiKeyFromKeySym( KeySym keySym ) {
 	switch ( keySym ) {
 	case XK_BackSpace: return ImGuiKey_Backspace;
@@ -97,6 +102,15 @@ ImGuiKey imguiKeyFromKeySym( KeySym keySym ) {
 		return static_cast<ImGuiKey>( ImGuiKey_A + ( keySym - XK_A ) );
 	}
 	return ImGuiKey_None;
+}
+
+// XA_STRING is Latin-1 — only pure-ASCII UTF-8 can be served as it
+// without mojibake.
+bool isPureAscii( const std::string& sText ) {
+	return std::all_of( sText.begin(), sText.end(),
+						[]( char c ) {
+							return static_cast<unsigned char>( c ) < 0x80;
+						} );
 }
 
 class PluginUiBackendX11 : public PluginUiBackend {
@@ -169,6 +183,14 @@ public:
 		// The close protocol atoms, interned up front for pumpEvents.
 		m_wmProtocols = XInternAtom( m_display, "WM_PROTOCOLS", False );
 		m_wmDeleteWindow = XInternAtom( m_display, "WM_DELETE_WINDOW", False );
+		// The clipboard atoms (the editor line's copy/paste), interned
+		// up front like the close-protocol ones.
+		m_clipboardAtom = XInternAtom( m_display, "CLIPBOARD", False );
+		m_utf8StringAtom = XInternAtom( m_display, "UTF8_STRING", False );
+		m_targetsAtom = XInternAtom( m_display, "TARGETS", False );
+		m_incrAtom = XInternAtom( m_display, "INCR", False );
+		m_selectionPropertyAtom = XInternAtom(
+			m_display, "HYDROGEN_PLUGIN_CLIPBOARD", False );
 		if ( m_parent == None ) {
 			// The fallback window's WM close button must arrive as a
 			// client message we surface as shouldClose(), not as a
@@ -334,6 +356,17 @@ public:
 		return m_bShouldClose;
 	}
 
+	void installClipboardHandlers() override {
+		// imgui's platform default is a no-op stub on X11, and the
+		// legacy IO fields are remapped into PlatformIO only where
+		// that stub is still installed — exactly here, so Win32's real
+		// defaults cannot be shadowed.
+		ImGuiIO& io = ImGui::GetIO();
+		io.SetClipboardTextFn = &PluginUiBackendX11::setClipboardTextThunk;
+		io.GetClipboardTextFn = &PluginUiBackendX11::getClipboardTextThunk;
+		io.ClipboardUserData = this;
+	}
+
 	void pumpEvents() override {
 		// Pugl dispatchX11Events: flush, then drain the queue. The caller
 		// guarantees the per-instance ImGui context is current, so events
@@ -411,7 +444,19 @@ public:
 			ImGui::GetIO().AddFocusEvent( false );
 			++m_inputEvents;
 			break;
-			case ClientMessage:
+			case SelectionRequest:
+			// We own the CLIPBOARD and a client asks for the content
+			// (the editor line's copy). Served inline — the requestor
+			// blocks in its own event loop until the reply.
+			serveSelectionRequest( event.xselectionrequest );
+			break;
+		case SelectionClear:
+			// Another client took the CLIPBOARD: our copy is stale, and
+			// the next paste must read the new owner instead of the
+			// fast path.
+			m_clipboardText.clear();
+			break;
+		case ClientMessage:
 				// The WM close button (top-level only): surfaced as
 				// shouldClose() — the owner decides the teardown, the
 				// window stays mapped until then.
@@ -540,6 +585,9 @@ private:
 	}
 
 	void translateButton( const XButtonEvent& button ) {
+		// Selection transfers must carry a real event time (ICCCM
+		// 2.6.3) — latch the latest input's stamp.
+		m_lastInputTime = button.time;
 		ImGuiIO& io = ImGui::GetIO();
 		const bool bPressed = ( button.type == ButtonPress );
 		// Position rides along: hosts may deliver a click without a
@@ -587,6 +635,7 @@ private:
 	}
 
 	void translateKey( XKeyEvent& key ) {
+		m_lastInputTime = key.time;
 		ImGuiIO& io = ImGui::GetIO();
 		const bool bPressed = ( key.type == KeyPress );
 		KeySym keySym = NoSymbol;
@@ -627,6 +676,7 @@ private:
 		const ImGuiKey imguiKey = imguiKeyFromKeySym( keySym );
 		if ( imguiKey != ImGuiKey_None ) {
 			io.AddKeyEvent( imguiKey, bPressed );
+			addModKeyEvent( io, imguiKey, bPressed );
 		}
 	}
 
@@ -651,6 +701,176 @@ private:
 		}
 	}
 
+	// The clipboard (the editor line's copy/paste): ICCCM CLIPBOARD
+	// ownership. Copy stores the text and takes the ownership; a
+	// requestor's SelectionRequest is served from pumpEvents; paste
+	// either answers the owned text directly or asks the current
+	// owner and waits — bounded — for the SelectionNotify reply.
+
+	static void setClipboardTextThunk( void* userData, const char* text ) {
+		static_cast<PluginUiBackendX11*>( userData )
+			->copyToClipboard( text );
+	}
+	static const char* getClipboardTextThunk( void* userData ) {
+		return static_cast<PluginUiBackendX11*>( userData )
+			->pasteFromClipboard();
+	}
+
+	void copyToClipboard( const char* text ) {
+		m_clipboardText = text != nullptr ? text : "";
+		// ICCCM 2.6.3: the ownership change must carry a real event
+		// time; CurrentTime is only the never-saw-input fallback.
+		XSetSelectionOwner( m_display, m_clipboardAtom, m_window,
+							m_lastInputTime );
+	}
+
+	// imgui's contract: the returned pointer stays valid until the
+	// next call — the member buffer provides that.
+	const char* pasteFromClipboard() {
+		// Fast path: we still own the CLIPBOARD, the last copy is the
+		// answer — no round-trip.
+		if ( XGetSelectionOwner( m_display, m_clipboardAtom )
+			 == m_window ) {
+			return m_clipboardText.c_str();
+		}
+		// Ask the current owner (another client's copy, a clipboard
+		// manager) for UTF-8. The reply arrives asynchronously as a
+		// SelectionNotify in our queue and imgui's paste is
+		// synchronous, so wait for it — bounded: a vanished owner must
+		// not hang the host's idle.
+		XDeleteProperty( m_display, m_window, m_selectionPropertyAtom );
+		XConvertSelection( m_display, m_clipboardAtom, m_utf8StringAtom,
+						   m_selectionPropertyAtom, m_window,
+						   m_lastInputTime );
+		m_clipboardRetrieved.clear();
+		const auto deadline = std::chrono::steady_clock::now()
+			+ std::chrono::milliseconds( 250 );
+		XEvent event = {};
+		while ( std::chrono::steady_clock::now() < deadline ) {
+			if ( XCheckTypedWindowEvent( m_display, m_window,
+										 SelectionNotify, &event ) ) {
+				readSelectionReply( event.xselection );
+				break;
+			}
+			std::this_thread::sleep_for( std::chrono::milliseconds( 2 ) );
+		}
+		return m_clipboardRetrieved.c_str();
+	}
+
+	// ICCCM 2.6.2: answer a requestor's target negotiation. The reply
+	// is the property write plus a synthetic SelectionNotify; a target
+	// we cannot serve is refused with property None so the requestor
+	// can fall back (UTF8_STRING after XA_STRING, or give up).
+	void serveSelectionRequest( const XSelectionRequestEvent& request ) {
+		XEvent response = {};
+		response.xselection.type = SelectionNotify;
+		response.xselection.display = request.display;
+		response.xselection.requestor = request.requestor;
+		response.xselection.selection = request.selection;
+		response.xselection.target = request.target;
+		response.xselection.time = request.time;
+		response.xselection.property = None;
+		if ( request.selection == m_clipboardAtom ) {
+			// ICCCM: a None property field means the target itself
+			// names the reply property.
+			const Atom property = request.property != None
+				? request.property : request.target;
+			if ( request.target == m_targetsAtom ) {
+				const Atom targets[] = { m_targetsAtom, m_utf8StringAtom,
+										 XA_STRING };
+				XChangeProperty( m_display, request.requestor, property,
+								 XA_ATOM, 32, PropModeReplace,
+								 reinterpret_cast<const unsigned char*>(
+									 targets ),
+								 static_cast<int>( sizeof( targets )
+												   / sizeof( targets[ 0 ] ) ) );
+				response.xselection.property = property;
+			}
+			else if ( request.target == m_utf8StringAtom ) {
+				XChangeProperty( m_display, request.requestor, property,
+								 m_utf8StringAtom, 8, PropModeReplace,
+								 reinterpret_cast<const unsigned char*>(
+									 m_clipboardText.c_str() ),
+								 static_cast<int>( m_clipboardText.size() ) );
+				response.xselection.property = property;
+			}
+			else if ( request.target == XA_STRING
+					  && isPureAscii( m_clipboardText ) ) {
+				// XA_STRING is Latin-1 — serving UTF-8 bytes with high
+				// bits set would mojibake; refuse instead, the
+				// requestor falls back to UTF8_STRING.
+				XChangeProperty( m_display, request.requestor, property,
+								 XA_STRING, 8, PropModeReplace,
+								 reinterpret_cast<const unsigned char*>(
+									 m_clipboardText.c_str() ),
+								 static_cast<int>( m_clipboardText.size() ) );
+				response.xselection.property = property;
+			}
+		}
+		XSendEvent( m_display, request.requestor, False, NoEventMask,
+					&response );
+	}
+
+	void readSelectionReply( const XSelectionEvent& selection ) {
+		// A refusal (or no owner at all) answers property None.
+		if ( selection.property != m_selectionPropertyAtom ) {
+			return;
+		}
+		Atom actualType = None;
+		int actualFormat = 0;
+		unsigned long nItems = 0;
+		unsigned long nBytesAfter = 0;
+		unsigned char* data = nullptr;
+		// A generous cap in 32-bit units (1 MiB) — paths are small, and
+		// a bogus owner cannot make us allocate unbounded.
+		if ( XGetWindowProperty( m_display, m_window,
+								 m_selectionPropertyAtom, 0, 256 * 1024,
+								 False, AnyPropertyType, &actualType,
+								 &actualFormat, &nItems, &nBytesAfter,
+								 &data ) != Success
+			 || data == nullptr ) {
+			if ( data != nullptr ) {
+				XFree( data );
+			}
+			return;
+		}
+		if ( actualType == m_incrAtom ) {
+			// INCR: the owner offers an incremental transfer. Paths are
+			// small — decline by deleting the property (ICCCM 2.6.3's
+			// refusal), the paste answers empty.
+		}
+		else if ( actualType == m_utf8StringAtom && actualFormat == 8 ) {
+			m_clipboardRetrieved.assign(
+				reinterpret_cast<const char*>( data ),
+				static_cast<size_t>( nItems ) );
+		}
+		else if ( actualType == XA_STRING && actualFormat == 8 ) {
+			// A minimal owner served Latin-1 under the requested
+			// target's name — expand to UTF-8 (Latin-1 codepoints are
+			// the Unicode ones; bytes >= 0x80 become two-byte
+			// sequences).
+			m_clipboardRetrieved.clear();
+			m_clipboardRetrieved.reserve( nItems );
+			const auto* bytes = reinterpret_cast<const unsigned char*>(
+				data );
+			for ( unsigned long ii = 0; ii < nItems; ++ii ) {
+				if ( bytes[ ii ] < 0x80 ) {
+					m_clipboardRetrieved.push_back(
+						static_cast<char>( bytes[ ii ] ) );
+				}
+				else {
+					m_clipboardRetrieved.push_back(
+						static_cast<char>( 0xC0 | ( bytes[ ii ] >> 6 ) ) );
+					m_clipboardRetrieved.push_back(
+						static_cast<char>( 0x80 | ( bytes[ ii ] & 0x3F ) ) );
+				}
+			}
+		}
+		XFree( data );
+		// The transfer property is the requestor's to clean up.
+		XDeleteProperty( m_display, m_window, m_selectionPropertyAtom );
+	}
+
 	Display* m_display = nullptr;
 	Window m_parent = None;
 	Window m_window = None;
@@ -662,6 +882,21 @@ private:
 	GLXContext m_context = nullptr;
 	Atom m_wmProtocols = None;
 	Atom m_wmDeleteWindow = None;
+	// The clipboard atoms (the editor line's copy/paste), interned up
+	// front like the close-protocol ones.
+	Atom m_clipboardAtom = None;
+	Atom m_utf8StringAtom = None;
+	Atom m_targetsAtom = None;
+	Atom m_incrAtom = None;
+	Atom m_selectionPropertyAtom = None;
+	// The owned text we serve as the CLIPBOARD's owner, and the paste
+	// result buffer — imgui's contract keeps the returned pointer
+	// valid until the next call.
+	std::string m_clipboardText;
+	std::string m_clipboardRetrieved;
+	// The latest input event's timestamp — selection transfers must
+	// carry a real event time (ICCCM 2.6.3).
+	Time m_lastInputTime = CurrentTime;
 	int m_width = 0;
 	int m_height = 0;
 	unsigned m_inputEvents = 0;

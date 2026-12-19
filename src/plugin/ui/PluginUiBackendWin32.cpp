@@ -274,6 +274,7 @@ public:
 			case InputEvent::Kind::Key:
 				if ( ev.key != ImGuiKey_None ) {
 					io.AddKeyEvent( ev.key, ev.pressed );
+					addModKeyEvent( io, ev.key, ev.pressed );
 				}
 				break;
 			case InputEvent::Kind::Char:

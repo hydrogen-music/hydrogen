@@ -403,6 +403,17 @@ public:
 		nButtons = m_nMouseButtons;
 	}
 
+	void installClipboardHandlers() override {
+		// imgui's platform default is a no-op stub on macOS, and the
+		// legacy IO fields are remapped into PlatformIO only where
+		// that stub is still installed — exactly here, so Win32's real
+		// defaults cannot be shadowed.
+		ImGuiIO& io = ImGui::GetIO();
+		io.SetClipboardTextFn = &PluginUiBackendMacOS::setClipboardTextThunk;
+		io.GetClipboardTextFn = &PluginUiBackendMacOS::getClipboardTextThunk;
+		io.ClipboardUserData = this;
+	}
+
 	void pumpEvents() override {
 		// Drain what the view responder recorded on the host's AppKit
 		// pump (TU6.2). The caller guarantees the per-instance ImGui
@@ -442,6 +453,7 @@ public:
 			case MacInputEvent::Kind::Key:
 				if ( ev.key != ImGuiKey_None ) {
 					io.AddKeyEvent( ev.key, ev.pressed );
+					addModKeyEvent( io, ev.key, ev.pressed );
 				}
 				break;
 			case MacInputEvent::Kind::Char:
@@ -633,6 +645,45 @@ private:
 	MTLRenderPassDescriptor* m_renderPassDescriptor = nil;
 	mutable int m_width = 0;
 	mutable int m_height = 0;
+	// The clipboard (the editor line's copy/paste): NSPasteboard both
+	// ways. The paste buffer honors imgui's contract — the returned
+	// pointer stays valid until the next call. Copy of invalid UTF-8
+	// is a silent no-op (stringWithUTF8String: answers nil), which
+	// cannot happen: imgui hands out valid UTF-8.
+
+	static void setClipboardTextThunk( void* userData, const char* text ) {
+		static_cast<PluginUiBackendMacOS*>( userData )
+			->copyToClipboard( text );
+	}
+	static const char* getClipboardTextThunk( void* userData ) {
+		return static_cast<PluginUiBackendMacOS*>( userData )
+			->pasteFromClipboard();
+	}
+
+	void copyToClipboard( const char* text ) {
+		@autoreleasepool {
+			NSPasteboard* pasteboard = [ NSPasteboard generalPasteboard ];
+			[ pasteboard clearContents ];
+			[ pasteboard setString:
+				[ NSString stringWithUTF8String:
+					text != nullptr ? text : "" ]
+				forType: NSPasteboardTypeString ];
+		}
+	}
+
+	const char* pasteFromClipboard() {
+		@autoreleasepool {
+			NSString* const string =
+				[ [ NSPasteboard generalPasteboard ]
+					stringForType: NSPasteboardTypeString ];
+			m_clipboardRetrieved = string != nil
+				? std::string( [ string UTF8String ] ) : std::string();
+			return m_clipboardRetrieved.c_str();
+		}
+	}
+
+	std::string m_clipboardRetrieved;
+
 	mutable double m_scaleFactor = 0.0;
 	std::vector<MacInputEvent> m_inputQueue;
 	unsigned m_inputEvents = 0;

@@ -315,6 +315,12 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getButtonFill() const { return m_sButtonFill; }
 	const QString& getButtonClear() const { return m_sButtonClear; }
 	const QString& getButtonBrowse() const { return m_sButtonBrowse; }
+	/** The Browse button without the '&' hotkey marker — for UIs
+	 *  that render the ampersand literally (the embedded plugin
+	 *  UI). */
+	const QString& getButtonBrowsePlain() const {
+		return m_sButtonBrowsePlain;
+	}
 	const QString& getUnsavedChanges() const { return m_sUnsavedChanges; }
 	const QString& getSavingChanges() const { return m_sSavingChanges; }
 
@@ -1023,6 +1029,9 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getDrumkitFileDialogTitle() const {
 		return m_sDrumkitFileDialogTitle;
 	}
+	const QString& getEditorFileDialogTitle() const {
+		return m_sEditorFileDialogTitle;
+	}
 	const QString& getMidiConfigurationHeader() const {
 		return m_sMidiConfigurationHeader;
 	}
@@ -1204,6 +1213,7 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sButtonFill;
 	QString m_sButtonClear;
 	QString m_sButtonBrowse;
+	QString m_sButtonBrowsePlain;
 	QString m_sButtonPlayOriginalSample;
 	QString m_sUnsavedChanges;
 	QString m_sSavingChanges;
@@ -1519,6 +1529,7 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sSongFileDialogTitle;
 	QString m_sPatternFileDialogTitle;
 	QString m_sDrumkitFileDialogTitle;
+	QString m_sEditorFileDialogTitle;
 	QString m_sMidiConfigurationHeader;
 	QString m_sIgnoreNoteOffLabel;
 	QString m_sActionChannelLabel;

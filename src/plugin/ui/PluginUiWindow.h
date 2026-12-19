@@ -71,6 +71,12 @@ public:
 	// The last translated mouse state (window-local position + held-button
 	// bitmask); (-1, -1, 0) while off-window or untranslated.
 	void mouseState( float& x, float& y, int& nButtons ) const;
+	// The editor line's InputText rect in window coordinates (the
+	// landing view records it each frame); false while the landing view
+	// has not drawn yet. The smoke clicks it through the native window
+	// to focus the field for the keyboard-shortcut probes.
+	bool editorInputRect( float& x, float& y, float& width,
+						  float& height ) const;
 	// The tracked window size (the host resizes the embedded child with its
 	// FX window; the backend follows the ConfigureNotify). The initial
 	// footprint before any host resize.

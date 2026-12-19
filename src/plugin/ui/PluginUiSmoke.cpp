@@ -57,6 +57,7 @@
 // the name tooltip) are not items, so no public query reaches them.
 #include <imgui_internal.h>
 
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -70,6 +71,7 @@
 #elif defined( __APPLE__ )
 #import <Cocoa/Cocoa.h>
 #else
+#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
 #include <GL/glx.h>
@@ -436,6 +438,336 @@ int main( int argc, char** argv ) {
 				   "quick key tap leaves the key stuck down (trickle "
 				   "release stranded by the on-demand gate)" );
 		}
+		// The clipboard (the editor line's copy/paste): the backend's
+		// ICCCM CLIPBOARD machinery, driven through imgui's own
+		// handler entry points — the same calls a Ctrl+C/Ctrl+V in
+		// the editor line routes to after imgui's legacy-field
+		// remap. The smoke's own connection plays the foreign client
+		// both ways: as the requestor reading our copy, and — for
+		// the paste — as a helper-thread owner, since the main
+		// thread is blocked inside imgui's synchronous paste call
+		// and cannot serve the request itself.
+		if ( nChild != 0 ) {
+			const Window child = static_cast<Window>( nChild );
+			ImGuiIO& io = ImGui::GetIO();
+			check( io.SetClipboardTextFn != nullptr
+					   && io.GetClipboardTextFn != nullptr,
+				   "clipboard handlers not installed" );
+
+			const Atom clipboardAtom =
+				XInternAtom( pDisplay, "CLIPBOARD", False );
+			const Atom utf8Atom =
+				XInternAtom( pDisplay, "UTF8_STRING", False );
+			const Atom targetsAtom =
+				XInternAtom( pDisplay, "TARGETS", False );
+			const Atom propertyAtom =
+				XInternAtom( pDisplay, "SMOKE_SELECTION", False );
+
+			// Copy: imgui's call → the backend takes the ownership.
+			io.SetClipboardTextFn( io.ClipboardUserData,
+								   "/tmp/hydrogen-editor" );
+			// The backend's XSetSelectionOwner sits in its output
+			// buffer until its next round-trip — idle pumps (and
+			// flushes) before the ownership is checked from here.
+			window.idle();
+			XSync( pDisplay, False );
+			check( XGetSelectionOwner( pDisplay, clipboardAtom ) == child,
+				   "copy did not take the CLIPBOARD ownership" );
+
+			// Self-paste: we still own — the fast path answers the
+			// last copy without a round-trip.
+			check( std::strcmp( io.GetClipboardTextFn( io.ClipboardUserData ),
+								"/tmp/hydrogen-editor" ) == 0,
+				   "self-paste did not answer the owned text" );
+
+			// The foreign requestor: an unmapped window on the
+			// smoke's own connection. The backend serves from
+			// idle()'s pump, so idle between request and read.
+			const Window requestor = XCreateSimpleWindow(
+				pDisplay, DefaultRootWindow( pDisplay ), 0, 0, 10, 10,
+				0, BlackPixel( pDisplay, DefaultScreen( pDisplay ) ),
+				WhitePixel( pDisplay, DefaultScreen( pDisplay ) ) );
+			const auto requestSelection = [ & ]( Atom target ) {
+				// Drop any stale notify an earlier timed-out request
+				// left behind — each reply is matched to its request.
+				XEvent ev = {};
+				while ( XCheckTypedWindowEvent( pDisplay, requestor,
+												SelectionNotify, &ev ) ) {
+				}
+				XConvertSelection( pDisplay, clipboardAtom, target,
+								   propertyAtom, requestor, CurrentTime );
+				XSync( pDisplay, False );
+				// The backend serves from its pump, and the reply
+				// sits in its output buffer until the NEXT pump's
+				// flush — keep idling inside the poll so the flush
+				// cannot strand the reply past this window.
+				for ( int i = 0; i < 50; ++i ) {
+					window.idle();
+					if ( XCheckTypedWindowEvent( pDisplay, requestor,
+												 SelectionNotify, &ev ) ) {
+						break;
+					}
+					std::this_thread::sleep_for(
+						std::chrono::milliseconds( 2 ) );
+				}
+				return ev;
+			};
+			// A real notify carries the selection and the target we
+			// asked for; a timed-out poll leaves them zeroed — a
+			// refusal must not pass vacuously as a missing reply.
+			const auto notifyArrived = []( const XEvent& ev ) {
+				return ev.xselection.selection != None
+					&& ev.xselection.target != None;
+			};
+			const auto readProperty = [ & ]( Atom type, int nFormat,
+											 std::string& sOut ) {
+				Atom actualType = None;
+				int actualFormat = 0;
+				unsigned long nItems = 0;
+				unsigned long nBytesAfter = 0;
+				unsigned char* data = nullptr;
+				if ( XGetWindowProperty( pDisplay, requestor, propertyAtom,
+										 0, 1024, False, type, &actualType,
+										 &actualFormat, &nItems,
+										 &nBytesAfter, &data )
+						 == Success
+					 && data != nullptr && actualType == type
+					 && actualFormat == nFormat ) {
+					// Xlib quirk: format-32 data comes back as an
+					// array of long (8 bytes each on LP64), not
+					// 32-bit units — nItems counts the items.
+					const size_t nItemBytes = nFormat == 32
+						? sizeof( long )
+						: static_cast<size_t>( nFormat / 8 );
+					sOut.assign(
+						reinterpret_cast<const char*>( data ),
+						static_cast<size_t>( nItems ) * nItemBytes );
+				}
+				if ( data != nullptr ) {
+					XFree( data );
+				}
+				XDeleteProperty( pDisplay, requestor, propertyAtom );
+			};
+
+			// TARGETS negotiation: the backend must offer
+			// UTF8_STRING (what pasting clients ask for).
+			{
+				const XEvent ev = requestSelection( targetsAtom );
+				std::string sTargets;
+				if ( notifyArrived( ev )
+					 && ev.xselection.property == propertyAtom ) {
+					readProperty( XA_ATOM, 32, sTargets );
+				}
+				const Atom* pTargets =
+					reinterpret_cast<const Atom*>( sTargets.data() );
+				const size_t nTargets = sTargets.size() / sizeof( Atom );
+				bool bUtf8Offered = false;
+				for ( size_t i = 0; i < nTargets; ++i ) {
+					if ( pTargets[ i ] == utf8Atom ) {
+						bUtf8Offered = true;
+						break;
+					}
+				}
+				check( bUtf8Offered,
+					   "TARGETS negotiation did not offer UTF8_STRING" );
+			}
+
+			// The UTF8_STRING read: the actual paste path.
+			{
+				const XEvent ev = requestSelection( utf8Atom );
+				std::string sServed;
+				if ( notifyArrived( ev )
+					 && ev.xselection.property == propertyAtom ) {
+					readProperty( utf8Atom, 8, sServed );
+				}
+				check( sServed == "/tmp/hydrogen-editor",
+					   "the served UTF8_STRING content is wrong" );
+			}
+
+			// XA_STRING serves the pure-ASCII copy verbatim (the
+			// Latin-1-compatible subset needs no conversion).
+			{
+				const XEvent ev = requestSelection( XA_STRING );
+				std::string sServed;
+				if ( notifyArrived( ev )
+					 && ev.xselection.property == propertyAtom ) {
+					readProperty( XA_STRING, 8, sServed );
+				}
+				check( sServed == "/tmp/hydrogen-editor",
+					   "the served XA_STRING content is wrong" );
+			}
+
+			// A non-ASCII copy must refuse XA_STRING (Latin-1 would
+			// mojibake) — the refusal answers property None — while
+			// UTF8_STRING still serves it.
+			io.SetClipboardTextFn( io.ClipboardUserData,
+								   "/tmp/hydrogen-Äditor" );
+			XSync( pDisplay, False );
+			{
+				const XEvent ev = requestSelection( XA_STRING );
+				check( notifyArrived( ev )
+						   && ev.xselection.property == None,
+					   "XA_STRING was served for non-ASCII text" );
+			}
+			{
+				const XEvent ev = requestSelection( utf8Atom );
+				std::string sServed;
+				if ( notifyArrived( ev )
+					 && ev.xselection.property == propertyAtom ) {
+					readProperty( utf8Atom, 8, sServed );
+				}
+				check( sServed == "/tmp/hydrogen-Äditor",
+					   "UTF8_STRING was refused for non-ASCII text" );
+			}
+
+			// Paste from a foreign owner: a helper thread owns the
+			// CLIPBOARD on its own connection (separate Display —
+			// no shared Xlib state, no XInitThreads) and serves the
+			// backend's request — the main thread is blocked inside
+			// imgui's synchronous paste call and cannot serve it
+			// itself. Taking the foreign ownership also displaces
+			// ours (the SelectionClear path). The thread's answer
+			// modes cover every reply the backend's reader handles:
+			// UTF-8, Latin-1 (expanded to UTF-8), and INCR
+			// (declined — the paste answers empty).
+			struct ForeignOwnerState {
+				std::atomic<bool> bOwnershipTaken{ false };
+				std::atomic<bool> bStop{ false };
+				std::atomic<bool> bServed{ false };
+				std::atomic<bool> bAnswerLatin1{ false };
+				std::atomic<bool> bAnswerIncr{ false };
+				bool bDisplayOk = false;
+			} foreign;
+			std::thread ownerThread( [ &foreign ]() {
+				Display* pOwnerDisplay = XOpenDisplay( nullptr );
+				if ( pOwnerDisplay == nullptr ) {
+					// Do not hang the main thread on a display the
+					// thread could not open.
+					foreign.bOwnershipTaken = true;
+					return;
+				}
+				const Window ownerWindow = XCreateSimpleWindow(
+					pOwnerDisplay, DefaultRootWindow( pOwnerDisplay ),
+					0, 0, 10, 10, 0,
+					BlackPixel( pOwnerDisplay,
+								DefaultScreen( pOwnerDisplay ) ),
+					WhitePixel( pOwnerDisplay,
+							   DefaultScreen( pOwnerDisplay ) ) );
+				const Atom ownerClipboard =
+					XInternAtom( pOwnerDisplay, "CLIPBOARD", False );
+				const Atom ownerUtf8 =
+					XInternAtom( pOwnerDisplay, "UTF8_STRING", False );
+				const Atom ownerIncr =
+					XInternAtom( pOwnerDisplay, "INCR", False );
+				XSetSelectionOwner( pOwnerDisplay, ownerClipboard,
+									ownerWindow, CurrentTime );
+				XSync( pOwnerDisplay, False );
+				foreign.bDisplayOk = true;
+				foreign.bOwnershipTaken = true;
+				while ( ! foreign.bStop.load() ) {
+					XEvent ev = {};
+					while ( XCheckTypedEvent( pOwnerDisplay,
+											  SelectionRequest, &ev ) ) {
+						const XSelectionRequestEvent& req =
+							ev.xselectionrequest;
+						XEvent response = {};
+						response.xselection.type = SelectionNotify;
+						response.xselection.display = req.display;
+						response.xselection.requestor = req.requestor;
+						response.xselection.selection = req.selection;
+						response.xselection.target = req.target;
+						response.xselection.time = req.time;
+						response.xselection.property =
+							req.target == ownerUtf8 ? req.property : None;
+						if ( req.target == ownerUtf8 ) {
+							if ( foreign.bAnswerIncr.load() ) {
+								// An incremental-transfer offer the
+								// backend must decline.
+								const unsigned long nSizeHint = 1 << 20;
+								XChangeProperty(
+									pOwnerDisplay, req.requestor,
+									req.property, ownerIncr, 32,
+									PropModeReplace,
+									reinterpret_cast<
+										const unsigned char*>( &nSizeHint ),
+									1 );
+							}
+							else if ( foreign.bAnswerLatin1.load() ) {
+								// Latin-1 bytes under the requested
+								// target's name — the backend expands
+								// to UTF-8.
+								std::string sLatin1 = "/tmp/hydrogen-";
+								sLatin1 += '\xC4';  // Latin-1 Ä
+								sLatin1 += "ditor";
+								XChangeProperty(
+									pOwnerDisplay, req.requestor,
+									req.property, XA_STRING, 8,
+									PropModeReplace,
+									reinterpret_cast<
+										const unsigned char*>(
+										sLatin1.c_str() ),
+									static_cast<int>( sLatin1.size() ) );
+							}
+							else {
+								const std::string sText =
+									"/tmp/from-foreign-owner";
+								XChangeProperty(
+									pOwnerDisplay, req.requestor,
+									req.property, ownerUtf8, 8,
+									PropModeReplace,
+									reinterpret_cast<
+										const unsigned char*>(
+										sText.c_str() ),
+									static_cast<int>( sText.size() ) );
+							}
+						}
+						XSendEvent( pOwnerDisplay, req.requestor, False,
+									NoEventMask, &response );
+						foreign.bServed = true;
+					}
+					std::this_thread::sleep_for(
+						std::chrono::milliseconds( 2 ) );
+				}
+				XDestroyWindow( pOwnerDisplay, ownerWindow );
+				XCloseDisplay( pOwnerDisplay );
+			} );
+			for ( int i = 0; i < 100
+				  && ! foreign.bOwnershipTaken.load(); ++i ) {
+				std::this_thread::sleep_for(
+					std::chrono::milliseconds( 5 ) );
+			}
+			if ( foreign.bDisplayOk ) {
+				check( std::strcmp(
+						   io.GetClipboardTextFn( io.ClipboardUserData ),
+						   "/tmp/from-foreign-owner" ) == 0,
+					   "paste did not read the foreign owner's text" );
+				foreign.bAnswerLatin1 = true;
+				check( std::strcmp(
+						   io.GetClipboardTextFn( io.ClipboardUserData ),
+						   "/tmp/hydrogen-Äditor" ) == 0,
+					   "paste did not expand the Latin-1 reply to UTF-8" );
+				foreign.bAnswerLatin1 = false;
+				foreign.bAnswerIncr = true;
+				check( io.GetClipboardTextFn( io.ClipboardUserData )[ 0 ]
+						   == '\0',
+					   "paste did not decline the INCR offer" );
+				foreign.bStop = true;
+				ownerThread.join();
+				check( foreign.bServed.load(),
+					   "the foreign owner was never asked to serve" );
+			} else {
+				foreign.bStop = true;
+				ownerThread.join();
+			}
+
+			// The owner is gone (its connection closed): the paste
+			// must answer empty, not hang.
+			check( io.GetClipboardTextFn( io.ClipboardUserData )[ 0 ]
+					   == '\0',
+				   "paste without an owner did not answer empty" );
+
+			XDestroyWindow( pDisplay, requestor );
+		}
 		// getSize/setSize (UI-5, TU5.3): the host sizes the embedded child
 		// (CLAP guiSetSize); the tracked size must follow — the immediate
 		// bookkeeping plus the ConfigureNotify the resize produces.
@@ -734,6 +1066,173 @@ int main( int argc, char** argv ) {
 		clickViewTab( tabCenters[ 0 ] );
 		check( viewWindow.renderedFrameCount() > nTabFrames,
 			   "tab clicks did not render frames (tab switch)" );
+
+		// The editor line's keyboard shortcuts (Ctrl+A/C/X/V) through
+		// the REAL path: synthetic X key events, the backend's
+		// translation, imgui's InputText handling, and the clipboard
+		// observed from the outside. The mod flags are separate key
+		// data in imgui (its own backends send them alongside the L/R
+		// keys; they are not derived from them) — this probe would
+		// have caught a gap that broke every Ctrl chord, copy
+		// included.
+		viewWindow.setSize( 640, 400 );
+		viewWindow.idle();  // pumps the resize's ConfigureNotify
+		std::this_thread::sleep_for( std::chrono::milliseconds( 40 ) );
+		viewWindow.requestFrame();
+		viewWindow.idle();  // a rendered frame at the new size records
+							// the landing view's layout
+		float fInputX = 0.0f;
+		float fInputY = 0.0f;
+		float fInputW = 0.0f;
+		float fInputH = 0.0f;
+		check( viewWindow.editorInputRect( fInputX, fInputY, fInputW,
+										   fInputH ),
+			   "editor input rect not recorded (keyboard shortcuts)" );
+		if ( fInputW > 0.0f && fInputH > 0.0f ) {
+			// Focus the field: the click's motion lead-in, press and
+			// release each get their own rendered frame (the tab-click
+			// pattern above).
+			clickViewTab( ImVec2( fInputX + fInputW * 0.5f,
+								  fInputY + fInputH * 0.5f ) );
+			auto sendViewKey = [ pDisplay, viewChild ]( int type,
+													   KeySym keySym ) {
+				XEvent ev = {};
+				ev.xkey.type = type;
+				ev.xkey.window = viewChild;
+				ev.xkey.keycode = XKeysymToKeycode( pDisplay, keySym );
+				XSendEvent( pDisplay, viewChild, False, 0, &ev );
+				XSync( pDisplay, False );
+			};
+			// A tap's press and release each get their own rendered
+			// frame — the sleep clears the gate's interval, and a
+			// release stranded unprocessed would auto-repeat into the
+			// focused field.
+			auto tapKey = [ & ]( KeySym keySym ) {
+				sendViewKey( KeyPress, keySym );
+				std::this_thread::sleep_for(
+					std::chrono::milliseconds( 40 ) );
+				viewWindow.idle();
+				sendViewKey( KeyRelease, keySym );
+				std::this_thread::sleep_for(
+					std::chrono::milliseconds( 40 ) );
+				viewWindow.idle();
+			};
+			// The chord's modifier is held across the key's tap; the
+			// shortcut fires on the key's press frame.
+			auto tapChord = [ & ]( KeySym modSym, KeySym keySym ) {
+				sendViewKey( KeyPress, modSym );
+				std::this_thread::sleep_for(
+					std::chrono::milliseconds( 40 ) );
+				viewWindow.idle();
+				tapKey( keySym );
+				sendViewKey( KeyRelease, modSym );
+				std::this_thread::sleep_for(
+					std::chrono::milliseconds( 40 ) );
+				viewWindow.idle();
+			};
+
+			// Select all + type: the field's prefilled default (the
+			// resolved editor) is replaced deterministically — a
+			// broken select-all would leave it prefixed and every
+			// later read below off.
+			tapChord( XK_Control_L, XK_a );
+			for ( const char c : std::string( "/tmp/hydrogen-editor" ) ) {
+				// Printable ASCII: the keysym is the character code.
+				tapKey( static_cast<KeySym>( c ) );
+			}
+
+			// Copy: the chord must reach imgui's InputText handler and
+			// from there the backend's CLIPBOARD machinery.
+			tapChord( XK_Control_L, XK_c );
+			// The copy's XSetSelectionOwner sits in the backend's
+			// output buffer until a pump flushes it.
+			viewWindow.idle();
+			const Atom clipboardAtom =
+				XInternAtom( pDisplay, "CLIPBOARD", False );
+			check( XGetSelectionOwner( pDisplay, clipboardAtom )
+					   == viewChild,
+				   "Ctrl+C did not take the CLIPBOARD ownership" );
+
+			// A foreign requestor reads the copy back — the full
+			// ICCCM round-trip, served from the backend's pump.
+			const Window requestor = XCreateSimpleWindow(
+				pDisplay, DefaultRootWindow( pDisplay ), 0, 0, 10, 10,
+				0, BlackPixel( pDisplay, DefaultScreen( pDisplay ) ),
+				WhitePixel( pDisplay, DefaultScreen( pDisplay ) ) );
+			const Atom utf8Atom =
+				XInternAtom( pDisplay, "UTF8_STRING", False );
+			const Atom propertyAtom =
+				XInternAtom( pDisplay, "SMOKE_SELECTION", False );
+			auto readClipboard = [ & ]( std::string& sOut ) {
+				// Drop a stale notify an earlier timed-out request
+				// left behind.
+				XEvent ev = {};
+				while ( XCheckTypedWindowEvent( pDisplay, requestor,
+												SelectionNotify, &ev ) ) {
+				}
+				XConvertSelection( pDisplay, clipboardAtom, utf8Atom,
+								   propertyAtom, requestor, CurrentTime );
+				XSync( pDisplay, False );
+				for ( int i = 0; i < 50; ++i ) {
+					viewWindow.idle();
+					if ( XCheckTypedWindowEvent( pDisplay, requestor,
+												 SelectionNotify, &ev ) ) {
+						break;
+					}
+					std::this_thread::sleep_for(
+						std::chrono::milliseconds( 2 ) );
+				}
+				sOut.clear();
+				if ( ev.xselection.property != None ) {
+					Atom actualType = None;
+					int actualFormat = 0;
+					unsigned long nItems = 0;
+					unsigned long nBytesAfter = 0;
+					unsigned char* data = nullptr;
+					if ( XGetWindowProperty( pDisplay, requestor,
+											 propertyAtom, 0, 1024, False,
+											 utf8Atom, &actualType,
+											 &actualFormat, &nItems,
+											 &nBytesAfter, &data )
+							 == Success
+						 && data != nullptr ) {
+						sOut.assign( reinterpret_cast<const char*>( data ),
+									static_cast<size_t>( nItems ) );
+					}
+					if ( data != nullptr ) {
+						XFree( data );
+					}
+					XDeleteProperty( pDisplay, requestor, propertyAtom );
+				}
+			};
+			std::string sServed;
+			readClipboard( sServed );
+			check( sServed == "/tmp/hydrogen-editor",
+				   "Ctrl+C did not serve the field's text to a foreign "
+				   "requestor" );
+
+			// Cut empties the field (the clipboard keeps the text),
+			// the typed x is all that remains, and the paste inserts
+			// the clipboard's text at the caret — the final select-all
+			// + copy reads the field back through the same round-trip,
+			// so a cut that only copied or a paste that did nothing
+			// each leave a different string.
+			tapChord( XK_Control_L, XK_x );
+			tapKey( XK_x );
+			tapChord( XK_Control_L, XK_v );
+			tapChord( XK_Control_L, XK_a );
+			tapChord( XK_Control_L, XK_c );
+			viewWindow.idle();  // flush the copy's ownership transfer
+			readClipboard( sServed );
+			check( sServed == "x/tmp/hydrogen-editor",
+				   "the cut/paste chords did not edit the field" );
+			if ( sServed != "X/tmp/hydrogen-editor" ) {
+				std::fprintf( stderr, "PLUGIN UI SMOKE: field reads "
+									  "\"%s\"\n",
+							  sServed.c_str() );
+			}
+			XDestroyWindow( pDisplay, requestor );
+		}
 	}
 	// Teardown must leave no child window behind.
 	XSync( pDisplay, false );
@@ -1341,6 +1840,90 @@ int main( int argc, char** argv ) {
 				check( mappingView.layout().nRowOutputChannelIndex == 5,
 					   "instrument output channel 5 did not display as 5" );
 			}
+		}
+
+		// The editor line's Browse button (the editor browser's
+		// entry): the landing view opens a keyed IGFD dialog. The
+		// plugin's minimum size (640x400) shows the whole editor
+		// line, so this probe runs at that size — the earlier
+		// 400x300 probes are done. The button is found by
+		// hover-scanning: its id is the label's hash in the content
+		// child window, and imgui reports the hovered item per
+		// frame.
+		io.DisplaySize = ImVec2( 640.0f, 400.0f );
+		{
+			runFrame( [ & ]() { landingView.draw( palette ); } );
+			ImGuiWindow* pLandingContent = nullptr;
+			for ( ImGuiWindow* pWindow :
+					  ImGui::GetCurrentContext()->Windows ) {
+				if ( std::strncmp( pWindow->Name,
+								   "##directViews/##landingContent",
+								   sizeof( "##directViews/##landingContent" )
+									   - 1 ) == 0 ) {
+					pLandingContent = pWindow;
+					break;
+				}
+			}
+			check( pLandingContent != nullptr,
+				   "landing content window not found" );
+			if ( pLandingContent != nullptr ) {
+				const ImGuiID browseId =
+					pLandingContent->GetID( "Browse..." );
+				ImVec2 clickPos( -1.0f, -1.0f );
+				for ( int nY = 0; nY <= 32 && clickPos.x < 0.0f; ++nY ) {
+					for ( int nX = 0; nX <= 17; ++nX ) {
+						const ImVec2 pos(
+							20.0f + 36.0f * static_cast<float>( nX ),
+							15.0f + 12.0f * static_cast<float>( nY ) );
+						io.AddMousePosEvent( pos.x, pos.y );
+						runFrame( [ & ]() {
+							landingView.draw( palette );
+						} );
+						if ( ImGui::GetCurrentContext()->HoveredId
+							 == browseId ) {
+							clickPos = pos;
+							break;
+						}
+					}
+				}
+				check( clickPos.x >= 0.0f,
+					   "Browse button not found by hover scan" );
+				if ( clickPos.x >= 0.0f ) {
+					io.AddMouseButtonEvent( 0, true );
+					runFrame( [ & ]() {
+						landingView.draw( palette );
+					} );
+					io.AddMouseButtonEvent( 0, false );
+					runFrame( [ & ]() {
+						landingView.draw( palette );
+					} );
+					check( ImGui::FindWindowByName(
+							   "Choose an editor executable##editor" )
+							   != nullptr,
+						   "editor browser dialog did not open" );
+				}
+			}
+		}
+
+		// The editor browser's filter must list extensionless
+		// executables — the compiled hydrogen has no dot in its name,
+		// and an asterisk-based ".*" filter would match extensions
+		// only and hide it from the listing. The view's own constant
+		// is probed (not a copy of its text), so a regression to an
+		// extension-matching form fails here.
+		{
+			IGFD::FilterManager filters;
+			filters.ParseFilters(
+				H2Core::PluginUiLandingView::editorBrowserFilter() );
+			const auto pExtensionless = IGFD::FileInfos::create();
+			pExtensionless->fileNameExt = "hydrogen";
+			check( filters.IsCoveredByFilters( *pExtensionless, false ),
+				   "editor browser filter hides extensionless "
+				   "executables" );
+			const auto pDotted = IGFD::FileInfos::create();
+			pDotted->fileNameExt = "hydrogen-editor.sh";
+			check( filters.IsCoveredByFilters( *pDotted, false ),
+				   "editor browser filter hides dotted names" );
 		}
 		ImGui::DestroyContext();
 	}

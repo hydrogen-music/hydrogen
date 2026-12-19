@@ -283,12 +283,45 @@ void PluginUiModelTest::testLandingDialogDirectories()
 	CPPUNIT_ASSERT( model.patternDialogDefaultPath() ==
 		Filesystem::userPatternsDir() );
 
+	// The editor browser's default path: the current executable's
+	// folder when that is a readable directory (an override next to
+	// a custom build), else the home directory. The automatic
+	// resolution depends on the build tree (PATH fallback vs. an
+	// executable next to the test binary), so pin the contract, not a
+	// specific folder.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+	const QFileInfo defaultEditorInfo( model.editorExecutable() );
+	CPPUNIT_ASSERT( ! model.editorExecutable().isEmpty() );
+	if ( defaultEditorInfo.isAbsolute() &&
+		 Filesystem::dirReadable( defaultEditorInfo.absolutePath(),
+								  /*bSilent=*/true ) ) {
+		CPPUNIT_ASSERT( model.editorDialogDefaultPath() ==
+			defaultEditorInfo.absolutePath() );
+	} else {
+		CPPUNIT_ASSERT( model.editorDialogDefaultPath() ==
+			QDir::homePath() );
+	}
+	// An override pointing into a readable folder opens there...
+	const QString sExistingDir = QFileInfo(
+		H2TEST_FILE( "pattern/pattern.h2pattern" ) ).absolutePath();
+	CPPUNIT_ASSERT( model.setEditorExecutable(
+		sExistingDir + "/fake-editor" ) );
+	CPPUNIT_ASSERT( model.editorDialogDefaultPath() == sExistingDir );
+	// ...and one pointing nowhere falls back to home.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "/nonexistent/hydrogen" ) );
+	CPPUNIT_ASSERT( model.editorDialogDefaultPath() == QDir::homePath() );
+	// The preference is process-wide: restore the automatic
+	// resolution for the tests that follow.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+
 	// Without a plugin the accessors answer the stock user dirs.
 	PluginUiLandingModel orphanModel( nullptr );
 	CPPUNIT_ASSERT( orphanModel.songDialogDefaultPath() ==
 		Filesystem::userSongsDir() );
 	CPPUNIT_ASSERT( orphanModel.patternDialogDefaultPath() ==
 		Filesystem::userPatternsDir() );
+	CPPUNIT_ASSERT( orphanModel.editorDialogDefaultPath() ==
+		QDir::homePath() );
 
 	___INFOLOG( "passed" );
 }
