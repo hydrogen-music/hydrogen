@@ -682,51 +682,44 @@ for:
           REM *** instead is not preinstalled at all. Every package below is ***
           REM *** fetched as a current version and no repair of broken ***
           REM *** package state is required anymore. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-toolchain
-          REM *** 'make' is not part of the toolchain group but mingw32-make.exe
-          REM     is required by the "MinGW Makefiles" CMake generator used below. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-make
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-cmake
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-ccache
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-openssl
+          REM ***
+          REM *** All packages are installed by a single call, which resolves ***
+          REM *** and verifies them once. Instead of the toolchain group only ***
+          REM *** its members required are installed: its gdb alone pulls ***
+          REM *** in Python, Tcl/Tk and more, which take minutes to unpack. ***
+          set P=ucrt64/mingw-w64-ucrt-x86_64
+          REM *** 'make' provides mingw32-make.exe, required by the ***
+          REM *** "MinGW Makefiles" CMake generator used below. ***
+          set PKGS=%P%-gcc %P%-make %P%-pkgconf %P%-cmake %P%-ccache %P%-openssl
+          set PKGS=%PKGS% %P%-libarchive %P%-libsndfile %P%-cppunit %P%-portaudio
+          REM *** portmidi is a regular (and current) package in the ucrt64 ***
+          REM *** repo. The former curl + local-file install workaround for ***
+          REM *** the archived mingw64 package is not needed anymore. ***
+          REM *** winpthreads-git was renamed to libwinpthread in the MSYS2 ***
+          REM *** repos. ***
+          set PKGS=%PKGS% %P%-portmidi %P%-libwinpthread %P%-ladspa-sdk %P%-jack2
+          set PKGS=%PKGS% %P%-liblo %P%-angleproject
+          REM *** The bare 'qt5' meta package is gone from the MSYS2 repos (in ***
+          REM *** both the mingw64 and ucrt64 environments). Install the ***
+          REM *** individual modules instead. qt5-tools ships the Qt5 deploy ***
+          REM *** tool as windeployqt-qt5.exe (plain windeployqt.exe is the ***
+          REM *** Qt6 tool owned by qt6-base) plus the Qt5 linguist tools. ***
+          set PKGS=%PKGS% %P%-qt5-base %P%-qt5-svg %P%-qt5-tools %P%-qt5-translations
+          c:\msys64\usr\bin\pacman --noconfirm -S -q %PKGS% || exit /b 1
 
           REM *** Toolchain versions. Unlike the former mingw64 environment
           REM     the ucrt64 one is not preinstalled on the AppVeyor image,
           REM     so this can only run after the packages above. ***
           cmake --version
           g++ --version
-
-          REM *** Install dependencies ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-libarchive
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-libsndfile
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-cppunit
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-portaudio
-          REM *** portmidi is a regular (and current) package in the ucrt64 ***
-          REM *** repo. The former curl + local-file install workaround for ***
-          REM *** the archived mingw64 package is not needed anymore. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-portmidi
-          REM *** winpthreads-git was renamed to libwinpthread in the MSYS2 ***
-          REM *** repos. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-libwinpthread
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-ladspa-sdk
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-jack2
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-liblo
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-angleproject
-          REM *** The bare 'qt5' meta package is gone from the MSYS2 repos (in ***
-          REM *** both the mingw64 and ucrt64 environments). Install the ***
-          REM *** individual modules instead. qt5-tools ships the Qt5 deploy ***
-          REM *** tool as windeployqt-qt5.exe (plain windeployqt.exe is the ***
-          REM *** Qt6 tool owned by qt6-base) plus the Qt5 linguist tools. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-base
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-svg
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-tools
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-translations
           ccache -M 256M
           ccache -s
 
           REM *** INIT SUBMODULES ***
           git submodule init
-          git submodule update
+          REM *** In parallel and without the contents of past commits, ***
+          REM *** which clap-wrapper alone needed a minute for. ***
+          git submodule update --init --jobs 8 --filter=blob:none
 
           REM *** Pre-fetch the VST3 SDK (with the submodules clap-wrapper ***
           REM *** needs: base, public.sdk, pluginterfaces) while sh.exe is ***
