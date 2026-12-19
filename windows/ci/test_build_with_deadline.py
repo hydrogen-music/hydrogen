@@ -67,3 +67,16 @@ def test_command_line(tmp_path):
     assert subprocess.call([sys.executable, script, "--start-file",
                             str(start), "--minutes", "1", "--",
                             sys.executable, "-c", "raise SystemExit(5)"]) == 5
+
+
+def test_check(tmp_path):
+    start = tmp_path / "start"
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "build_with_deadline.py")
+    start.write_text(str(time.time()))
+    assert subprocess.call([sys.executable, script, "--start-file",
+                            str(start), "--minutes", "1", "--check"]) == 0
+    start.write_text(str(time.time() - 120))
+    assert subprocess.call([sys.executable, script, "--start-file",
+                            str(start), "--minutes", "1", "--check"]) \
+        == bwd.DEADLINE_EXCEEDED

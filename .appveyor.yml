@@ -747,11 +747,16 @@ for:
       - cmd: |-
           REM *** Build ***
           set VERBOSE=1
-          REM *** Stopped before the time limit of the job, leaving time for
-          REM     the tests and the packaging (about 12 minutes). With a cold
-          REM     ccache it may not finish. The job fails then, but saves the
-          REM     cache, so the next one gets further. ***
-          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --start-file %TEMP%\h2-job-start --minutes 42 -- cmake --build . -j %NUMBER_OF_PROCESSORS%
+          REM *** With a cold ccache the build may not finish within the
+          REM     time limit of the job. It is stopped shortly before, leaving
+          REM     time to save the cache. The job fails, but the next one
+          REM     gets further. ***
+          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --start-file %TEMP%\h2-job-start --minutes 55 -- cmake --build . -j %NUMBER_OF_PROCESSORS%
+          if %ERRORLEVEL% NEQ 0 exit /b 1
+          REM *** The tests and the packaging take about 12 minutes. If the
+          REM     build left too little time for them, the job fails here as
+          REM     well, so the cache gets saved and the next job is warm. ***
+          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --start-file %TEMP%\h2-job-start --minutes 42 --check
           if %ERRORLEVEL% NEQ 0 exit /b 1
 
           REM *** Run tests and report results ***

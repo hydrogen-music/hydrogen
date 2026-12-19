@@ -9,6 +9,7 @@ and the next build gets further.
 usage:
     build_with_deadline.py --write-start FILE
     build_with_deadline.py --start-file FILE --minutes N -- COMMAND...
+    build_with_deadline.py --start-file FILE --minutes N --check
 """
 
 import argparse
@@ -47,6 +48,14 @@ def kill_tree(process):
     process.wait()
 
 
+def check(sStartFile, fMinutes):
+    if read_start(sStartFile) + fMinutes * 60 > time.time():
+        return 0
+    print("*** More than %g minutes passed since the job started. ***"
+          % fMinutes, flush=True)
+    return DEADLINE_EXCEEDED
+
+
 def run(command, sStartFile, fMinutes):
     fRemaining = read_start(sStartFile) + fMinutes * 60 - time.time()
     if fRemaining <= 0:
@@ -74,12 +83,19 @@ def main():
                         help="store the current time as job start and exit")
     parser.add_argument("--start-file", metavar="FILE")
     parser.add_argument("--minutes", type=float)
+    parser.add_argument("--check", action="store_true",
+                        help="fail if the minutes have passed already")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
 
     if args.write_start:
         write_start(args.write_start)
         return 0
+
+    if args.check:
+        if args.start_file is None or args.minutes is None:
+            parser.error("--start-file and --minutes are required")
+        return check(args.start_file, args.minutes)
 
     command = args.command
     if command and command[0] == "--":
