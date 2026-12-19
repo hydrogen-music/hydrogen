@@ -32,6 +32,7 @@
 #include <core/Hydrogen.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Preferences/Shortcuts.h>
+#include <core/SoundLibrary/SoundLibraryDatabase.h>
 #include <core/SoundLibrary/SoundLibraryInfo.h>
 
 #include "DrumkitPropertiesDialog.h"
@@ -48,6 +49,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QLineEdit>
@@ -82,6 +84,21 @@ SoundLibraryTree* tree( Type type )
 	}
 	CPPUNIT_FAIL( "tree not found" );
 	return nullptr;
+}
+
+/** The trees are filled from the background initial scan of the
+ * SoundLibraryDatabase, which the first tests of the suite can still
+ * outrun (under Wine it takes tens of seconds). */
+void waitForSoundLibrary()
+{
+	const auto pDatabase = helper()->getHydrogen()->getSoundLibraryDatabase();
+	helper()->waitUntil(
+		[pDatabase]() { return ! pDatabase->isInitialScanRunning(); },
+		"initial sound library scan did not finish", 120000 );
+	// The scan announces its results through the core EventQueue, which
+	// the GUI drains on a timer. Pump it so the trees are rebuilt before
+	// the first assertion.
+	helper()->waitForEvents();
 }
 
 QLineEdit* searchField()
@@ -181,6 +198,12 @@ void makeCurrent( SoundLibraryTree* pTree, QTreeWidgetItem* pItem )
 	pTree->setCurrentItem( pItem );
 }
 }  // namespace
+
+void GuiShortcutsSoundLibraryTest::setUp()
+{
+	GuiTestFixture::setUp();
+	waitForSoundLibrary();
+}
 
 void GuiShortcutsSoundLibraryTest::testTreeSelectAboveAndBelow()
 {
@@ -835,7 +858,13 @@ void GuiShortcutsSoundLibraryTest::testSongLoadAndOnlineImport()
 	helper()->trigger( Action::LibrarySongLoad );
 	checkShown( Type::Song );
 	helper()->waitUntil(
-		[=]() { return song()->getPath() == sPath; }, "song was not loaded"
+		[=]() {
+			// openFile() canonicalizes the path before loading, so in a
+			// cross build the loaded song carries a drive-prefixed
+			// spelling of the same file.
+			return QFileInfo( song()->getPath() ).absoluteFilePath() ==
+				QFileInfo( sPath ).absoluteFilePath();
+		}, "song was not loaded"
 	);
 
 	helper()->expectCanceled<OnlineImportDialog>();
