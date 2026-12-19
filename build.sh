@@ -223,8 +223,18 @@ function cmake_tests() {
     # lv2-smoke, lv2lint, vst3-smoke, vst3-validate - src/plugin). Running the
     # whole suite keeps `build.sh t` in sync with whatever tests the build
     # registered. CTest shows each test's output on failure (--output-on-failure).
+    # The LV2 UI smoke test maps real windows when a desktop display is
+    # present (its show/embed contract needs one). With Xvfb available the
+    # suite runs against an invisible X server instead; without it those
+    # windows end up on the user's desktop.
+    local h2_ctest="ctest --output-on-failure"
+    if which xvfb-run &> /dev/null; then
+        h2_ctest="xvfb-run -a ${h2_ctest}"
+    else
+        echo -e " * xvfb-run not found - the LV2 UI smoke test will open windows on the current display\n"
+    fi
     echo -e "\n * execute ctest suite\n" && \
-        ( cd $BUILD_DIR && ctest --output-on-failure ) || exit 1
+        ( cd $BUILD_DIR && $h2_ctest ) || exit 1
 }
 
 function cmake_integration_tests() {
