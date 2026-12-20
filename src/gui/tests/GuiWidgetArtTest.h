@@ -25,8 +25,9 @@
 #include "GuiTestFixture.h"
 
 /** Checks that the SVG images of faders, rotaries and LEDs fit the
- * geometry their widgets draw them with. Qt stretches each image to its
- * target rectangle, so any mismatch blurs it. */
+ * geometry their widgets draw them with, since Qt stretches each image to
+ * its target rectangle and any mismatch blurs it, and that widgets draw
+ * cleanly on high-DPI screens. */
 class GuiWidgetArtTest : public GuiTestFixture {
 	CPPUNIT_TEST_SUITE( GuiWidgetArtTest );
 	CPPUNIT_TEST( testFaderImagesHaveWidgetSize );
@@ -35,6 +36,7 @@ class GuiWidgetArtTest : public GuiTestFixture {
 	CPPUNIT_TEST( testRotaryImagesHaveWidgetSize );
 	CPPUNIT_TEST( testLedLayersCoverWidget );
 	CPPUNIT_TEST( testToolButtonIconsAreSharp );
+	CPPUNIT_TEST( testLayerPreviewHeaderHasNoGaps );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -49,6 +51,10 @@ class GuiWidgetArtTest : public GuiTestFixture {
 	 * button has room for it, and come in 1x and 2x, so high-DPI screens do
 	 * not scale them up. */
 	void testToolButtonIconsAreSharp();
+	/** The header of the layer preview is filled with the colour of missing
+	 * layers before the layers are drawn on top. For layers covering the
+	 * whole velocity range none of it may show, at 1x and at 2x. */
+	void testLayerPreviewHeaderHasNoGaps();
 };
 
 #endif	// H2C_GUI_WIDGET_ART_TEST_H

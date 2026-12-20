@@ -21,14 +21,28 @@
  */
 #include "GuiWidgetArtTest.h"
 
+#include <core/Basics/Drumkit.h>
+#include <core/Basics/Instrument.h>
+#include <core/Basics/InstrumentComponent.h>
+#include <core/Basics/InstrumentLayer.h>
+#include <core/Basics/InstrumentList.h>
+#include <core/Basics/Song.h>
+#include <core/Hydrogen.h>
 #include <core/Object.h>
+#include <core/Preferences/Preferences.h>
+#include <core/Preferences/Theme.h>
 
+#include "HydrogenApp.h"
+#include "Rack/ComponentEditor/ComponentEditor.h"
+#include "Rack/ComponentEditor/ComponentView.h"
+#include "Rack/ComponentEditor/LayerPreview.h"
 #include "Skin.h"
 #include "Widgets/Fader.h"
 #include "Widgets/LED.h"
 #include "Widgets/Rotary.h"
 
 #include <QApplication>
+#include <QImage>
 #include <QToolButton>
 #include <QSvgRenderer>
 
@@ -227,6 +241,82 @@ void GuiWidgetArtTest::testToolButtonIconsAreSharp()
 					sizes.contains( iconSize * nScale )
 				);
 			}
+		}
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void GuiWidgetArtTest::testLayerPreviewHeaderHasNoGaps()
+{
+	___INFOLOG( "" );
+
+	// The first component of the test song's first instrument holds several
+	// layers which together cover the whole velocity range.
+	const auto pComponent = helper()
+								->getSong()
+								->getDrumkit()
+								->getInstruments()
+								->get( 0 )
+								->getComponents()
+								->at( 0 );
+	int nLayers = 0;
+	float fCovered = 0;
+	for ( const auto& pLayer : pComponent->getLayers() ) {
+		if ( pLayer != nullptr ) {
+			++nLayers;
+			fCovered = std::max( fCovered, pLayer->getEndVelocity() );
+		}
+	}
+	CPPUNIT_ASSERT( nLayers > 1 );
+	CPPUNIT_ASSERT_DOUBLES_EQUAL( 1.0, fCovered, 1e-6 );
+
+	HydrogenApp::pEngine()->setSelectedInstrumentNumber(
+		0, H2Core::Event::Trigger::Default
+	);
+	helper()->waitForEvents();
+	auto pEditor = helper()->getHydrogenApp()->getComponentEditor();
+	pEditor->setCurrentComponent( 0 );
+	auto pView = pEditor->getComponentViews()[ 0 ];
+	auto pPreview = pView->getLayerPreview();
+
+	const QColor missingLayerColor = Skin::toQColor(
+		HydrogenApp::pPreferences()->getColorTheme()->m_buttonRedColor
+	);
+
+	for ( int nLayer = 0; nLayer < nLayers; ++nLayer ) {
+		pView->setSelectedLayer( nLayer );
+		helper()->waitForEvents();
+		for ( const int nScale : { 1, 2 } ) {
+			QImage image( pPreview->size() * nScale, QImage::Format_ARGB32 );
+			image.setDevicePixelRatio( nScale );
+			image.fill( Qt::transparent );
+			pPreview->render( &image );
+
+			int nMissing = 0;
+			QPoint first;
+			for ( int y = 0; y < LayerPreview::nHeader * nScale; ++y ) {
+				for ( int x = 0; x < image.width(); ++x ) {
+					if ( image.pixelColor( x, y ) == missingLayerColor ) {
+						if ( nMissing == 0 ) {
+							first = QPoint( x, y );
+						}
+						++nMissing;
+					}
+				}
+			}
+			CPPUNIT_ASSERT_EQUAL_MESSAGE(
+				QString( "layer %1 selected, %2x, first device pixel at "
+						 "(%3, %4) of %5x%6" )
+					.arg( nLayer )
+					.arg( nScale )
+					.arg( first.x() )
+					.arg( first.y() )
+					.arg( image.width() )
+					.arg( image.height() )
+					.toStdString(),
+				0, nMissing
+			);
 		}
 	}
 

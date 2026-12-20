@@ -384,6 +384,9 @@ void LayerPreview::paintEvent( QPaintEvent* ev )
 		drawLayer( "< - >", info, nullptr, nullptr );
 	}
 
+	// Right edge of the header segments.
+	const int nHeaderEnd = width() - 2 * LayerPreview::nBorder;
+
 	if ( m_layerInfos.size() == 0 ) {
 	  // If there are no layers, draw an empty header
 		p.fillRect(
@@ -398,9 +401,12 @@ void LayerPreview::paintEvent( QPaintEvent* ev )
 	}
 	else {
 	  // We initialize the header with a strong and eye catching color in order
-	  // to help the user detect holes between layers.
+	  // to help the user detect holes between layers. It spans exactly the
+	  // area the header segments below are drawn in, so none of it shows
+	  // between them on high-DPI screens.
 		p.fillRect(
-			LayerPreview::nBorder, LayerPreview::nBorder, width() - 2 * LayerPreview::nBorder,
+			LayerPreview::nBorder, LayerPreview::nBorder,
+			nHeaderEnd - LayerPreview::nBorder,
 			LayerPreview::nHeader - LayerPreview::nBorder, missingLayerColor
 		);
 
@@ -408,7 +414,7 @@ void LayerPreview::paintEvent( QPaintEvent* ev )
 
 	// We render the header after our first swipe over all layers in order to
 	// get the overlaps right.
-	int nCurrentEnd = width() - 2 * LayerPreview::nBorder;
+	int nCurrentEnd = nHeaderEnd;
 	int ii = nLayers;
 	for ( auto iinfo = m_layerInfos.rbegin(); iinfo != m_layerInfos.rend();
 		  ++iinfo ) {
@@ -426,8 +432,7 @@ void LayerPreview::paintEvent( QPaintEvent* ev )
 		const auto layerLabelColor = pickHeaderColor( ii );
 
 		p.fillRect(
-			std::max( iinfo->nStartX, LayerPreview::nBorder ), 0,
-			nVisibleEnd - nVisibleStart,
+			nVisibleStart, LayerPreview::nBorder, nVisibleEnd - nVisibleStart,
 			LayerPreview::nHeader - LayerPreview::nBorder, layerLabelColor
 		);
 
@@ -472,7 +477,7 @@ void LayerPreview::paintEvent( QPaintEvent* ev )
 		);
 		p.drawLine(
 			nVisibleStart, LayerPreview::nHeader - LayerPreview::nBorder,
-			nVisibleEnd, LayerPreview::nHeader
+			nVisibleEnd, LayerPreview::nHeader - LayerPreview::nBorder
 		);
 		if ( iinfo->nEndX < nCurrentEnd ||
 			 ( iinfo->nEndX >= width() - LayerPreview::nBorder ) ||
@@ -531,7 +536,7 @@ void LayerPreview::paintEvent( QPaintEvent* ev )
 		);
 		p.drawLine(
 			nVisibleStart, LayerPreview::nHeader - LayerPreview::nBorder,
-			nVisibleEnd, LayerPreview::nHeader
+			nVisibleEnd, LayerPreview::nHeader - LayerPreview::nBorder
 		);
 		p.drawLine(
 			nVisibleEnd, LayerPreview::nBorder, nVisibleEnd,
