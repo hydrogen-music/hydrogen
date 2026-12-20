@@ -33,11 +33,23 @@
 # so far but not the libraries themselves, which are only installed once all of
 # them are built.
 #
+# On Windows, a build with a cold ccache does not fit into the time limit, and
+# AppVeyor does not reliably save the cache of a job it kills. The build is
+# therefore stopped before (`windows/ci/build_with_deadline.py`) and the cache
+# is saved for failed builds as well. Each job continues where the previous one
+# stopped, as the cached objects never depend on the success of a job.
+#
 
 environment:
   GENERATOR: "MinGW Makefiles"
   UPLOAD_ARTIFACTS: false
   TARGET_VERSION: '2.0.0-pre-alpha'
+  # Without it, ccache does not cache compilations using the precompiled
+  # header of src/gui.
+  CCACHE_SLOPPINESS: 'pch_defines,time_macros'
+  # Does not run the preprocessor on a cache miss, which makes a build with a
+  # cold cache about a third slower otherwise.
+  CCACHE_DEPEND: 'true'
   matrix:
 
     - job_name: 'Ubuntu 22.04'
@@ -61,6 +73,13 @@ environment:
     - job_name: 'Windows64'
       job_group: 'Windows'
       appveyor_build_worker_image: Visual Studio 2019
+      # Set explicitly so it matches the cached directory. The default of
+      # ccache 4 is not %APPDATA%\ccache, so that cache was never saved.
+      CCACHE_DIR: 'C:\ccache'
+      # The build is stopped before the time limit when the cache is cold
+      # (see windows/ci/build_with_deadline.py). The cache filled so far must
+      # be saved nevertheless.
+      APPVEYOR_SAVE_CACHE_ON_ERROR: 'true'
 
 build:
   verbosity: detailed
@@ -225,12 +244,14 @@ for:
       # GUI startup smoke test: launch the full GUI headless (Qt offscreen) and
       # require a clean startup + teardown (catches construction/teardown
       # crashes). The test is registered via CTest in src/gui/CMakeLists.txt.
-      echo "GUI startup smoke test + plugin conformance suite"
+      # `^Gui` also selects the in-process GUI test suites (ADR 0041,
+      # src/gui/tests/CMakeLists.txt).
+      echo "GUI tests + plugin conformance suite"
       # vst3-validate (the full Steinberg validator) is registered only when the
       # VST3 bundle was built (artifact builds); on other builds the -R simply
       # finds no such test. It builds the SDK validator on demand and validates
       # the bundle (not uploaded on Linux — clean-compile + conformance only).
-      ctest --output-on-failure -R "GuiStartup|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke" || exit 1
+      ctest --output-on-failure -R "^Gui|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke" || exit 1
 
       echo "Validating desktop file."
       desktop-file-validate ../linux/org.hydrogenmusic.Hydrogen.desktop || exit 1
@@ -586,13 +607,14 @@ for:
 
       # GUI startup smoke test: launch the full GUI headless (Qt offscreen) and
       # require a clean startup + teardown. Registered via CTest in
-      # src/gui/CMakeLists.txt.
+      # src/gui/CMakeLists.txt. `^Gui` also selects the in-process GUI test
+      # suites (ADR 0041, src/gui/tests/CMakeLists.txt).
       if [ "$res" == "0" ]; then
-          echo "GUI startup smoke test + plugin conformance suite"
+          echo "GUI tests + plugin conformance suite"
           # vst3-validate (full Steinberg validator) is registered only when the
           # VST3 bundle was built (artifact builds); it builds the SDK validator
           # on demand and validates the bundle that ships in the .dmg.
-          ctest --output-on-failure -R "GuiStartup|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke"
+          ctest --output-on-failure -R "^Gui|clap-validate|lv2-smoke|lv2lint|vst3-smoke|vst3-validate|QtNamespaceGuard|WriteSurfaceGuard|PluginUiGuard|PluginUiSmoke"
           res=$?
       fi
 
@@ -603,9 +625,11 @@ for:
       only:
         - job_group: 'Windows'
 
-    cache: '%USERPROFILE%\AppData\Roaming\ccache'
+    cache: 'C:\ccache'
     before_build:
       cmd: |-
+          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --write-start %TEMP%\h2-job-start
+
           REM *** In case we are not at a tag, we append some additional information to a)
           REM *** indicate that the artifact is not an official release and b) allow use
           REM *** to track down which sources it corresponds to.
@@ -658,51 +682,44 @@ for:
           REM *** instead is not preinstalled at all. Every package below is ***
           REM *** fetched as a current version and no repair of broken ***
           REM *** package state is required anymore. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-toolchain
-          REM *** 'make' is not part of the toolchain group but mingw32-make.exe
-          REM     is required by the "MinGW Makefiles" CMake generator used below. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-make
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-cmake
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-ccache
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-openssl
+          REM ***
+          REM *** All packages are installed by a single call, which resolves ***
+          REM *** and verifies them once. Instead of the toolchain group only ***
+          REM *** its members required are installed: its gdb alone pulls ***
+          REM *** in Python, Tcl/Tk and more, which take minutes to unpack. ***
+          set P=ucrt64/mingw-w64-ucrt-x86_64
+          REM *** 'make' provides mingw32-make.exe, required by the ***
+          REM *** "MinGW Makefiles" CMake generator used below. ***
+          set PKGS=%P%-gcc %P%-make %P%-pkgconf %P%-cmake %P%-ccache %P%-openssl
+          set PKGS=%PKGS% %P%-libarchive %P%-libsndfile %P%-cppunit %P%-portaudio
+          REM *** portmidi is a regular (and current) package in the ucrt64 ***
+          REM *** repo. The former curl + local-file install workaround for ***
+          REM *** the archived mingw64 package is not needed anymore. ***
+          REM *** winpthreads-git was renamed to libwinpthread in the MSYS2 ***
+          REM *** repos. ***
+          set PKGS=%PKGS% %P%-portmidi %P%-libwinpthread %P%-ladspa-sdk %P%-jack2
+          set PKGS=%PKGS% %P%-liblo %P%-angleproject
+          REM *** The bare 'qt5' meta package is gone from the MSYS2 repos (in ***
+          REM *** both the mingw64 and ucrt64 environments). Install the ***
+          REM *** individual modules instead. qt5-tools ships the Qt5 deploy ***
+          REM *** tool as windeployqt-qt5.exe (plain windeployqt.exe is the ***
+          REM *** Qt6 tool owned by qt6-base) plus the Qt5 linguist tools. ***
+          set PKGS=%PKGS% %P%-qt5-base %P%-qt5-svg %P%-qt5-tools %P%-qt5-translations
+          c:\msys64\usr\bin\pacman --noconfirm -S -q %PKGS% || exit /b 1
 
           REM *** Toolchain versions. Unlike the former mingw64 environment
           REM     the ucrt64 one is not preinstalled on the AppVeyor image,
           REM     so this can only run after the packages above. ***
           cmake --version
           g++ --version
-
-          REM *** Install dependencies ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-libarchive
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-libsndfile
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-cppunit
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-portaudio
-          REM *** portmidi is a regular (and current) package in the ucrt64 ***
-          REM *** repo. The former curl + local-file install workaround for ***
-          REM *** the archived mingw64 package is not needed anymore. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-portmidi
-          REM *** winpthreads-git was renamed to libwinpthread in the MSYS2 ***
-          REM *** repos. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-libwinpthread
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-ladspa-sdk
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-jack2
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-liblo
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-angleproject
-          REM *** The bare 'qt5' meta package is gone from the MSYS2 repos (in ***
-          REM *** both the mingw64 and ucrt64 environments). Install the ***
-          REM *** individual modules instead. qt5-tools ships the Qt5 deploy ***
-          REM *** tool as windeployqt-qt5.exe (plain windeployqt.exe is the ***
-          REM *** Qt6 tool owned by qt6-base) plus the Qt5 linguist tools. ***
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-base
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-svg
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-tools
-          c:\msys64\usr\bin\pacman --noconfirm -S -q ucrt64/mingw-w64-ucrt-x86_64-qt5-translations
           ccache -M 256M
           ccache -s
 
           REM *** INIT SUBMODULES ***
           git submodule init
-          git submodule update
+          REM *** In parallel and without the contents of past commits, ***
+          REM *** which clap-wrapper alone needed a minute for. ***
+          git submodule update --init --jobs 8 --filter=blob:none
 
           REM *** Pre-fetch the VST3 SDK (with the submodules clap-wrapper ***
           REM *** needs: base, public.sdk, pluginterfaces) while sh.exe is ***
@@ -730,7 +747,17 @@ for:
       - cmd: |-
           REM *** Build ***
           set VERBOSE=1
-          cmake --build . -j %NUMBER_OF_PROCESSORS%
+          REM *** With a cold ccache the build may not finish within the
+          REM     time limit of the job. It is stopped shortly before, leaving
+          REM     time to save the cache. The job fails, but the next one
+          REM     gets further. ***
+          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --start-file %TEMP%\h2-job-start --minutes 55 -- cmake --build . -j %NUMBER_OF_PROCESSORS%
+          if %ERRORLEVEL% NEQ 0 exit /b 1
+          REM *** The tests and the packaging take about 12 minutes. If the
+          REM     build left too little time for them, the job fails here as
+          REM     well, so the cache gets saved and the next job is warm. ***
+          C:\Python38\python %APPVEYOR_BUILD_FOLDER%\windows\ci\build_with_deadline.py --start-file %TEMP%\h2-job-start --minutes 42 --check
+          if %ERRORLEVEL% NEQ 0 exit /b 1
 
           REM *** Run tests and report results ***
           set H2_HOME=%APPVEYOR_BUILD_FOLDER%
@@ -763,7 +790,7 @@ for:
           REM *** Deploy other libraries ***
           set PYTHON=C:\Python38\python
           %PYTHON% -m pip install -r %APPVEYOR_BUILD_FOLDER%\windows\ci\requirements.txt
-          %PYTHON% -m pytest -p no:cacheprovider %APPVEYOR_BUILD_FOLDER%\windows\ci\test_copy_thirdparty_dlls.py
+          %PYTHON% -m pytest -p no:cacheprovider %APPVEYOR_BUILD_FOLDER%\windows\ci\test_copy_thirdparty_dlls.py %APPVEYOR_BUILD_FOLDER%\windows\ci\test_build_with_deadline.py
           %PYTHON% %APPVEYOR_BUILD_FOLDER%\windows\ci\copy_thirdparty_dlls.py --no-overwrite -V info -L %MSYS%\bin -d %APPVEYOR_BUILD_FOLDER%\build\windows\extralibs src/gui/hydrogen.exe src/core/libhydrogen-core-%TARGET_VERSION%.dll
 
           REM *** libcrypto and libssl are not picked up by the Python script above and needs to be copied manually ***

@@ -21,6 +21,7 @@
  */
 
 #include "MainForm.h"
+#include "DialogProvider.h"
 
 #include <core/AudioEngine/AudioEngine.h>
 #include <core/AudioEngine/Transport.h>
@@ -75,7 +76,7 @@
 #include "UndoActions.h"
 #include "Widgets/FileDialog.h"
 #include "Widgets/InfoBar.h"
-#include "Widgets/InputCaptureDialog.h"
+#include "ShortcutHandler.h"
 
 #include <QtGui>
 #include <QtWidgets>
@@ -191,9 +192,8 @@ MainForm::MainForm( QApplication * pQApplication, const QString& sSongFileName,
 	showDevelWarning();
 	h2app->addEventListener( this );
 	createMenuBar();
-	// The menu bar will be created anew each time the shortcuts are altered in
-	// the Preferences. But we need to wire the corresponding actions only once
-	// or they are triggered each 1 + N times the number of shortcut changes.
+	// The undo and redo entries are looked up on each change, so they follow
+	// a recreated menu bar.
 	connect( pUndoStack, &QUndoStack::canUndoChanged,
 			 []( bool bCanUndo ) {
 				 auto pUndoAction =
@@ -253,7 +253,7 @@ MainForm::MainForm( QApplication * pQApplication, const QString& sSongFileName,
 	if ( ! HydrogenApp::isConnectViaIpcMode() &&
 		 ! HydrogenApp::pHydrogen()->isUnderPluginHost() &&
 		 ! HydrogenApp::pEngine()->getAudioDriverInfo().isRunning ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1 [%2]\n%3" )
 				.arg( pCommonStrings->getAudioDriverStartError() )
@@ -277,6 +277,10 @@ MainForm::~MainForm()
 	delete m_pUndoView;
 
 	if (h2app != nullptr) {
+		// The undo stack is deleted along with this widget after the
+		// HydrogenApp. Clearing it then must not reach the handlers above,
+		// which look up the MainForm via the HydrogenApp.
+		disconnect( h2app->m_pUndoStack, nullptr, nullptr, nullptr );
 		delete h2app;
 		h2app = nullptr;
 	}
@@ -289,6 +293,8 @@ void MainForm::updateMenuBar() {
 	m_pViewMixerAction->setChecked( pHydrogenApp->getMixer()->isVisible() );
 	m_pViewRackAction->setChecked(
 		pHydrogenApp->getRack()->isVisible() );
+	m_pViewPlaybackTrackAction->setChecked(
+		HydrogenApp::pPreferences()->getShowPlaybackTrack() );
 }
 
 void MainForm::updateAutomationPathVisibility() {
@@ -303,8 +309,8 @@ void MainForm::updateAutomationPathVisibility() {
 void MainForm::createMenuBar()
 {
 	const auto pPref = HydrogenApp::pPreferences();
-	const auto pShortcuts = pPref->getShortcuts();
 	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
+	auto pShortcutHandler = HydrogenApp::get_instance()->getShortcutHandler();
 	// menubar
 	QMenuBar *pMenubar = new QMenuBar( this );
 	pMenubar->setObjectName( "MainMenu" );
@@ -352,53 +358,43 @@ void MainForm::createMenuBar()
 	
 	auto pActionFileNew = m_pFileMenu->addAction(
 		sLabelNew, this, SLOT( action_file_new() ) );
-	pActionFileNew->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::NewSong ) ) );
+	pShortcutHandler->bind( pActionFileNew, Shortcuts::Action::NewSong );
 
 	auto pActionOpenSong = m_pFileMenu->addAction(
 		sLabelOpen, this, SLOT( action_file_open() ) );
-	pActionOpenSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenSong ) ) );
+	pShortcutHandler->bind( pActionOpenSong, Shortcuts::Action::OpenSong );
 	auto pActionOpenDemoSong = m_pFileMenu->addAction(
 		sLabelOpenDemo, this, SLOT( action_file_openDemo() ) );
-	pActionOpenDemoSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenDemoSong ) ) );
+	pShortcutHandler->bind( pActionOpenDemoSong, Shortcuts::Action::OpenDemoSong );
 	m_pRecentFilesMenu = m_pFileMenu->addMenu( sLabelOpenRecent );
 
 	m_pFileMenu->addSeparator();				// -----
 
 	auto pActionSongProperties = m_pFileMenu->addAction(
 		tr( "Song Properties" ), this, SLOT( action_file_songProperties() ) );
-	pActionSongProperties->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::EditSongProperties ) ) );
+	pShortcutHandler->bind( pActionSongProperties, Shortcuts::Action::EditSongProperties );
 
 	auto pActionSongSave = m_pFileMenu->addAction(
 		tr( "&Save" ), this, SLOT( action_file_save() ) );
-	pActionSongSave->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveSong ) ) );
+	pShortcutHandler->bind( pActionSongSave, Shortcuts::Action::SaveSong );
 	auto pActionSongSaveAs = m_pFileMenu->addAction(
 		sLabelSaveAs, this, SLOT( action_file_save_as() ) );
-	pActionSongSaveAs->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveAsSong ) ) );
+	pShortcutHandler->bind( pActionSongSaveAs, Shortcuts::Action::SaveAsSong );
 	
 	m_pFileMenu->addSeparator();				// -----
 
 	auto pActionExportMidi = m_pFileMenu->addAction(
 		tr( "Export &MIDI File" ), this, SLOT( action_file_export_midi() ) );
-	pActionExportMidi->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ExportMIDI ) ) );
+	pShortcutHandler->bind( pActionExportMidi, Shortcuts::Action::ExportMIDI );
 	auto pActionExportSong = m_pFileMenu->addAction(
 		tr( "&Export Song" ), this, SLOT( action_file_export() ) );
-	pActionExportSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ExportSong ) ) );
+	pShortcutHandler->bind( pActionExportSong, Shortcuts::Action::ExportSong );
 	auto pActionExportProject = m_pFileMenu->addAction(
 		pCommonStrings->getExportProject(), this, SLOT( action_file_export_project() ) );
-	pActionExportProject->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ExportProject ) ) );
+	pShortcutHandler->bind( pActionExportProject, Shortcuts::Action::ExportProject );
 	auto pActionExportLilyPond = m_pFileMenu->addAction(
 		tr( "Export &LilyPond File" ), this, SLOT( action_file_export_lilypond() ) );
-	pActionExportLilyPond->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ExportLilyPond ) ) );
+	pShortcutHandler->bind( pActionExportLilyPond, Shortcuts::Action::ExportLilyPond );
 
 
 #ifndef Q_OS_MACX
@@ -406,8 +402,7 @@ void MainForm::createMenuBar()
 
 	auto pActionQuit = m_pFileMenu->addAction(
 		tr("&Quit"), this, SLOT( action_file_exit() ) );
-	pActionQuit->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::Quit ) ) );
+	pShortcutHandler->bind( pActionQuit, Shortcuts::Action::Quit );
 #endif
 
 	updateRecentUsedSongList();
@@ -419,146 +414,130 @@ void MainForm::createMenuBar()
 	m_pUndoMenu = pMenubar->addMenu( pCommonStrings->getUndoMenuUndo() );
 	m_pUndoAction = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuUndo(), this, SLOT( action_undo() ) );
-	m_pUndoAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::Undo ) ) );
+	pShortcutHandler->bind( m_pUndoAction, Shortcuts::Action::Undo );
 	m_pUndoAction->setEnabled( h2app->m_pUndoStack->canUndo() );
 	m_pRedoAction = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuRedo(), this, SLOT( action_redo() ) );
-	m_pRedoAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::Redo ) ) );
+	pShortcutHandler->bind( m_pRedoAction, Shortcuts::Action::Redo );
 	m_pRedoAction->setEnabled( h2app->m_pUndoStack->canRedo() );
 
 	auto pActionUndoHistory = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuHistory(), this, SLOT( openUndoStack() ) );
-	pActionUndoHistory->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowUndoHistory ) ) );
+	pShortcutHandler->bind( pActionUndoHistory, Shortcuts::Action::ShowUndoHistory );
 
 	// Pattern menu
 	m_pPatternMenu = pMenubar->addMenu( tr( "Pa&ttern" ) );
 	auto pActionPatternNew = m_pPatternMenu->addAction(
 		tr( "&New" ), this, SLOT( action_pattern_new() ) );
-	// pActionPatternNew->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::NewPattern ) ) );
+	pShortcutHandler->bind( pActionPatternNew, Shortcuts::Action::NewPattern );
 
 	auto pActionPatternOpen = m_pPatternMenu->addAction(
 		tr( "&Open" ), this, SLOT( action_pattern_open() ) );
-	// pActionPatternOpen->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenPattern ) ) );
+	pShortcutHandler->bind( pActionPatternOpen, Shortcuts::Action::OpenPattern );
 
 	m_pPatternMenu->addSeparator();				// -----
 
 	m_pPatternPropertiesAction = m_pPatternMenu->addAction(
 		tr( "&Properties" ), this, SLOT( action_pattern_properties() ) );
-	// pActionPatternProperties->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::EditPatternProperties ) ) );
+	pShortcutHandler->bind(
+		m_pPatternPropertiesAction, Shortcuts::Action::EditPatternProperties
+	);
 	m_pSavePatternAction = m_pPatternMenu->addAction(
 		tr( "&Save" ), this, SLOT( action_pattern_save() ) );
-	// pActionPatternSave->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SavePatternToSoundLibrary ) ) );
+	pShortcutHandler->bind( m_pSavePatternAction, Shortcuts::Action::SavePattern );
 
 	m_pSavePatternAsAction = m_pPatternMenu->addAction(
 		sLabelSaveAs, this, SLOT( action_pattern_save_as() ) );
-	// pActionPatternSaveAs->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveAsPattern ) ) );
+	pShortcutHandler->bind( m_pSavePatternAsAction, Shortcuts::Action::ExportPattern );
 
 	m_pPatternMenu->addSeparator();				// -----
 
 	m_pDuplicatePatternAction = m_pPatternMenu->addAction(
 		tr( "&Duplicate" ), this, SLOT( action_pattern_duplicate() ) );
-	// pActionDuplicatePattern->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::DuplicatePattern ) ) );
+	pShortcutHandler->bind(
+		m_pDuplicatePatternAction, Shortcuts::Action::DuplicatePattern
+	);
 
 	m_pPatternMenu->addSeparator();				// -----
 
-	m_pPatternMenu->addAction(
+	auto pActionPatternOnlineImport = m_pPatternMenu->addAction(
 		tr( "On&line Import" ), this, SLOT( action_pattern_onlineImport() ) );
+	pShortcutHandler->bind(
+		pActionPatternOnlineImport, Shortcuts::Action::ImportOnlinePattern
+	);
 
 	// DRUMKITS MENU
 	m_pDrumkitMenu = pMenubar->addMenu( tr( "Drum&kit" ) );
 	auto pActionDrumkitNew = m_pDrumkitMenu->addAction(
 		tr( "&New" ), this, SLOT( action_drumkit_new() ) );
-	pActionDrumkitNew->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::NewDrumkit ) ) );
+	pShortcutHandler->bind( pActionDrumkitNew, Shortcuts::Action::NewDrumkit );
 
 	auto pActionDrumkitOpen = m_pDrumkitMenu->addAction(
 		tr( "&Open" ), this, SLOT( action_drumkit_open() ) );
-	pActionDrumkitOpen->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenDrumkit ) ) );
+	pShortcutHandler->bind( pActionDrumkitOpen, Shortcuts::Action::OpenDrumkit );
 
 	m_pDrumkitMenu->addSeparator();				// -----
 
 	auto pActionDrumkitProperties = m_pDrumkitMenu->addAction(
 		tr( "&Properties" ), this, SLOT( action_drumkit_properties() ) );
-	pActionDrumkitProperties->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::EditDrumkitProperties ) ) );
+	pShortcutHandler->bind( pActionDrumkitProperties, Shortcuts::Action::EditDrumkitProperties );
 
 	auto pActionDrumkitSave = m_pDrumkitMenu->addAction(
 		tr( "&Save" ), this, SLOT( action_drumkit_save() ) );
-	// pActionDrumkitSave->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveDrumkitToSoundLibrary ) ) );
+	pShortcutHandler->bind(
+		pActionDrumkitSave, Shortcuts::Action::SaveDrumkitToSoundLibrary
+	);
 
 	auto pActionDrumkitSaveAs = m_pDrumkitMenu->addAction(
 		sLabelSaveAs, this, SLOT( action_drumkit_save_as() ) );
-	// pActionDrumkitSaveAs->setShortcut(
-	// 	Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveDrumkitToSoundLibrary ) ) );
+	pShortcutHandler->bind( pActionDrumkitSaveAs, Shortcuts::Action::SaveAsDrumkit );
 
 	if ( bUnderSessionManagement ) {
-		auto pActionDrumkitSaveSession = m_pDrumkitMenu->addAction(
-			tr( "Save &To Session" ), this,
-			SLOT( action_drumkit_save_to_session() ) );
-		pActionDrumkitSaveSession->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveDrumkitToSession ) ) );
+		m_pDrumkitMenu->addAction( tr( "Save &To Session" ), this,
+								   SLOT( action_drumkit_save_to_session() ) );
 	}
 
 	m_pDrumkitMenu->addSeparator();				// -----
 
 	auto pActionDrumkitExport = m_pDrumkitMenu->addAction(
 		tr( "&Export" ), this, SLOT( action_drumkit_export() ) );
-	pActionDrumkitExport->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ExportDrumkit ) ) );
+	pShortcutHandler->bind( pActionDrumkitExport, Shortcuts::Action::ExportDrumkit );
 	auto pActionDrumkitImport = m_pDrumkitMenu->addAction(
 		tr( "&Import" ), this, SLOT( action_drumkit_import() ) );
-	pActionDrumkitImport->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ImportDrumkit ) ) );
+	pShortcutHandler->bind( pActionDrumkitImport, Shortcuts::Action::ImportDrumkit );
 	auto pActionDrumkitOnlineImport = m_pDrumkitMenu->addAction(
 		tr( "On&line Import" ), this, SLOT( action_drumkit_onlineImport() ) );
-	pActionDrumkitOnlineImport->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ImportOnlineDrumkit ) ) );
+	pShortcutHandler->bind( pActionDrumkitOnlineImport, Shortcuts::Action::ImportOnlineDrumkit );
 
 	// VIEW MENU
 	m_pViewMenu = pMenubar->addMenu( tr( "&View" ) );
 
 	m_pViewPlaylistEditorAction = m_pViewMenu->addAction(
 		tr("Play&list Editor"), this, SLOT( action_window_showPlaylistEditor() ) );
-		m_pViewPlaylistEditorAction->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowPlaylist ) ) );
+		pShortcutHandler->bind( m_pViewPlaylistEditorAction, Shortcuts::Action::ShowPlaylist );
 	m_pViewPlaylistEditorAction->setCheckable( true );
 	m_pViewDirectorAction = m_pViewMenu->addAction(
 		tr("&Director"), this, SLOT( action_window_show_DirectorWidget() ) );
-	m_pViewDirectorAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowDirector ) ) );
+	pShortcutHandler->bind( m_pViewDirectorAction, Shortcuts::Action::ShowDirector );
 	m_pViewDirectorAction->setCheckable( true );
 
 	m_pFileMenu->addSeparator();
 	m_pViewMixerAction = m_pViewMenu->addAction(
 		tr("&Mixer"), this, SLOT( action_window_showMixer() ) );
-	m_pViewMixerAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowMixer ) ) );
+	pShortcutHandler->bind( m_pViewMixerAction, Shortcuts::Action::ShowMixer );
 	m_pViewMixerAction->setCheckable( true );
 	m_pViewMixerAction->setChecked( pPref->getMixerProperties().visible );
 
 	m_pViewRackAction = m_pViewMenu->addAction(
 		tr("&Rack"), this, SLOT( action_window_showRack() ) );
-	m_pViewRackAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowRack ) ) );
+	pShortcutHandler->bind( m_pViewRackAction, Shortcuts::Action::ShowRack );
 	m_pViewRackAction->setCheckable( true );
 	m_pViewRackAction->setChecked(
 		pPref->getRackProperties().visible );
 
 	m_pViewAutomationPathAction = m_pViewMenu->addAction(
 		tr("&Automation Path"), this, SLOT( action_window_showAutomationArea() ) );
-	m_pViewAutomationPathAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowAutomation ) ) );
+	pShortcutHandler->bind( m_pViewAutomationPathAction, Shortcuts::Action::ShowAutomation );
 	m_pViewAutomationPathAction->setCheckable( true );
 	if ( pPref->getShowAutomationArea() ){
 		m_pViewAutomationPathAction->setChecked(true);	
@@ -568,8 +547,7 @@ void MainForm::createMenuBar()
 
 	m_pViewPlaybackTrackAction = m_pViewMenu->addAction(
 		tr("&Playback Track"), this, SLOT( action_window_showPlaybackTrack() ) );
-	m_pViewPlaybackTrackAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowPlaybackTrack ) ) );
+	pShortcutHandler->bind( m_pViewPlaybackTrackAction, Shortcuts::Action::ShowPlaybackTrack );
 	m_pViewPlaybackTrackAction->setCheckable( true );
     m_pViewPlaybackTrackAction->setChecked( pPref->getShowPlaybackTrack() );
 
@@ -577,8 +555,7 @@ void MainForm::createMenuBar()
 
 	auto pActionFullScreen = m_pViewMenu->addAction(
 		tr("&Full screen"), this, SLOT( action_window_toggleFullscreen() ) );
-	pActionFullScreen->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowFullscreen ) ) );
+	pShortcutHandler->bind( pActionFullScreen, Shortcuts::Action::ShowFullscreen );
 
 
 	// Options menu
@@ -590,10 +567,12 @@ void MainForm::createMenuBar()
 		HydrogenApp::get_instance()->getMainToolBar()
 			->setMidiControlDialogVisible( true );
 	} );
+	pShortcutHandler->bind(
+		pActionMidiControlDialog, Shortcuts::Action::ShowMidiControlDialog
+	);
 	auto pActionPreferences = m_pOptionsMenu->addAction(
 		tr("&Preferences"), this, SLOT( showPreferencesDialog() ) );
-	pActionPreferences->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowPreferencesDialog ) ) );
+	pShortcutHandler->bind( pActionPreferences, Shortcuts::Action::ShowPreferencesDialog );
 
 	// ~ Tools menu
 
@@ -605,46 +584,37 @@ void MainForm::createMenuBar()
 		auto pActionEngineInfo = m_pDebugMenu->addAction(
 			tr( "Show &Audio Engine Info" ), this,
 			SLOT( action_debug_showAudioEngineInfo() ) );
-		pActionEngineInfo->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowAudioEngineInfo ) ) );
+		pShortcutHandler->bind( pActionEngineInfo, Shortcuts::Action::ShowAudioEngineInfo );
 		auto pActionFilesystemInfo = m_pDebugMenu->addAction(
 			tr( "Show &Filesystem Info" ), this,
 			SLOT( action_debug_showFilesystemInfo() ) );
-		pActionFilesystemInfo->setShortcut(
-				Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowFilesystemInfo ) ) );
+		pShortcutHandler->bind( pActionFilesystemInfo, Shortcuts::Action::ShowFilesystemInfo );
 		
 		m_pLogLevelMenu = m_pDebugMenu->addMenu( tr( "&Log Level" ) );		
 		auto pActionDebugLevelNone = m_pLogLevelMenu->addAction(
 			tr( "&None" ), this, SLOT( action_debug_logLevel_none() ) );
-		pActionDebugLevelNone->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::LogLevelNone ) ) );
+		pShortcutHandler->bind( pActionDebugLevelNone, Shortcuts::Action::LogLevelNone );
 		auto pActionDebugLevelError = m_pLogLevelMenu->addAction(
 			tr( "&Error" ), this, SLOT( action_debug_logLevel_error() ) );
-		pActionDebugLevelError->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::LogLevelError ) ) );
+		pShortcutHandler->bind( pActionDebugLevelError, Shortcuts::Action::LogLevelError );
 		auto pActionDebugLevelWarning = m_pLogLevelMenu->addAction(
 			tr( "&Warning" ), this, SLOT( action_debug_logLevel_warn() ) );
-		pActionDebugLevelWarning->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::LogLevelWarning ) ) );
+		pShortcutHandler->bind( pActionDebugLevelWarning, Shortcuts::Action::LogLevelWarning );
 		auto pActionDebugLevelInfo = m_pLogLevelMenu->addAction(
 			tr( "&Info" ), this, SLOT( action_debug_logLevel_info() ) );
-		pActionDebugLevelInfo->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::LogLevelInfo ) ) );
+		pShortcutHandler->bind( pActionDebugLevelInfo, Shortcuts::Action::LogLevelInfo );
 		auto pActionDebugLevelDebug = m_pLogLevelMenu->addAction(
 			tr( "&Debug" ), this, SLOT( action_debug_logLevel_debug() ) );
-		pActionDebugLevelDebug->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::LogLevelDebug ) ) );
+		pShortcutHandler->bind( pActionDebugLevelDebug, Shortcuts::Action::LogLevelDebug );
 
 		auto pActionOpenLogFile = m_pDebugMenu->addAction(
 			tr( "&Open Log File" ), this, SLOT( action_debug_openLogfile() ) );
-		pActionOpenLogFile->setShortcut(
-			Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenLogFile ) ) );
+		pShortcutHandler->bind( pActionOpenLogFile, Shortcuts::Action::OpenLogFile );
 		
 		if ( pLogger->bit_mask() == 8 ) { // hydrogen -V8 list object map in console
 			auto pActionPrintObjects = m_pDebugMenu->addAction(
 				tr( "&Print Objects" ), this, SLOT( action_debug_printObjects() ) );
-			pActionPrintObjects->setShortcut(
-				Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::DebugPrintObjects ) ) );
+			pShortcutHandler->bind( pActionPrintObjects, Shortcuts::Action::DebugPrintObjects );
 		}
 		// ~ DEBUG menu
 	}
@@ -653,21 +623,17 @@ void MainForm::createMenuBar()
 	m_pInfoMenu = pMenubar->addMenu( tr( "I&nfo" ) );
 	auto pActionUserManual = m_pInfoMenu->addAction(
 		tr("User &Manual"), this, SLOT( showUserManual() ) );
-	pActionUserManual->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenManual ) ) );
+	pShortcutHandler->bind( pActionUserManual, Shortcuts::Action::OpenManual );
 	m_pInfoMenu->addSeparator();
 	auto pActionAbout = m_pInfoMenu->addAction(
 		tr("&About"), this, SLOT( action_help_about() ) );
-	pActionAbout->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowAbout ) ) );
+	pShortcutHandler->bind( pActionAbout, Shortcuts::Action::ShowAbout );
 	auto pActionReportBug = m_pInfoMenu->addAction(
 		tr("&Report Bug"), this, SLOT( action_report_bug() ) );
-	pActionReportBug->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowReportBug ) ) );
+	pShortcutHandler->bind( pActionReportBug, Shortcuts::Action::ShowReportBug );
 	auto pActionDonate = m_pInfoMenu->addAction(
 		tr("&Donate"), this, SLOT( action_donate() ) );
-	pActionDonate->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowDonate ) ) );
+	pShortcutHandler->bind( pActionDonate, Shortcuts::Action::ShowDonate );
 	// ~ INFO menu
 
 	setMenuBar( pMenubar );
@@ -701,7 +667,7 @@ void MainForm::action_donate()
 	const auto pDonateButton =
 		donationDialog.addButton( tr( "&Donate!" ), QMessageBox::AcceptRole );
 		
-	donationDialog.exec();
+	DialogProvider::exec( &donationDialog );
 	if ( donationDialog.clickedButton() == pDonateButton ) {
 		QDesktopServices::openUrl(QUrl::fromEncoded("https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=sebastian%2emoors%40gmail%2ecom&lc=DE&item_name=Hydrogen%20donation&no_note=0&currency_code=EUR&bn=PP%2dDonationsBF%3abtn_donateCC_LG%2egif%3aNonHostedGuest"));
 	}
@@ -737,7 +703,7 @@ void MainForm::action_file_new()
 		confirmationBox.setStandardButtons( QMessageBox::Yes | QMessageBox::No );
 		confirmationBox.setDefaultButton( QMessageBox::No );
 		
-		int confirmationChoice = confirmationBox.exec();
+		int confirmationChoice = DialogProvider::exec( &confirmationBox );
 		
 		if ( confirmationChoice == QMessageBox::No ) {
 			return;
@@ -820,7 +786,7 @@ bool MainForm::action_file_save_as( const QString& sSuggestedPath )
 		),
 		sDefaultPath
 	);
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return false;
 	}
 
@@ -909,7 +875,7 @@ bool MainForm::action_file_save( bool bTriggerMessage )
 	}
 
 	if ( ! HydrogenApp::pEngine()->getCoreActionController()->saveSong( bKeepMissingSamples ) ) {
-		QMessageBox::warning( this, "Hydrogen", tr( "Could not save song." ) );
+		DialogProvider::warning( this, "Hydrogen", tr( "Could not save song." ) );
 		return false;
 	}
 
@@ -924,7 +890,7 @@ bool MainForm::action_file_save( bool bTriggerMessage )
 
 void MainForm::action_help_about() {
 	AboutDialog *dialog = new AboutDialog( nullptr );
-	dialog->exec();
+	DialogProvider::exec( dialog );
 }
 
 void MainForm::action_report_bug()
@@ -1029,7 +995,7 @@ void MainForm::openSongWithDialog( const QString& sWindowTitle, const QString& s
 	fd.setWindowTitle( sWindowTitle );
 
 	QString sFileName;
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		if ( ! bIsDemo ) {
 			HydrogenApp::pPreferences()->setLastOpenSongDirectory( fd.directory().absolutePath() );
 		}
@@ -1135,7 +1101,7 @@ void MainForm::action_debug_logLevel_debug()
 
 void MainForm::action_debug_openLogfile()
 {
-	QDesktopServices::openUrl( Filesystem::logFilePath() );
+	QDesktopServices::openUrl( QUrl::fromLocalFile( Filesystem::logFilePath() ) );
 }
 
 
@@ -1188,7 +1154,7 @@ void MainForm::action_pattern_open()
 
 	fd.setWindowTitle( pCommonStrings->getActionInsertPattern() );
 
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		pPref->setLastOpenPatternDirectory( fd.directory().absolutePath() );
 
 		for ( const auto& ssPath : fd.selectedFiles() ) {
@@ -1196,7 +1162,7 @@ void MainForm::action_pattern_open()
 				ssPath, false, pHydrogen->getSoundLibraryDatabase()
 			);
 			if ( pNewPattern == nullptr ) {
-				QMessageBox::critical(
+				DialogProvider::critical(
 					this, "Hydrogen",
 					HydrogenApp::get_instance()
 						->getCommonStrings()
@@ -1233,7 +1199,7 @@ void MainForm::action_pattern_properties( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1256,7 +1222,7 @@ void MainForm::action_pattern_properties( int nPatternRow )
 	PatternPropertiesDialog dialog(
 		this, pPattern, nPatternRow,
 			PatternPropertiesDialog::Action::ModifyViaUndo);
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::action_pattern_duplicate( int nPatternRow )
@@ -1270,7 +1236,7 @@ void MainForm::action_pattern_duplicate( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1295,7 +1261,7 @@ void MainForm::action_pattern_duplicate( int nPatternRow )
 			PatternPropertiesDialog::Action::Duplicate
 		)
 	);
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -1346,7 +1312,7 @@ void MainForm::action_pattern_save( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1378,7 +1344,7 @@ void MainForm::action_pattern_save( int nPatternRow )
 	}
 
 	if ( !pPattern->save( pPattern->getPath(), pSong->getDrumkit() ) ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1\n\n%2" )
 				.arg( pCommonStrings->getErrorPatternSaved() )
@@ -1409,7 +1375,7 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 	}
 
 	if ( nPatternRow == -1 ) {
-		QMessageBox::warning( this, "Hydrogen", tr("No pattern selected.") );
+		DialogProvider::warning( this, "Hydrogen", tr("No pattern selected.") );
 		return;
 	}
 
@@ -1475,7 +1441,7 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 			PatternPropertiesDialog::Action::SaveAs
 		)
 	);
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -1494,7 +1460,7 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 			SoundLibraryInfo::Type::Pattern );
 	}
 	else {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen", pCommonStrings->getErrorPatternSaved()
 		);
 	}
@@ -1503,13 +1469,13 @@ void MainForm::action_pattern_save_as( int nPatternRow )
 void MainForm::action_drumkit_open()
 {
 	DrumkitOpenDialog dialog( this );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 
 void MainForm::action_drumkit_new()
 {
-	switch( QMessageBox::information(
+	switch( DialogProvider::information(
 				this, "Hydrogen",
 				tr( "Replace the drumkit of the current song with an empty one?" ),
 				QMessageBox::Cancel | QMessageBox::Ok, QMessageBox::Cancel ) ) {
@@ -1806,7 +1772,7 @@ void MainForm::action_drumkit_export() {
 	QTemporaryDir tmpDir;
     if ( ! tmpDir.isValid() ) {
 		ERRORLOG( "Unable to create tmp folder" );
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getExportDrumkitFailure() );
 		return;
     }
@@ -1826,7 +1792,7 @@ void MainForm::action_drumkit_export() {
 		QApplication::restoreOverrideCursor();
 		ERRORLOG( QString( "Unable to save kit to tmp folder [%1]" )
 				  .arg( sTmpDrumkitPath ) );
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getExportDrumkitFailure() );
 		return;
 	}
@@ -1863,7 +1829,7 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 	fd.setAcceptMode( QFileDialog::AcceptSave );
 	fd.setDefaultSuffix( Filesystem::sDrumkitSuffix );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -1873,14 +1839,14 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 
 	if ( ! Filesystem::dirWritable(
 			 fileInfo.absoluteDir().absolutePath(), false ) ) {
-		QMessageBox::warning( nullptr, "Hydrogen",
+		DialogProvider::warning( nullptr, "Hydrogen",
 							  pCommonStrings->getFileDialogMissingWritePermissions(),
 							  QMessageBox::Ok );
 		return;
 	}
 
 	if ( Filesystem::fileExists( sFilePath, true ) ) {
-		if ( QMessageBox::warning(
+		if ( DialogProvider::warning(
 				 nullptr, "Hydrogen",
 				 tr( "The file [%1] does already exist and will be overwritten.")
 				 .arg( sFilePath ),
@@ -1899,7 +1865,7 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 		// Check whether encoding might be the problem in here.
 		auto pCodec = QTextCodec::codecForLocale();
 		if ( ! pCodec->canEncode( sFilePath ) ) {
-			QMessageBox::critical(
+			DialogProvider::critical(
 				nullptr, "Hydrogen", QString( "%1\n\n%2\n\n%3: [%4]" )
 				.arg( pCommonStrings->getExportDrumkitFailure() )
 				.arg( sFilePath )
@@ -1907,11 +1873,11 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 				.arg( QString( pCodec->name() ) ) );
 		}
 		else {
-			QMessageBox::critical( nullptr, "Hydrogen",
+			DialogProvider::critical( nullptr, "Hydrogen",
 								   pCommonStrings->getExportDrumkitFailure() );
 		}
 #else
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getExportDrumkitFailure() );
 #endif
 
@@ -1919,7 +1885,7 @@ void MainForm::exportDrumkit( std::shared_ptr<Drumkit> pDrumkit ) {
 	}
 
 	QApplication::restoreOverrideCursor();
-	QMessageBox::information( nullptr, "Hydrogen",
+	DialogProvider::information( nullptr, "Hydrogen",
 							  tr("Drumkit exported to") + "\n" +
 							  sFilePath );
 }
@@ -1931,7 +1897,7 @@ bool MainForm::checkDrumkitPathEncoding( const QString& sPath,
 	// Check whether encoding might be the problem in here.
 	auto pCodec = QTextCodec::codecForLocale();
 	if ( ! pCodec->canEncode( sPath ) ) {
-		QMessageBox::critical(
+		DialogProvider::critical(
 			nullptr, "Hydrogen", QString( "%1\n\n%2\n\n%3: [%4]" )
 			.arg( sContext ).arg( sPath )
 			.arg( HydrogenApp::get_instance()->getCommonStrings()
@@ -1962,7 +1928,7 @@ void MainForm::action_drumkit_import( bool bLoad ) {
 	fd.setWindowTitle( tr( "Import drumkit" ) );
 
 	QString sFileName = "";
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		sFileName = fd.selectedFiles().first();
 	} else {
 		// Closed
@@ -1995,7 +1961,7 @@ void MainForm::loadDrumkit( const QString& sFileName, bool bLoad ) {
 				 sFileName, pCommonStrings->getImportDrumkitFailure() ) ) {
 			// In case it was not an encoding error, we have to
 			// create and error window ourselves.
-			QMessageBox::critical(
+			DialogProvider::critical(
 				nullptr, "Hydrogen", QString( "%1\n\n%2" )
 				.arg( pCommonStrings->getImportDrumkitFailure() )
 				.arg( sFileName ) );
@@ -2039,13 +2005,13 @@ void MainForm::loadDrumkit( const QString& sFileName, bool bLoad ) {
 
 	QApplication::restoreOverrideCursor();
 	if ( ! bEncodingIssues ) {
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 								  QString( "%1 [%2]" )
 								  .arg( pCommonStrings->getImportDrumkitSuccess() )
 								  .arg( sImportedDir ) );
 	}
 	else {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1 [%2]%3" ).arg( pCommonStrings->getImportDrumkitSuccess() )
 			.arg( sImportedDir )
@@ -2056,13 +2022,13 @@ void MainForm::loadDrumkit( const QString& sFileName, bool bLoad ) {
 void MainForm::action_drumkit_onlineImport()
 {
 	OnlineImportDialog dialog( this, H2Core::OnlineArtifact::Type::Drumkit );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::action_pattern_onlineImport()
 {
 	OnlineImportDialog dialog( this, H2Core::OnlineArtifact::Type::Pattern );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::action_drumkit_save()
@@ -2095,7 +2061,7 @@ void MainForm::action_drumkit_save()
 	}
 
 	if ( ! pDrumkit->save() ) {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			QString( "%1\n\n%2" )
 			.arg( pCommonStrings->getErrorDrumkitSaved() )
@@ -2147,7 +2113,7 @@ void MainForm::action_drumkit_save_as()
 		),
 		sPath
 	);
-	if ( dialog.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) == QDialog::Accepted ) {
 		// We have to change the is modified state on the original pattern and
 		// not the copy we did in order to not leak any information in case
 		// saving did fail.
@@ -2174,7 +2140,7 @@ void MainForm::action_drumkit_save_to_session()
 		),
 		pSong->getDrumkit()->getPath()
 	);
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 ///
@@ -2200,7 +2166,7 @@ void MainForm::action_file_export()
 	}
 
 	ExportSongDialog *dialog = new ExportSongDialog(this);
-	dialog->exec();
+	DialogProvider::exec( dialog );
 	delete dialog;
 }
 
@@ -2234,7 +2200,7 @@ void MainForm::action_file_export_project() {
 	dialog.setDirectory( sDir );
 	dialog.selectFile( sDefaultName );
 
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -2250,13 +2216,13 @@ void MainForm::action_file_export_project() {
 	QApplication::restoreOverrideCursor();
 
 	if ( bOk ) {
-		QMessageBox::information(
+		DialogProvider::information(
 			this, "Hydrogen",
 			QString( "%1 [%2]" ).arg( tr( "Project exported to" ) )
 				.arg( sPath ) );
 	}
 	else {
-		QMessageBox::warning(
+		DialogProvider::warning(
 			this, "Hydrogen",
 			pCommonStrings->getExportProjectFailure() );
 	}
@@ -2337,9 +2303,6 @@ void MainForm::onPreferencesChanged( const H2Core::Preferences::Changes& changes
 		startAutosaveTimer();
 	}
 	
-	if ( changes & H2Core::Preferences::Changes::ShortcutTab ) {
-		createMenuBar();
-	}
 }
 	
 bool MainForm::handleUnsavedChangesDuringShutdown() {
@@ -2386,7 +2349,7 @@ bool MainForm::songSaveSanityChecks( bool* pKeepMissingSamples )
 		auto pRejectButton = missingSampleBox.addButton(
 			pCommonStrings->getButtonCancel(), QMessageBox::RejectRole
 		);
-		missingSampleBox.exec();
+		DialogProvider::exec( &missingSampleBox );
 
 		if ( missingSampleBox.clickedButton() == pDiscardButton ) {
 			*pKeepMissingSamples = false;
@@ -2487,7 +2450,7 @@ void MainForm::checkNecessaryDirectories()
 		!HydrogenApp::pHydrogen()->isUnderPluginHost() &&
 		!Filesystem::dirWritable(sTempDir))
 	{
-		QMessageBox::warning( this, "Hydrogen", tr("Could not write to temporary directory %1.").arg(sTempDir) );
+		DialogProvider::warning( this, "Hydrogen", tr("Could not write to temporary directory %1.").arg(sTempDir) );
 	}
 }
 
@@ -2508,7 +2471,7 @@ void MainForm::onFixMissingSamples()
 {
 	INFOLOG( "Fixing MIDI setup" );
 	DrumkitOpenDialog dialog( this );
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 
 	m_pMissingSamplesInfoBar->hide();
 }
@@ -2546,7 +2509,8 @@ bool MainForm::eventFilter( QObject *o, QEvent *e )
 		QKeyEvent* pKeyEvent = dynamic_cast<QKeyEvent*>(e);
 		assert( pKeyEvent != nullptr );
 
-		return handleKeyEvent( o, pKeyEvent );
+		return pHydrogenApp->getShortcutHandler()->handleKeyEvent(
+			o, pKeyEvent );
 	}
 	else {
 		return false; // standard event processing
@@ -2572,7 +2536,7 @@ void MainForm::action_file_export_midi()
 	}
 
 	ExportMidiDialog *dialog = new ExportMidiDialog(this);
-	dialog->exec();
+	DialogProvider::exec( dialog );
 	delete dialog;
 }
 
@@ -2592,7 +2556,7 @@ void MainForm::action_file_export_lilypond()
 		HydrogenApp::pEngine()->sequencerStop();
 	}
 
-	QMessageBox::information(
+	DialogProvider::information(
 		this,
 		"Hydrogen",
 		tr( "\nThe LilyPond export is an experimental feature.\n"
@@ -2614,7 +2578,7 @@ void MainForm::action_file_export_lilypond()
 	fd.setAcceptMode( QFileDialog::AcceptSave );
 
 	QString sFileName;
-	if ( fd.exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
 		pPref->setLastExportLilypondDirectory( fd.directory().absolutePath() );
 		sFileName = fd.selectedFiles().first();
 	}
@@ -2681,7 +2645,7 @@ void MainForm::errorEvent( int nErrorCode )
 	default:
 		msg = QString( tr( "Unknown error %1" ) ).arg( nErrorCode );
 	}
-	QMessageBox::information( this, "Hydrogen", msg );
+	DialogProvider::information( this, "Hydrogen", msg );
 }
 
 void MainForm::action_file_songProperties()
@@ -2694,7 +2658,7 @@ void MainForm::action_file_songProperties()
 	SongPropertiesDialog dialog(
 		this, pSong, SongPropertiesDialog::Action::ModifyViaUndo
 	);
-	if ( dialog.exec() ) {
+	if ( DialogProvider::exec( &dialog ) ) {
 		// Ensure the update name is taken into account in the window
 		// title.
 		HydrogenApp::get_instance()->updateWindowTitle();
@@ -2727,7 +2691,7 @@ void MainForm::showDevelWarning()
 			const auto pMuteButton = develMessageBox.addButton(
 				pCommonStrings->getMutableDialog(), QMessageBox::AcceptRole );
 
-			develMessageBox.exec();
+			DialogProvider::exec( &develMessageBox );
 			if ( develMessageBox.clickedButton() == pMuteButton ) {
 				//don't show warning again
 				pPreferences->setShowDevelWarning( false );
@@ -2759,7 +2723,7 @@ void MainForm::onAutoSaveTimer()
 		// A failed save must not pass silently (ADR 0023 - bounded retry,
 		// never block).
 		if ( ! pPref->save( false ) ) {
-			QMessageBox::warning(
+			DialogProvider::warning(
 				this, "Hydrogen",
 				HydrogenApp::get_instance()->getCommonStrings()
 					->getPreferencesSaveFailure() );
@@ -2776,7 +2740,7 @@ void MainForm::onAutoSaveTimer()
 		// In case the song was loaded from a .h2project bundle, the user must
 		// save it to a .h2song file first.
 		if ( pSong->getBackedByProject() ) {
-			switch ( QMessageBox::information(
+			switch ( DialogProvider::information(
 				this, "Hydrogen",
 				tr( "The song was loaded from a .h2project bundle. Please "
 					"either save it to allow for autosaving or disable "
@@ -2966,7 +2930,7 @@ void MainForm::action_drumkit_properties()
 		DrumkitPropertiesDialog::Action::ModifyViaUndo,
 		pSong->getDrumkit()->getPath()
 	);
-	dialog.exec();
+	DialogProvider::exec( &dialog );
 }
 
 void MainForm::selectedPatternChangedEvent() {
@@ -2993,71 +2957,6 @@ void MainForm::updateSongEvent( int nValue ) {
 
 void MainForm::quitEvent( int ) {
 	closeAll();
-}
-
-void MainForm::startPlaybackAtCursor( QObject* pObject ) {
-
-	Hydrogen* pHydrogen = HydrogenApp::pHydrogen();
-	auto pSong = pHydrogen->getSong();
-	HydrogenApp* pHydrogenApp = HydrogenApp::get_instance();
-	auto pAudioEngine = pHydrogen->getAudioEngine();
-
-	if ( pSong == nullptr ) {
-		return;
-	}
-
-	if ( pObject->inherits( "SongEditorPanel" ) ) {
-			
-		if ( pHydrogen->getMode() != Song::Mode::Song ) {
-			HydrogenApp::pEngine()->getCoreActionController()->activateSongMode( true );
-		}
-
-		const int nCursorColumn = pHydrogenApp->getSongEditorPanel()->
-			getSongEditor()->getCursorPosition().getColumn();
-
-		// Within the core locating to a position beyond the length of
-		// the song with loop mode enabled is a valid
-		// operation. The resulting location will the wrapped as if
-		// transport was looped. This is important when allowing
-		// external applications to relocate but it is not what we
-		// want in here.
-		if ( nCursorColumn >= pSong->getPatternGroupVector()->size() ) {
-			ERRORLOG( QString( "Cursor column [%1] is outside of the current song [0,%2]" )
-					  .arg( nCursorColumn )
-					  .arg( pSong->getPatternGroupVector()->size() - 1 ) );
-			return;
-		}
-		
-		if ( ! HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( nCursorColumn ) ) {
-			// Cursor is at a position it is not allowed to locate to.
-			return;
-		}
-			
-	} else if ( pObject->inherits( "PatternEditorPanel" ) ) {
-		// Covers both the PatternEditor and the
-		// NotePropertiesRuler.
-			
-		if ( pHydrogen->getMode() != Song::Mode::Pattern ) {
-			HydrogenApp::pEngine()->getCoreActionController()->activateSongMode( false );
-		}
-
-		// To provide a similar behaviour as when pressing
-		// [backspace], transport is relocated to the beginning of
-		// the song.
-		const int nCursorColumn = pHydrogenApp->getPatternEditorPanel()->getCursorColumn();
-		
-		if ( ! HydrogenApp::pEngine()->getCoreActionController()->locateToTick( nCursorColumn ) ) {
-			// Cursor is at a position it is not allowed to locate to.
-			return;
-		}
-	} else {
-		ERRORLOG( QString( "Unknown object class" ) );
-	}
-
-	if ( pAudioEngine->getState() == H2Core::AudioEngine::State::Ready ||
-		 pAudioEngine->getState() == H2Core::AudioEngine::State::CountIn ) {
-		HydrogenApp::pEngine()->sequencerPlay();
-	}
 }
 
 bool MainForm::switchDrumkit( std::shared_ptr<H2Core::Drumkit> pTargetKit ) {
@@ -3087,940 +2986,4 @@ bool MainForm::switchDrumkit( std::shared_ptr<H2Core::Drumkit> pTargetKit ) {
 		.arg( pTargetKit->getName() ) );
 
 	return true;
-}
-
-bool MainForm::handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent ) {
-	
-	const auto pPref = HydrogenApp::pPreferences();
-	auto pShortcuts = pPref->getShortcuts();
-	auto pHydrogen = HydrogenApp::pHydrogen();
-	auto pSong = pHydrogen->getSong();
-	auto pHydrogenApp = HydrogenApp::get_instance();
-	auto pCommonStrings = pHydrogenApp->getCommonStrings();
-
-	if ( pSong == nullptr ) {
-		ERRORLOG( "no song" );
-		return false;
-	}
-
-	int nKey = pKeyEvent->key();
-	const Qt::KeyboardModifiers modifiers = pKeyEvent->modifiers();
-    if ( modifiers & Qt::ShiftModifier ) {
-        nKey += Qt::SHIFT;
-	}
-    if ( modifiers & Qt::ControlModifier ) {
-        nKey += Qt::CTRL;
-	}
-    if ( modifiers & Qt::AltModifier ) {
-        nKey += Qt::ALT;
-	}
-    if ( modifiers & Qt::MetaModifier ) {
-        nKey += Qt::META;
-	}
-	const auto keySequence = KeySequence( nKey );
-	if ( keySequence.isEmpty() ) {
-		return false;
-	}
-	
-	const auto actions = pShortcuts->getActions( keySequence );
-	const auto actionInfoMap = pShortcuts->getActionInfoMap();
-	for ( const auto& action : actions ) {
-
-		if ( actionInfoMap.find( action ) == actionInfoMap.end() ) {
-			continue;
-		}
-
-		const QString sTitle = actionInfoMap.at( action ).sDescription;
-		ShortcutArgs args;
-
-		if ( static_cast<int>(action) >= static_cast<int>(Shortcuts::Action::VK_36_C2) &&
-			 static_cast<int>(action) <= static_cast<int>(Shortcuts::Action::VK_59_B3) ) {
-			// Virtual keyboard — no arguments needed
-		}
-		else if ( static_cast<int>(action) >
-				  static_cast<int>(Shortcuts::Action::FirstWith1Args) &&
-				  static_cast<int>(action) <
-				  static_cast<int>(Shortcuts::Action::LastWith1Args) ) {
-			// Core actions with a single input argument
-
-			auto inputType = InputCaptureDialog::Type::IntMidi;
-			float fMax = 1;
-			float fMin = 0;
-			QString sLabel;
-
-			switch ( action ) {
-			case Shortcuts::Action::BPM:
-				inputType = InputCaptureDialog::Type::Float;
-				sLabel = pCommonStrings->getInputCaptureBpm();
-				fMin = static_cast<float>(MIN_BPM);
-				fMax = static_cast<float>(MAX_BPM);
-				break;
-
-			case Shortcuts::Action::MasterVolume:
-				sLabel = pCommonStrings->getInputCaptureVolume();
-				break;
-
-			case Shortcuts::Action::JumpToBar:
-				inputType = InputCaptureDialog::Type::Int;
-				sLabel = pCommonStrings->getInputCaptureColumn();
-				fMax = static_cast<float>(pSong->getPatternGroupVector()->size()) - 1;
-				break;
-
-			case Shortcuts::Action::SelectNextPattern:
-			case Shortcuts::Action::SelectOnlyNextPattern:
-			case Shortcuts::Action::SelectAndPlayPattern:
-				inputType = InputCaptureDialog::Type::Int;
-				sLabel = pCommonStrings->getInputCapturePattern();
-				fMax = static_cast<float>(pSong->getPatternList()->size()) - 1;
-				break;
-
-			case Shortcuts::Action::PlaylistSong:
-				inputType = InputCaptureDialog::Type::Int;
-				sLabel = pCommonStrings->getInputCapturePattern();
-				fMax = static_cast<float>(pHydrogen->getPlaylist()->size()) - 1;
-				break;
-
-			case Shortcuts::Action::TimelineDeleteMarker:
-			case Shortcuts::Action::TimelineDeleteTag:
-				inputType = InputCaptureDialog::Type::Int;
-				sLabel = pCommonStrings->getInputCaptureColumn();
-				fMax = static_cast<float>(pPref->getMaxBars()) - 1;
-				break;
-
-			case Shortcuts::Action::SelectInstrument:
-			case Shortcuts::Action::StripVolumeIncrease:
-			case Shortcuts::Action::StripVolumeDecrease:
-			case Shortcuts::Action::StripMuteToggle:
-			case Shortcuts::Action::StripSoloToggle:
-				inputType = InputCaptureDialog::Type::Int;
-				sLabel = pCommonStrings->getInputCaptureInstrument();
-				fMax = static_cast<float>(pSong->getDrumkit()->getInstruments()->size()) - 1;
-				break;
-			default:
-				WARNINGLOG( QString( "Action [%1] not properly prepared" )
-							.arg( static_cast<int>(action) ) );
-			}
-
-			auto pInputCaptureDialog =
-				new InputCaptureDialog( this, sTitle, sLabel, inputType, fMin, fMax );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
-				return true;
-			}
-			args.sArg1 = pInputCaptureDialog->text();
-			delete pInputCaptureDialog;
-		}
-		else if ( static_cast<int>(action) >
-				  static_cast<int>(Shortcuts::Action::FirstWith2Args) &&
-				  static_cast<int>(action) <
-				  static_cast<int>(Shortcuts::Action::LastWith2Args) ) {
-			// Core actions with two input arguments
-
-			auto inputType1 = InputCaptureDialog::Type::IntMidi;
-			auto inputType2 = InputCaptureDialog::Type::IntMidi;
-			float fMax1 = 1;
-			float fMin1 = 0;
-			float fMax2 = 1;
-			float fMin2 = 0;
-			QString sLabel1, sLabel2;
-
-			switch ( action ) {
-			case Shortcuts::Action::StripVolume:
-			case Shortcuts::Action::StripPan:
-			case Shortcuts::Action::StripFilterCutoff:
-				if ( action == Shortcuts::Action::StripVolume ) {
-					sLabel1 = pCommonStrings->getInputCaptureVolume();
-				}
-				else if ( action == Shortcuts::Action::StripPan ) {
-					sLabel1 = pCommonStrings->getNotePropertyPan();
-				}
-				else if ( action == Shortcuts::Action::StripFilterCutoff ) {
-					sLabel1 = pCommonStrings->getInputCaptureFilterCutoff();
-				}
-				inputType2 = InputCaptureDialog::Type::Int;
-				sLabel2 = pCommonStrings->getInputCaptureInstrument();
-				fMax2 = static_cast<float>(pSong->getDrumkit()->getInstruments()->size()) - 1;
-				break;
-
-			case Shortcuts::Action::TimelineAddMarker:
-			case Shortcuts::Action::TimelineAddTag:
-			case Shortcuts::Action::ToggleGridCell:
-				inputType1 = InputCaptureDialog::Type::Int;
-				sLabel1 = pCommonStrings->getInputCaptureColumn();
-				fMax1 = static_cast<float>(pSong->getPatternGroupVector()->size()) - 1;
-
-				if ( action == Shortcuts::Action::TimelineAddTag ) {
-					inputType2 = InputCaptureDialog::Type::String;
-					sLabel2 = pCommonStrings->getInputCaptureTag();
-				}
-				else if ( action == Shortcuts::Action::TimelineAddMarker ) {
-					inputType2 = InputCaptureDialog::Type::Float;
-					sLabel2 = pCommonStrings->getInputCaptureBpm();
-					fMin2 = static_cast<float>(MIN_BPM);
-					fMax2 = static_cast<float>(MAX_BPM);
-				}
-				else if ( action == Shortcuts::Action::ToggleGridCell ) {
-					inputType2 = InputCaptureDialog::Type::Int;
-					sLabel2 = pCommonStrings->getInputCapturePattern();
-					fMax2 = static_cast<float>(pSong->getPatternList()->size()) - 1;
-				}
-				break;
-			default:
-				WARNINGLOG( QString( "Action [%1] not properly prepared" )
-							.arg( static_cast<int>(action) ) );
-			}
-
-			// Capture arguments
-			auto pInputCaptureDialog = new InputCaptureDialog(
-				this, sTitle, sLabel1, inputType1, fMin1, fMax1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
-				return true;
-			}
-			args.sArg1 = pInputCaptureDialog->text();
-			delete pInputCaptureDialog;
-
-			pInputCaptureDialog = new InputCaptureDialog(
-				this, sTitle, sLabel2, inputType2, fMin2, fMax2 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
-				return true;
-			}
-			args.sArg2 = pInputCaptureDialog->text();
-			delete pInputCaptureDialog;
-		}
-		else if ( action == Shortcuts::Action::LayerPitch ||
-				  action == Shortcuts::Action::LayerGain ) {
-			// Core actions with more than three input arguments
-
-			QString sLabel;
-			if ( action == Shortcuts::Action::LayerPitch ) {
-				sLabel = pCommonStrings->getPitchLabel();
-			}
-			else {
-				sLabel = pCommonStrings->getGainLabel();
-			}
-
-			// Capture new parameter value
-			auto pInputCaptureDialog = new InputCaptureDialog(
-				this, sTitle, sLabel, InputCaptureDialog::Type::IntMidi );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
-				return true;
-			}
-			args.sArg1 = pInputCaptureDialog->text();
-			delete pInputCaptureDialog;
-
-			// Capture instrument number
-			pInputCaptureDialog = new InputCaptureDialog(
-				this, sTitle, pCommonStrings->getInputCaptureInstrument(),
-				InputCaptureDialog::Type::Int, 0,
-				static_cast<float>(pSong->getDrumkit()->getInstruments()->size()) - 1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
-				return true;
-			}
-			args.sArg2 = pInputCaptureDialog->text();
-			delete pInputCaptureDialog;
-
-			auto pInstrument = pSong->getDrumkit()->getInstruments()
-				->get( args.sArg2.toInt() );
-			if ( pInstrument == nullptr ) {
-				ERRORLOG( QString( "Unable to retrieve instrument [%1]" )
-						  .arg( args.sArg2.toInt() ) );
-				return true;
-			}
-
-			// Capture component number
-			pInputCaptureDialog = new InputCaptureDialog(
-				this, sTitle, pCommonStrings->getInputCaptureComponent(),
-				InputCaptureDialog::Type::Int, 0,
-				static_cast<float>( pInstrument->getComponents()->size()) - 1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
-				return true;
-			}
-			args.sArg3 = pInputCaptureDialog->text();
-			delete pInputCaptureDialog;
-
-			auto pComponent = pInstrument->getComponents()->at( args.sArg3.toInt() );
-			if ( pComponent == nullptr ) {
-				ERRORLOG( QString( "Unable to retrieve component [%1] of instrument [%2]" )
-						  .arg( args.sArg3.toInt() ).arg( args.sArg2.toInt() ) );
-				return true;
-			}
-
-			// Capture layer number
-			pInputCaptureDialog = new InputCaptureDialog(
-				this, sTitle, pCommonStrings->getInputCaptureLayer(),
-				InputCaptureDialog::Type::Int, 0,
-				static_cast<float>( pComponent->getLayers().size()) - 1 );
-			if ( pInputCaptureDialog->exec() == QDialog::Rejected ) {
-				return true;
-			}
-			args.sArg4 = pInputCaptureDialog->text();
-			delete pInputCaptureDialog;
-		}
-
-		executeShortcut( action, args, pQObject );
-	}
-
-	if ( actions.size() > 0 ) {
-		// Event consumed by the actions triggered above.
-		pKeyEvent->accept();
-		return true;
-	}
-
-	return false;
-}
-
-// ADR 0026: under a plugin-host engine the host owns transport, tempo,
-// playhead, timeline, and loop state, and the beat counter, tap tempo,
-// and count-in features are deactivated. The shortcuts below would poke
-// that state through the IPC command surface, so they are deactivated in
-// the editor just like the transport buttons already are.
-static bool isShortcutGatedUnderPluginHost(
-	H2Core::Shortcuts::Action action )
-{
-	switch ( action ) {
-	// Transport
-	case Shortcuts::Action::Play:
-	case Shortcuts::Action::Pause:
-	case Shortcuts::Action::Stop:
-	case Shortcuts::Action::PlayPauseToggle:
-	case Shortcuts::Action::PlayStopToggle:
-	case Shortcuts::Action::PlayPauseToggleAtCursor:
-	// Playhead
-	case Shortcuts::Action::JumpToStart:
-	case Shortcuts::Action::JumpBarForward:
-	case Shortcuts::Action::JumpBarBackward:
-	case Shortcuts::Action::JumpToBar:
-	// Tempo
-	case Shortcuts::Action::BPMIncreaseCoarse:
-	case Shortcuts::Action::BPMDecreaseCoarse:
-	case Shortcuts::Action::BPMIncreaseFine:
-	case Shortcuts::Action::BPMDecreaseFine:
-	case Shortcuts::Action::BPM:
-	// Deactivated features
-	case Shortcuts::Action::BeatCounter:
-	case Shortcuts::Action::TapTempo:
-	// Playlist transport — already rejected engine-side; gated here too
-	// so the editor stays consistent and skips the round trip
-	case Shortcuts::Action::PlaylistNextSong:
-	case Shortcuts::Action::PlaylistPrevSong:
-	case Shortcuts::Action::PlaylistSong:
-	// Timeline — deactivated under a plugin host
-	case Shortcuts::Action::TimelineToggle:
-	case Shortcuts::Action::TimelineAddMarker:
-	case Shortcuts::Action::TimelineAddTag:
-	case Shortcuts::Action::TimelineDeleteMarker:
-	case Shortcuts::Action::TimelineDeleteTag:
-	// JACK — bypassed in plugin mode
-	case Shortcuts::Action::JackTransportToggle:
-	case Shortcuts::Action::JackTimebaseToggle:
-	// Loop mode — forced on by the host
-	case Shortcuts::Action::LoopModeToggle:
-	// Count-in — starts playback
-	case Shortcuts::Action::CountIn:
-	case Shortcuts::Action::CountInPauseToggle:
-	case Shortcuts::Action::CountInStopToggle:
-	// Compound select-and-play — the play half is transport
-	case Shortcuts::Action::SelectAndPlayPattern:
-		return true;
-	default:
-		return false;
-	}
-}
-
-void MainForm::executeShortcut( H2Core::Shortcuts::Action action,
-								 const ShortcutArgs& args,
-								 QObject* pQObject ) {
-
-	auto pHydrogen = HydrogenApp::pHydrogen();
-	auto pSong = pHydrogen->getSong();
-	auto pAccess = HydrogenApp::pEngine();
-	auto pHydrogenApp = HydrogenApp::get_instance();
-	auto pCommonStrings = pHydrogenApp->getCommonStrings();
-	const auto pSoundLibraryDataBase = pHydrogen->getSoundLibraryDatabase();
-
-	// ADR 0026: gated shortcuts must not poke the host's engine through
-	// the IPC command surface.
-	if ( pHydrogen->isUnderPluginHost() &&
-		 isShortcutGatedUnderPluginHost( action ) ) {
-		INFOLOG( QString( "Shortcut [%1] is deactivated under a plugin host" )
-				 .arg( static_cast<int>( action ) ) );
-		return;
-	}
-
-	if ( pSong == nullptr ) {
-		ERRORLOG( "no song" );
-		return;
-	}
-
-	if ( static_cast<int>(action) >= static_cast<int>(Shortcuts::Action::VK_36_C2) &&
-		 static_cast<int>(action) <= static_cast<int>(Shortcuts::Action::VK_59_B3) ) {
-		// Virtual keyboard
-		HydrogenApp::pEngine()->getCoreActionController()->handleNote(
-			Midi::noteFromIntClamp(
-				static_cast<int>( action ) -
-				static_cast<int>( Shortcuts::Action::VK_36_C2 ) +
-				static_cast<int>( Midi::NoteOffset )
-			),
-			Midi::ChannelAll, VELOCITY_DEFAULT, false
-		);
-		return;
-	}
-
-	if ( static_cast<int>(action) >
-		 static_cast<int>(Shortcuts::Action::FirstWith1Args) &&
-		 static_cast<int>(action) <
-		 static_cast<int>(Shortcuts::Action::LastWith1Args) ) {
-		// Core actions with a single input argument
-		const QString& sArg = args.sArg1;
-
-		switch ( action ) {
-		case Shortcuts::Action::BPM:
-			HydrogenApp::pEngine()->getCoreActionController()->setBpm( sArg.toFloat() );
-			break;
-		case Shortcuts::Action::JumpToBar:
-			HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( sArg.toInt() );
-			break;
-		case Shortcuts::Action::SelectInstrument: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::SelectInstrument );
-			pAction->setValue( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::MasterVolume: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::MasterVolumeAbsolute );
-			pAction->setValue( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-
-		case Shortcuts::Action::SelectNextPattern: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::SelectNextPattern );
-			pAction->setPattern( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::SelectOnlyNextPattern: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::SelectOnlyNextPattern );
-			pAction->setPattern( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::SelectAndPlayPattern: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::SelectAndPlayPattern );
-			pAction->setPattern( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-
-		case Shortcuts::Action::PlaylistSong: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::PlaylistSong );
-			pAction->setSong( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-
-		case Shortcuts::Action::StripVolumeIncrease: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::StripVolumeRelative );
-			pAction->setInstrument( sArg.toInt() );
-			pAction->setValue( 1 );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::StripVolumeDecrease: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::StripVolumeRelative );
-			pAction->setInstrument( sArg.toInt() );
-			pAction->setValue( -1 );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::StripMuteToggle: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::StripMuteToggle );
-			pAction->setInstrument( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::StripSoloToggle: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::StripSoloToggle );
-			pAction->setInstrument( sArg.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-
-		case Shortcuts::Action::TimelineDeleteMarker:
-			HydrogenApp::pEngine()->getCoreActionController()->deleteTempoMarker( sArg.toInt() );
-			break;
-		case Shortcuts::Action::TimelineDeleteTag:
-			HydrogenApp::pEngine()->getCoreActionController()->deleteTag( sArg.toInt() );
-			break;
-		default:
-			WARNINGLOG( QString( "Action [%1] not properly handled" )
-						.arg( static_cast<int>(action) ) );
-		}
-		return;
-	}
-
-	if ( static_cast<int>(action) >
-		 static_cast<int>(Shortcuts::Action::FirstWith2Args) &&
-		 static_cast<int>(action) <
-		 static_cast<int>(Shortcuts::Action::LastWith2Args) ) {
-		// Core actions with two input arguments
-		const QString& sArg1 = args.sArg1;
-		const QString& sArg2 = args.sArg2;
-
-		switch ( action ) {
-		case Shortcuts::Action::StripVolume: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::StripVolumeAbsolute );
-			pAction->setValue( sArg1.toInt() );
-			pAction->setInstrument( sArg2.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::StripPan: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::PanAbsolute );
-			pAction->setValue( sArg1.toInt() );
-			pAction->setInstrument( sArg2.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-		case Shortcuts::Action::StripFilterCutoff: {
-			auto pAction = std::make_shared<MidiAction>(
-				MidiAction::Type::FilterCutoffLevelAbsolute );
-			pAction->setValue( sArg1.toInt() );
-			pAction->setInstrument( sArg2.toInt() );
-			pAccess->handleMidiAction( pAction );
-			break;
-		}
-
-		case Shortcuts::Action::TimelineAddMarker:
-			HydrogenApp::pEngine()->getCoreActionController()->addTempoMarker(
-				sArg1.toInt(), sArg2.toFloat() );
-			break;
-		case Shortcuts::Action::TimelineAddTag:
-			HydrogenApp::pEngine()->getCoreActionController()->addTag(
-				sArg1.toInt(), sArg2 );
-			break;
-		case Shortcuts::Action::ToggleGridCell:
-			HydrogenApp::pEngine()->getCoreActionController()->toggleGridCell(
-				GridPoint( sArg1.toInt(), sArg2.toInt() ) );
-			break;
-		default:
-			WARNINGLOG( QString( "Action [%1] not properly handled" )
-						.arg( static_cast<int>(action) ) );
-		}
-		return;
-	}
-
-	if ( action == Shortcuts::Action::LayerPitch ||
-		 action == Shortcuts::Action::LayerGain ) {
-		// Core actions with more than three input arguments
-		auto midiActionType = MidiAction::Type::Null;
-		if ( action == Shortcuts::Action::LayerPitch ) {
-			midiActionType = MidiAction::Type::PitchLevelAbsolute;
-		}
-		else {
-			midiActionType = MidiAction::Type::GainLevelAbsolute;
-		}
-
-		const int nInstrument = args.sArg2.toInt();
-		auto pInstrument = pSong->getDrumkit()->getInstruments()->get( nInstrument );
-		if ( pInstrument == nullptr ) {
-			ERRORLOG( QString( "Unable to retrieve instrument [%1]" )
-					  .arg( nInstrument ) );
-			return;
-		}
-
-		const int nComponent = args.sArg3.toInt();
-		auto pComponent = pInstrument->getComponents()->at( nComponent );
-		if ( pComponent == nullptr ) {
-			ERRORLOG( QString( "Unable to retrieve component [%1] of instrument [%2]" )
-					  .arg( nComponent ).arg( nInstrument ) );
-			return;
-		}
-
-		const int nLayer = args.sArg4.toInt();
-		auto pLayer = pComponent->getLayer( nLayer );
-		if ( pLayer == nullptr ) {
-			ERRORLOG( QString( "Unable to retrieve layer [%1] of component [%2] of instrument [%3]" )
-					  .arg( nLayer ).arg( nComponent ).arg( nInstrument ) );
-			return;
-		}
-
-		auto pAction = std::make_shared<MidiAction>( midiActionType );
-		pAction->setValue( args.sArg1.toInt() );
-		pAction->setInstrument( nInstrument );
-		pAction->setComponent( nComponent );
-		pAction->setLayer( nLayer );
-		pAccess->handleMidiAction( pAction );
-		return;
-	}
-
-	// Actions without input arguments
-	std::shared_ptr<MidiAction> pAction = nullptr;
-
-	switch ( action ) {
-
-	case Shortcuts::Action::Panic:
-		HydrogenApp::pEngine()->getCoreActionController()->panic();
-		break;
-
-	case Shortcuts::Action::Play:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Play );
-		break;
-	case Shortcuts::Action::Pause:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Pause );
-		break;
-	case Shortcuts::Action::Stop:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Stop );
-		break;
-	case Shortcuts::Action::PlayPauseToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlayPauseToggle );
-		break;
-	case Shortcuts::Action::PlayStopToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlayStopToggle );
-		break;
-	case Shortcuts::Action::PlayPauseToggleAtCursor:
-		startPlaybackAtCursor( pQObject );
-		break;
-
-	case Shortcuts::Action::RecordReady:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordReady );
-		break;
-	case Shortcuts::Action::RecordStrobe:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordStrobe );
-		break;
-	case Shortcuts::Action::RecordStrobeToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordStrobeToggle );
-		break;
-	case Shortcuts::Action::RecordExit:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::RecordExit );
-		break;
-
-	case Shortcuts::Action::MasterMute:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Mute );
-		break;
-	case Shortcuts::Action::MasterUnmute:
-		pAction = std::make_shared<MidiAction>( MidiAction::Type::Unmute );
-		break;
-	case Shortcuts::Action::MasterMuteToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MuteToggle );
-		break;
-	case Shortcuts::Action::MasterVolumeIncrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MasterVolumeRelative );
-		pAction->setValue( 1 );
-		break;
-	case Shortcuts::Action::MasterVolumeDecrease:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::MasterVolumeRelative );
-		pAction->setValue( -1 );
-		break;
-
-	case Shortcuts::Action::JumpToStart:
-		HydrogenApp::pEngine()->getCoreActionController()->locateToColumn( 0 );
-		break;
-	case Shortcuts::Action::JumpBarForward:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::NextBar );
-		break;
-	case Shortcuts::Action::JumpBarBackward:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PreviousBar );
-		break;
-
-	case Shortcuts::Action::BPMIncreaseCoarse:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmIncr );
-		pAction->setFactor( 0.1 );
-		break;
-	case Shortcuts::Action::BPMDecreaseCoarse:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmDecr );
-		pAction->setFactor( 0.1 );
-		break;
-	case Shortcuts::Action::BPMIncreaseFine:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmIncr );
-		pAction->setFactor( 0.01 );
-		break;
-	case Shortcuts::Action::BPMDecreaseFine:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::BpmDecr );
-		pAction->setFactor( 0.01 );
-		break;
-
-	case Shortcuts::Action::BeatCounter:
-		HydrogenApp::pEngine()->handleBeatCounter();
-		break;
-
-	case Shortcuts::Action::TapTempo:
-		HydrogenApp::pEngine()->onTapTempoAccelEvent();
-		break;
-
-	case Shortcuts::Action::PlaylistNextSong:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlaylistNextSong );
-		break;
-	case Shortcuts::Action::PlaylistPrevSong:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::PlaylistPrevSong );
-		break;
-
-	case Shortcuts::Action::TimelineToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleTimeline();
-		break;
-	case Shortcuts::Action::MetronomeToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::ToggleMetronome );
-		break;
-	case Shortcuts::Action::JackTransportToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleJackTransport();
-		break;
-	case Shortcuts::Action::JackTimebaseToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleJackTimebaseControl();
-		break;
-	case Shortcuts::Action::SongModeToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleSongMode();
-		break;
-	case Shortcuts::Action::LoopModeToggle:
-		HydrogenApp::pEngine()->getCoreActionController()->toggleLoopMode();
-		break;
-
-	case Shortcuts::Action::LoadNextDrumkit:
-		switchDrumkit( std::shared_ptr<Drumkit>(
-						   pSoundLibraryDataBase->getNextDrumkit() ) );
-		break;
-	case Shortcuts::Action::LoadPrevDrumkit:
-		switchDrumkit( std::shared_ptr<Drumkit>(
-						   pSoundLibraryDataBase->getPreviousDrumkit() ) );
-		break;
-
-	case Shortcuts::Action::CountIn:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::CountIn );
-		break;
-	case Shortcuts::Action::CountInPauseToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::CountInPauseToggle );
-		break;
-	case Shortcuts::Action::CountInStopToggle:
-		pAction = std::make_shared<MidiAction>(
-			MidiAction::Type::CountInStopToggle );
-		break;
-
-		//////////////////////////////////////////////////////
-		// GUI Actions
-
-	case Shortcuts::Action::NewSong:
-		action_file_new();
-		break;
-	case Shortcuts::Action::OpenSong:
-		action_file_open();
-		break;
-	case Shortcuts::Action::EditSongProperties:
-		action_file_songProperties();
-		break;
-	case Shortcuts::Action::OpenDemoSong:
-		action_file_openDemo();
-		break;
-	case Shortcuts::Action::SaveSong:
-		action_file_save();
-		break;
-	case Shortcuts::Action::SaveAsSong:
-		action_file_save_as();
-		break;
-	case Shortcuts::Action::OpenPattern:
-		action_pattern_open();
-		break;
-	case Shortcuts::Action::ExportPattern:
-		action_pattern_save_as();
-		break;
-	case Shortcuts::Action::ExportSong:
-		action_file_export();
-		break;
-	case Shortcuts::Action::ExportProject:
-		action_file_export_project();
-		break;
-	case Shortcuts::Action::ExportMIDI:
-		action_file_export_midi();
-		break;
-	case Shortcuts::Action::ExportLilyPond:
-		action_file_export_lilypond();
-		break;
-	case Shortcuts::Action::Quit:
-		action_file_exit();
-		break;
-
-	case Shortcuts::Action::Undo:
-		action_undo();
-		break;
-	case Shortcuts::Action::Redo:
-		action_redo();
-		break;
-	case Shortcuts::Action::ShowUndoHistory:
-		openUndoStack();
-		break;
-
-	case Shortcuts::Action::NewDrumkit:
-		action_drumkit_new();
-		break;
-	case Shortcuts::Action::OpenDrumkit:
-		action_drumkit_open();
-		break;
-	case Shortcuts::Action::EditDrumkitProperties:
-		action_drumkit_properties();
-		break;
-	case Shortcuts::Action::SaveDrumkitToSoundLibrary:
-		action_drumkit_save();
-		break;
-	case Shortcuts::Action::ExportDrumkit:
-		action_drumkit_export();
-		break;
-	case Shortcuts::Action::ImportDrumkit:
-		action_drumkit_import();
-		break;
-	case Shortcuts::Action::ImportOnlineDrumkit:
-		action_drumkit_onlineImport();
-		break;
-
-	case Shortcuts::Action::AddInstrument:
-		action_drumkit_addInstrument();
-		break;
-	case Shortcuts::Action::ClearAllInstruments:
-		action_drumkit_new();
-		break;
-	case Shortcuts::Action::AddComponent: {
-		auto pComponentEditor = pHydrogenApp->getComponentEditor();
-		if ( pComponentEditor != nullptr ) {
-			pComponentEditor->addComponent();
-		}
-		break;
-	}
-
-	case Shortcuts::Action::ShowPlaylist:
-		action_window_showPlaylistEditor();
-		break;
-	case Shortcuts::Action::ShowDirector:
-		action_window_show_DirectorWidget();
-		break;
-	case Shortcuts::Action::ShowMixer:
-		action_window_showMixer();
-		break;
-	case Shortcuts::Action::ShowRack:
-		action_window_showRack();
-		break;
-	case Shortcuts::Action::ShowAutomation:
-		action_window_showAutomationArea();
-		break;
-	case Shortcuts::Action::ShowPlaybackTrack:
-		action_window_showPlaybackTrack();
-		break;
-	case Shortcuts::Action::ShowFullscreen:
-		action_window_toggleFullscreen();
-		break;
-	case Shortcuts::Action::ShowPreferencesDialog:
-		showPreferencesDialog();
-		break;
-
-	case Shortcuts::Action::ShowAudioEngineInfo:
-		action_debug_showAudioEngineInfo();
-		break;
-	case Shortcuts::Action::ShowFilesystemInfo:
-		action_debug_showFilesystemInfo();
-		break;
-	case Shortcuts::Action::LogLevelNone:
-		action_debug_logLevel_none();
-		break;
-	case Shortcuts::Action::LogLevelError:
-		action_debug_logLevel_error();
-		break;
-	case Shortcuts::Action::LogLevelWarning:
-		action_debug_logLevel_warn();
-		break;
-	case Shortcuts::Action::LogLevelInfo:
-		action_debug_logLevel_info();
-		break;
-	case Shortcuts::Action::LogLevelDebug:
-		action_debug_logLevel_debug();
-		break;
-	case Shortcuts::Action::OpenLogFile:
-		action_debug_openLogfile();
-		break;
-	case Shortcuts::Action::DebugPrintObjects:
-		action_debug_printObjects();
-		break;
-
-	case Shortcuts::Action::OpenManual:
-		showUserManual();
-		break;
-	case Shortcuts::Action::ShowAbout:
-		action_help_about();
-		break;
-	case Shortcuts::Action::ShowReportBug:
-		action_report_bug();
-		break;
-	case Shortcuts::Action::ShowDonate:
-		action_donate();
-		break;
-
-	// Playlist dialog related actions
-	case Shortcuts::Action::PlaylistAddSong:
-		pHydrogenApp->getPlaylistEditor()->addSong();
-		break;
-	case Shortcuts::Action::PlaylistAddCurrentSong:
-		pHydrogenApp->getPlaylistEditor()->addCurrentSong();
-		break;
-	case Shortcuts::Action::PlaylistRemoveSong:
-		pHydrogenApp->getPlaylistEditor()->removeSong();
-		break;
-	case Shortcuts::Action::NewPlaylist:
-		pHydrogenApp->getPlaylistEditor()->newPlaylist();
-		break;
-	case Shortcuts::Action::OpenPlaylist:
-		pHydrogenApp->getPlaylistEditor()->openPlaylist();
-		break;
-	case Shortcuts::Action::SavePlaylist:
-		pHydrogenApp->getPlaylistEditor()->savePlaylist();
-		break;
-	case Shortcuts::Action::SaveAsPlaylist:
-		pHydrogenApp->getPlaylistEditor()->savePlaylistAs();
-		break;
-	case Shortcuts::Action::PlaylistAddScript:
-		pHydrogenApp->getPlaylistEditor()->loadScript();
-		break;
-	case Shortcuts::Action::PlaylistEditScript:
-		pHydrogenApp->getPlaylistEditor()->editScript();
-		break;
-	case Shortcuts::Action::PlaylistRemoveScript:
-		pHydrogenApp->getPlaylistEditor()->removeScript();
-		break;
-	case Shortcuts::Action::PlaylistCreateScript:
-		pHydrogenApp->getPlaylistEditor()->newScript();
-		break;
-
-	default:
-		WARNINGLOG( QString( "Action [%1] not properly handled" )
-					.arg( static_cast<int>(action) ) );
-	}
-
-	if ( pAction != nullptr ) {
-		pAccess->handleMidiAction( pAction );
-	}
 }

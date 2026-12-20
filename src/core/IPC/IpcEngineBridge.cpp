@@ -192,12 +192,6 @@ bool IpcEngineBridge::dispatchCommand( const IpcMessage& msg,
 			return true;
 		}
 		break;
-	case IpcOpcode::LoadPlaybackTrack:
-		if ( args.size() >= 1 ) {
-			pHydrogen->loadPlaybackTrack( args[0].toString() );
-			return true;
-		}
-		return false;
 	case IpcOpcode::SetDrumkitModified:
 		if ( args.size() >= 1 ) {
 			// Suppress: the editor already applied the flip on its

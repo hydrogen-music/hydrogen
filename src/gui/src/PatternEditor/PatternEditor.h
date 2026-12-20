@@ -153,6 +153,7 @@ public:
 		}
 
 		void setCursorPitch( H2Core::Note::Pitch cursorPitch );
+		H2Core::Note::Pitch getCursorPitch() const { return m_cursorPitch; }
 
 		void triggerStatusMessage(
 			const std::vector< std::shared_ptr<H2Core::Note> > notes,

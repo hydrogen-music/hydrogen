@@ -327,6 +327,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `MASTER_VOLUME_RELATIVE` and `STRIP_VOLUME_RELATIVE` keep the volume within
+  its valid range instead of increasing or decreasing it without bounds.
+- "Open Log File" in the Debug menu opens the log file on all platforms.
+- Crash when sending MIDI control change messages via the ALSA MIDI driver
+  while no ALSA sequencer is available.
 - Concurrently running Hydrogen instances no longer overwrite each other's
   preferences: saving the shared configuration now merges only the fields an
   instance actually changed, under a cross-process lock.

@@ -104,6 +104,14 @@ class PreferencesDialog :  public QDialog, private Ui_PreferencesDialog_UI,  pub
 	public:
 		explicit PreferencesDialog( QWidget* parent );
 		~PreferencesDialog();
+
+		/** Columns of the list of shortcuts. */
+		enum ShortcutColumn : int {
+			ShortcutColumnShortcut = 0,
+			ShortcutColumnDescription = 1,
+			ShortcutColumnArguments = 2,
+			ShortcutColumnCategory = 3
+		};
 		static QString m_sColorRed;
 							  
 	private slots:

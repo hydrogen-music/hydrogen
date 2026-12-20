@@ -78,6 +78,20 @@ public:
 		/** Activates the corresponding LED widget for a short amount of time. */
 		void triggerSampleLED();
 
+		/** Act like the widgets of the strip. */
+		void toggleMute();
+		void toggleSolo();
+		void stepVolume( int nSteps );
+		void stepPan( int nSteps );
+		/** Like an edit of the fader. Values beyond its range are
+		 * clamped. */
+		void setVolume( float fVolume );
+		/** Like an edit of the rotary. Values beyond its range are
+		 * clamped. */
+		void setPan( float fPan );
+		void playSample();
+		void stopAllSamples();
+
 protected:
 		/** Closes the per-strip undo context (see the strip-edit callbacks) so a
 		 * gesture forms a single undo step once the pointer leaves the strip. */

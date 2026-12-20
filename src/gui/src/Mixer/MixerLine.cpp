@@ -70,26 +70,10 @@ MixerLine::MixerLine(QWidget* pParent, std::shared_ptr<Instrument> pInstrument )
 		QSize( 7, 7 ), tr( "[Left click]: Play sample\n[Right click]: Stop all samples" ) );
 	m_pPlaySampleBtn->move( 6, 1 );
 	m_pPlaySampleBtn->setObjectName( "PlaySampleButton" );
-	connect( m_pPlaySampleBtn, &Button::clicked, [&]() {
-		const int nLine = retrieveLineNumber();
-		if ( nLine != -1 ) {
-			// Via pEngine() so the selection also reaches the authoritative
-			// engine (ADR 0018).
-			HydrogenApp::pEngine()->setSelectedInstrumentNumber( nLine );
-			// The sample audition (note build + Sampler trigger) is owned by
-			// CoreActionController (ADR 0027).
-			HydrogenApp::pEngine()->getCoreActionController()->previewInstrument(
-				nLine, false );
-		}
-	});
-	connect( m_pPlaySampleBtn, &Button::rightClicked, [&]() {
-		const int nLine = retrieveLineNumber();
-		if ( nLine != -1 ) {
-			HydrogenApp::pEngine()->setSelectedInstrumentNumber( nLine );
-			HydrogenApp::pEngine()->getCoreActionController()->previewInstrument(
-				nLine, true );
-		}
-	});
+	connect( m_pPlaySampleBtn, &Button::clicked, [&]() { playSample(); } );
+	connect(
+		m_pPlaySampleBtn, &Button::rightClicked, [&]() { stopAllSamples(); }
+	);
 
 	// Trigger sample LED
 	m_pTriggerSampleLED = new LED( this, QSize( 5, 13 ) );
@@ -123,8 +107,7 @@ MixerLine::MixerLine(QWidget* pParent, std::shared_ptr<Instrument> pInstrument )
 				new SE_setStripPropertyAction(
 					nLine, SE_setStripPropertyAction::Property::Mute,
 					m_pInstrument->isMuted() ? 1.0f : 0.0f,
-					m_pMuteBtn->isChecked() ? 1.0f : 0.0f ),
-				QString( "mixer:%1:mute" ).arg( nLine ) );
+					m_pMuteBtn->isChecked() ? 1.0f : 0.0f ) );
 		}
 	});
 
@@ -145,8 +128,7 @@ MixerLine::MixerLine(QWidget* pParent, std::shared_ptr<Instrument> pInstrument )
 				new SE_setStripPropertyAction(
 					nLine, SE_setStripPropertyAction::Property::Solo,
 					m_pInstrument->isSoloed() ? 1.0f : 0.0f,
-					m_pSoloBtn->isChecked() ? 1.0f : 0.0f ),
-				QString( "mixer:%1:solo" ).arg( nLine ) );
+					m_pSoloBtn->isChecked() ? 1.0f : 0.0f ) );
 		}
 	});
 
@@ -353,9 +335,66 @@ void MixerLine::triggerSampleLED() {
 	m_nCycleSampleActivation = MixerLine::nCyclesSampleActivationLED;
 }
 
+void MixerLine::toggleMute()
+{
+	// Does nothing while the button is disabled.
+	m_pMuteBtn->click();
+}
+
+void MixerLine::toggleSolo()
+{
+	m_pSoloBtn->click();
+}
+
+void MixerLine::stepVolume( int nSteps )
+{
+	m_pFader->stepValue( nSteps );
+}
+
+void MixerLine::stepPan( int nSteps )
+{
+	m_pPanRotary->stepValue( nSteps );
+}
+
+void MixerLine::setVolume( float fVolume )
+{
+	m_pFader->setValue( fVolume, true );
+}
+
+void MixerLine::setPan( float fPan )
+{
+	m_pPanRotary->setValue( fPan, true );
+}
+
+void MixerLine::playSample()
+{
+	const int nLine = retrieveLineNumber();
+	if ( nLine != -1 ) {
+		// Via pEngine() so the selection also reaches the authoritative
+		// engine (ADR 0018).
+		HydrogenApp::pEngine()->setSelectedInstrumentNumber( nLine );
+		// The sample audition (note build + Sampler trigger) is owned by
+		// CoreActionController (ADR 0027).
+		HydrogenApp::pEngine()->getCoreActionController()->previewInstrument(
+			nLine, false
+		);
+	}
+}
+
+void MixerLine::stopAllSamples()
+{
+	const int nLine = retrieveLineNumber();
+	if ( nLine != -1 ) {
+		HydrogenApp::pEngine()->setSelectedInstrumentNumber( nLine );
+		HydrogenApp::pEngine()->getCoreActionController()->previewInstrument(
+			nLine, true
+		);
+	}
+}
+
 void MixerLine::leaveEvent( QEvent* ev ) {
 	PixmapWidget::leaveEvent( ev );
-	// Close the per-strip undo context opened by the volume/pan/mute/solo
+	// Close the per-strip undo context opened by the volume/pan
 	// callbacks, so a gesture (e.g. a fader drag) collapses into one undo step
 	// and Undo/Redo re-enable once the pointer leaves the strip. Mirrors the
 	// editors' rule of thumb in Widgets/EditorBase.h.

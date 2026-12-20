@@ -85,6 +85,7 @@ class Mixer;
 class PatternEditorPanel;
 class PlaylistEditor;
 class SampleEditor;
+class ShortcutHandler;
 class SongEditorPanel;
 class SoundLibraryPanel;
 
@@ -258,6 +259,7 @@ class HydrogenApp : public QObject,
 	PlaylistEditor* getPlaylistEditor() const;
 	Rack* getRack() const;
 	SampleEditor* getSampleEditor() const;
+	ShortcutHandler* getShortcutHandler() const;
 	SongEditorPanel* getSongEditorPanel() const;
 	SoundLibraryPanel* getSoundLibraryPanel() const;
 
@@ -276,6 +278,7 @@ class HydrogenApp : public QObject,
 	/** Ensure #m_sLastUndoContext is set to an empty string and all
 	 * additional undo macros are ended. */
 	void endUndoContext();
+	QUndoStack* getUndoStack() const { return m_pUndoStack; }
 
 	void showStatusBarMessage(
 		const QString& sMessage,
@@ -492,6 +495,8 @@ class HydrogenApp : public QObject,
 	std::set<EventListener*> m_eventListenersToAdd;
 	std::set<EventListener*> m_eventListenersToRemove;
 	std::shared_ptr<H2Core::CommonStrings> m_pCommonStrings;
+	/** Child of this object. */
+	ShortcutHandler* m_pShortcutHandler;
 
 	bool m_bHideKeyboardCursor;
 	QTimer* m_pPreferencesUpdateTimer;
@@ -629,6 +634,10 @@ inline Rack* HydrogenApp::getRack() const
 inline SampleEditor* HydrogenApp::getSampleEditor() const
 {
 	return m_pSampleEditor;
+}
+inline ShortcutHandler* HydrogenApp::getShortcutHandler() const
+{
+	return m_pShortcutHandler;
 }
 inline SongEditorPanel* HydrogenApp::getSongEditorPanel() const
 {

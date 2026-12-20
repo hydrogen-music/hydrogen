@@ -50,18 +50,6 @@ namespace H2Core {
 	class Instrument;
 }
 
-/** Pre-supplied arguments for a shortcut action (ADR 0033).
- *
- * Empty strings for 0-arg actions. The production path fills these from
- * InputCaptureDialog; the test path (EditorPathExerciser) fills them from
- * predefined safe values. */
-struct ShortcutArgs {
-	QString sArg1;
-	QString sArg2;
-	QString sArg3;
-	QString sArg4;
-};
-
 ///
 /// Main window
 ///
@@ -317,20 +305,6 @@ class MainForm :  public QMainWindow,
 		InfoBar *m_pMidiSetupInfoBar;
 		InfoBar *m_pMissingSamplesInfoBar;
 
-		/**
-		 * Relocates to current position of the cursor and starts
-		 * playback if the transport isn't rolling yet.
-		 *
-		 * If triggered while focusing the song editor, the song will
-		 * be set to H2Core::Song::SONE_MODE. Similarly,
-		 * H2Core::Song::PATTERN_MODE will be activated if triggered
-		 * in the pattern editor of note properties ruler.
-		 *
-		 * \param pObject Used to determine the focused part of the
-		 * application.
-		 */
-		void startPlaybackAtCursor( QObject* pObject );
-
 		QMenu* m_pFileMenu;
 		QMenu* m_pUndoMenu;
 		QMenu* m_pPatternMenu;
@@ -356,28 +330,6 @@ class MainForm :  public QMainWindow,
 		/** Whether unsaved changes in the current song and playlist have
 		 * already been handled during shutdown. */
 		bool m_bUnsavedChangesHandled;
-
-	/**
-	 * Maps an incoming @a pKeyEvent to actions via #Shortcuts
-	 *
-	 * @return Indicates whether or not key event was consumed. If
-	 *   not, it will be passed on to other widgets.
-	 */
-	bool handleKeyEvent( QObject* pQObject, QKeyEvent* pKeyEvent );
-
-	/** Executes a shortcut action with pre-supplied arguments (ADR 0033).
-	 *
-	 * This is the action-execution half of handleKeyEvent, extracted so the
-	 * EditorPathExerciser can dispatch actions without popping
-	 * InputCaptureDialog. The production path (handleKeyEvent) fills
-	 * \a args from the dialog, then calls this; the test path fills \a args
-	 * from predefined safe values. */
-	void executeShortcut( H2Core::Shortcuts::Action action,
-						  const ShortcutArgs& args,
-						  QObject* pQObject = nullptr );
-
-	friend class EditorPathExerciser;
-	friend class PluginTransportGatingVerifier;
 };
 inline void MainForm::setPreviousAutoSavePlaylistFile( const QString& sFile ) {
 	m_sPreviousAutoSavePlaylistFile = sFile;

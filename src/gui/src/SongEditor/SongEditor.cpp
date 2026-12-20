@@ -66,7 +66,12 @@ SongEditor::SongEditor( QWidget *parent, QScrollArea *pScrollView,
 	setFocusPolicy( Qt::StrongFocus );
 	setMouseTracking( true );
 
-	m_nGridWidth = pPref->getSongEditorGridWidth();
+	// Older versions stored widths beyond the limits.
+	m_nGridWidth = std::clamp(
+		static_cast<int>( pPref->getSongEditorGridWidth() ),
+		SongEditor::nMinGridWidth,
+		SongEditor::nMaxGridWidth
+	);
 	m_nGridHeight = pPref->getSongEditorGridHeight();
 
 	auto pSong = HydrogenApp::pEngine()->getSong();
@@ -519,6 +524,16 @@ void SongEditor::handleElements( QInputEvent* pEvent, Editor::Action action ) {
 		return;
 	}
 
+	editCell( gridPoint, action );
+}
+
+void SongEditor::editCell( const GridPoint& gridPoint, Editor::Action action )
+{
+	// As for a click, adding a cell moves the cursor to it.
+	if ( action == Editor::Action::Toggle &&
+		 m_gridCells.find( gridPoint ) == m_gridCells.end() ) {
+		setCursorTo( gridPoint );
+	}
 	HydrogenApp::get_instance()->pushUndoCommand(
 		new SE_addOrRemovePatternCellAction(
 			gridPoint, action, Editor::ActionModifier::MoveCursorTo ) );
@@ -607,11 +622,12 @@ void SongEditor::moveCursorDown( QKeyEvent* pEvent, Editor::Step step ) {
 		nStep = Editor::nPageSize;
 		break;
 	case Editor::Step::Document:
-		m_cursor.setRow( nMax );
-		return;
+		nStep = nMax;
+		break;
 	}
 
-	m_cursor.setRow( std::min( m_cursor.getRow() + nStep, nMax ) );
+	setCursorTo( GridPoint(
+		m_cursor.getColumn(), std::min( m_cursor.getRow() + nStep, nMax ) ) );
 }
 
 void SongEditor::moveCursorLeft( QKeyEvent* pEvent, Editor::Step step ) {
@@ -681,11 +697,12 @@ void SongEditor::moveCursorUp( QKeyEvent* pEvent, Editor::Step step ) {
 		nStep = Editor::nPageSize;
 		break;
 	case Editor::Step::Document:
-		m_cursor.setRow( 0 );
-		return;
+		nStep = m_cursor.getRow();
+		break;
 	}
 
-	m_cursor.setRow( std::max( m_cursor.getRow() - nStep, 0 ) );
+	setCursorTo( GridPoint(
+		m_cursor.getColumn(), std::max( m_cursor.getRow() - nStep, 0 ) ) );
 }
 
 void SongEditor::setCursorTo( std::shared_ptr<GridCell> pCell ) {
@@ -693,15 +710,26 @@ void SongEditor::setCursorTo( std::shared_ptr<GridCell> pCell ) {
 		return;
 	}
 
-	m_cursor.setColumn( pCell->getColumn() );
-	m_cursor.setRow( pCell->getRow() );
+	setCursorTo( GridPoint( pCell->getColumn(), pCell->getRow() ) );
 }
 
 void SongEditor::setCursorTo( QMouseEvent* pEvent ) {
-	const auto gridPoint = pointToGridPoint(
-		static_cast<MouseEvent*>(pEvent)->position().toPoint(), true );
-	m_cursor.setColumn( gridPoint.getColumn() );
-	m_cursor.setRow( gridPoint.getRow() );
+	setCursorTo( pointToGridPoint(
+		static_cast<MouseEvent*>(pEvent)->position().toPoint(), true ) );
+}
+
+void SongEditor::setCursorTo( const GridPoint& point ) {
+	m_cursor.setColumn( point.getColumn() );
+	m_cursor.setRow( point.getRow() );
+
+	auto pHydrogen = HydrogenApp::pEngine();
+	auto pSong = pHydrogen->getSong();
+	if ( pSong == nullptr || point.getRow() < 0 ||
+		 point.getRow() >= pSong->getPatternList()->size() ||
+		 point.getRow() == pHydrogen->getSelectedPatternNumber() ) {
+		return;
+	}
+	pHydrogen->getCoreActionController()->selectPattern( point.getRow() );
 }
 
 bool SongEditor::updateKeyboardHoveredElements() {
@@ -1437,4 +1465,8 @@ void SongEditor::selectAllCellsInRow( int nRow ) {
 			m_selection.addToSelection( ppCell );
 		}
 	}
+
+	// Selected cells are drawn differently. The cached cells have to be
+	// redrawn.
+	updateEditor( Editor::Update::Content );
 }

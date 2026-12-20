@@ -31,6 +31,7 @@
 #include <core/CommonStrings.h>
 #include "../Compatibility/MouseEvent.h"
 #include "../HydrogenApp.h"
+#include "../ShortcutHandler.h"
 #include "../Skin.h"
 #include "../UndoActions.h"
 
@@ -102,8 +103,20 @@ PatternEditor::PatternEditor( QWidget *pParent )
 			popupSetup();
 			deleteSelection();
 			popupTeardown(); } ) );
-	m_selectionActions.push_back( m_pPopupMenu->addAction( tr( "A&lign to grid" ), this, SLOT( alignToGrid() ) ) );
-	m_selectionActions.push_back( m_pPopupMenu->addAction( tr( "Randomize velocity" ), this, SLOT( randomizeVelocity() ) ) );
+	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
+	auto pShortcutHandler = HydrogenApp::get_instance()->getShortcutHandler();
+	auto pAlignAction = m_pPopupMenu->addAction(
+		pCommonStrings->getActionAlignNotesToGrid(), this, SLOT( alignToGrid() ) );
+	pShortcutHandler->bind( pAlignAction, Shortcuts::Action::AlignNotesToGrid,
+							ShortcutHandler::Scope::ContextMenu );
+	m_selectionActions.push_back( pAlignAction );
+	auto pRandomizeAction = m_pPopupMenu->addAction(
+		pCommonStrings->getActionRandomizeVelocity(), this,
+		SLOT( randomizeVelocity() ) );
+	pShortcutHandler->bind( pRandomizeAction,
+							Shortcuts::Action::RandomizeNoteVelocity,
+							ShortcutHandler::Scope::ContextMenu );
+	m_selectionActions.push_back( pRandomizeAction );
 	m_pPopupMenu->addAction( tr( "Select &all" ), this,
 							 [&]() { selectAll();
 								 updateVisibleComponents( Editor::Update::Content ); } );
@@ -2590,6 +2603,7 @@ void PatternEditor::alignToGrid() {
 
 	validateSelection();
 	if ( m_selection.isEmpty() ) {
+		popupTeardown();
 		return;
 	}
 
@@ -2704,7 +2718,8 @@ void PatternEditor::alignToGrid() {
 	}
 
 	// Move the notes
-	pHydrogenApp->beginUndoMacro( tr( "Align notes to grid" ) );
+	pHydrogenApp->beginUndoMacro(
+		pHydrogenApp->getCommonStrings()->getActionAlignNotesToGrid() );
 	for ( const auto ppCommand : deleteCommands ) {
 		pHydrogenApp->pushUndoCommand( ppCommand );
 	}
@@ -2728,12 +2743,14 @@ void PatternEditor::randomizeVelocity() {
 
 	validateSelection();
 	if ( m_selection.isEmpty() ) {
+		popupTeardown();
 		return;
 	}
 
 	auto pHydrogenApp = HydrogenApp::get_instance();
 
-	pHydrogenApp->beginUndoMacro( tr( "Random velocity" ) );
+	pHydrogenApp->beginUndoMacro(
+		pHydrogenApp->getCommonStrings()->getActionRandomizeVelocity() );
 
 	for ( const auto& ppNote : m_selection ) {
 		if ( ppNote == nullptr ) {

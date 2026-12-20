@@ -31,6 +31,7 @@
 #include <QDoubleValidator>
 
 #include <core/Basics/Song.h>
+#include <core/CommonStrings.h>
 #include <core/CoreActionController.h>
 #include <core/Hydrogen.h>
 #include <core/Sampler/Sampler.h>
@@ -43,7 +44,9 @@ MixerSettingsDialog::MixerSettingsDialog(QWidget* parent)
  {
 	setupUi( this );
 
-	setWindowTitle( tr( "Mixer Settings" ) );
+	setWindowTitle(
+		HydrogenApp::get_instance()->getCommonStrings()->getMixerSettings()
+	);
 
 	setMinimumSize( width(), height() );
 

@@ -476,6 +476,33 @@ void Pattern::removeNote( std::shared_ptr<Note> pNote )
 	}
 }
 
+std::vector<int> Pattern::findFreePositions(
+	int nStep,
+	const std::function<bool( std::shared_ptr<Note> )>& isTarget
+) const
+{
+	std::vector<int> positions;
+	if ( nStep <= 0 ) {
+		ERRORLOG( QString( "Invalid step [%1]" ).arg( nStep ) );
+		return positions;
+	}
+
+	for ( int nnPosition = 0; nnPosition < m_nLength; nnPosition += nStep ) {
+		bool bOccupied = false;
+		FOREACH_NOTE_CST_IT_BOUND_LENGTH( getNotes(), it, nnPosition, this )
+		{
+			if ( it->second != nullptr && isTarget( it->second ) ) {
+				bOccupied = true;
+				break;
+			}
+		}
+		if ( !bOccupied ) {
+			positions.push_back( nnPosition );
+		}
+	}
+	return positions;
+}
+
 bool Pattern::references( std::shared_ptr<Instrument> pInstrument ) const
 {
 	if ( pInstrument == nullptr ) {

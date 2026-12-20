@@ -22,6 +22,8 @@
 
 #include "BpmTap.h"
 
+#include <cstdlib>
+
 #include "MainToolBar.h"
 
 #include <core/Hydrogen.h>
@@ -146,12 +148,10 @@ BpmTap::BpmTap( QWidget *pParent ) : QWidget( pParent )
 	connect( m_pTapButton, &QToolButton::clicked, [&]() {
 		if ( HydrogenApp::pPreferences()->m_bpmTap ==
 			 Preferences::BpmTap::TapTempo ) {
-			HydrogenApp::pEngine()->onTapTempoAccelEvent();
+			tapTempo();
 		} else {
-			HydrogenApp::pEngine()->handleBeatCounter();
+			countBeat();
 		}
-		// For instantaneous update.
-		updateBpmTap();
 	} );
 	pOverallLayout->addWidget( m_pTapButton );
 
@@ -180,16 +180,7 @@ BpmTap::BpmTap( QWidget *pParent ) : QWidget( pParent )
 	m_pBeatLengthUpBtn->setIconSize( smallIconSize );
 	m_pBeatLengthUpBtn->setFocusPolicy( Qt::ClickFocus );
 	connect( m_pBeatLengthUpBtn, &QToolButton::clicked, [&]() {
-		auto pHydrogen = HydrogenApp::pHydrogen();
-		float fBeatLength = pHydrogen->getBeatCounterBeatLength() * 2;
-		if ( fBeatLength < 1 ) {
-			fBeatLength = 8;
-		}
-		pHydrogen->setBeatCounterBeatLength( fBeatLength / 4 );
-		// The engine keeps its own beat-counter config: forward the new
-		// value as part of a config snapshot (ADR 0026 point 12).
-		HydrogenApp::pEngine()->updateBeatCounterSettings();
-		updateBpmTap();
+		stepBeatLength( 1 );
 	} );
 	pBeatLengthButtonsGroupLayout->addWidget( m_pBeatLengthUpBtn );
 
@@ -197,17 +188,8 @@ BpmTap::BpmTap( QWidget *pParent ) : QWidget( pParent )
 	m_pBeatLengthDownBtn->setFixedSize( smallButtonSize );
 	m_pBeatLengthDownBtn->setIconSize( smallIconSize );
 	m_pBeatLengthDownBtn->setFocusPolicy( Qt::ClickFocus );
-	connect( m_pBeatLengthDownBtn, &QToolButton::clicked, [&](){
-		auto pHydrogen = HydrogenApp::pHydrogen();
-		float fBeatLength = pHydrogen->getBeatCounterBeatLength() * 8;
-		if ( fBeatLength > 8 ) {
-			fBeatLength = 1;
-		}
-		pHydrogen->setBeatCounterBeatLength( fBeatLength / 4 );
-		// The engine keeps its own beat-counter config: forward the new
-		// value as part of a config snapshot (ADR 0026 point 12).
-		HydrogenApp::pEngine()->updateBeatCounterSettings();
-		updateBpmTap();
+	connect( m_pBeatLengthDownBtn, &QToolButton::clicked, [&]() {
+		stepBeatLength( -1 );
 	} );
 	pBeatLengthButtonsGroupLayout->addWidget( m_pBeatLengthDownBtn );
 	pBeatLengthButtonsGroupLayout->addStretch();
@@ -253,17 +235,7 @@ BpmTap::BpmTap( QWidget *pParent ) : QWidget( pParent )
 	m_pTotalBeatsUpBtn->setIconSize( smallIconSize );
 	m_pTotalBeatsUpBtn->setFocusPolicy( Qt::ClickFocus );
 	connect( m_pTotalBeatsUpBtn, &QToolButton::clicked, [&]() {
-		auto pHydrogen = HydrogenApp::pHydrogen();
-		int nBeatsToCount = pHydrogen->getBeatCounterTotalBeats();
-		nBeatsToCount++;
-		if ( nBeatsToCount > 16 ) {
-			nBeatsToCount = 2;
-		}
-		pHydrogen->setBeatCounterTotalBeats( nBeatsToCount );
-		// The engine keeps its own beat-counter config: forward the new
-		// value as part of a config snapshot (ADR 0026 point 12).
-		HydrogenApp::pEngine()->updateBeatCounterSettings();
-		updateBpmTap();
+		stepTotalBeats( 1 );
 	} );
 	pTotalBeatsButtonsLayout->addWidget( m_pTotalBeatsUpBtn );
 
@@ -272,17 +244,7 @@ BpmTap::BpmTap( QWidget *pParent ) : QWidget( pParent )
 	m_pTotalBeatsDownBtn->setIconSize( smallIconSize );
 	m_pTotalBeatsDownBtn->setFocusPolicy( Qt::ClickFocus );
 	connect( m_pTotalBeatsDownBtn, &QToolButton::clicked, [&]() {
-		auto pHydrogen = HydrogenApp::pHydrogen();
-		int nBeatsToCount = pHydrogen->getBeatCounterTotalBeats();
-		nBeatsToCount--;
-		if ( nBeatsToCount < 2 ) {
-			nBeatsToCount = 16;
-		}
-		pHydrogen->setBeatCounterTotalBeats( nBeatsToCount );
-		// The engine keeps its own beat-counter config: forward the new
-		// value as part of a config snapshot (ADR 0026 point 12).
-		HydrogenApp::pEngine()->updateBeatCounterSettings();
-		updateBpmTap();
+		stepTotalBeats( -1 );
 	} );
 	pTotalBeatsButtonsLayout->addWidget( m_pTotalBeatsDownBtn );
 	pTotalBeatsButtonsLayout->addStretch();
@@ -294,6 +256,75 @@ BpmTap::BpmTap( QWidget *pParent ) : QWidget( pParent )
 }
 
 BpmTap::~BpmTap(){
+}
+
+bool BpmTap::isTapAvailable()
+{
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	const auto tempoSource = pHydrogen->getTempoSource( true );
+	return tempoSource != H2Core::Hydrogen::Tempo::Jack &&
+		   tempoSource != H2Core::Hydrogen::Tempo::Midi &&
+		   !pHydrogen->isTimelineEnabled();
+}
+
+void BpmTap::tapTempo()
+{
+	HydrogenApp::pEngine()->onTapTempoAccelEvent();
+	// For instantaneous update.
+	updateBpmTap();
+}
+
+void BpmTap::countBeat()
+{
+	HydrogenApp::pEngine()->handleBeatCounter();
+	// For instantaneous update.
+	updateBpmTap();
+}
+
+void BpmTap::stepBeatLength( int nSteps )
+{
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	// A quarter of the denominator of the tapped note is stored. The buttons
+	// cycle through whole, half, quarter and eighth notes.
+	int nDenominator =
+		static_cast<int>( pHydrogen->getBeatCounterBeatLength() * 4 );
+	for ( int ii = 0; ii < std::abs( nSteps ); ++ii ) {
+		if ( nSteps > 0 ) {
+			nDenominator = nDenominator > 1 ? nDenominator / 2 : 8;
+		}
+		else {
+			nDenominator = nDenominator < 8 ? nDenominator * 2 : 1;
+		}
+	}
+	pHydrogen->setBeatCounterBeatLength(
+		static_cast<float>( nDenominator ) / 4
+	);
+	updateBeatCounterSettings();
+}
+
+void BpmTap::stepTotalBeats( int nSteps )
+{
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	int nBeatsToCount = pHydrogen->getBeatCounterTotalBeats();
+	for ( int ii = 0; ii < std::abs( nSteps ); ++ii ) {
+		nBeatsToCount += nSteps > 0 ? 1 : -1;
+		if ( nBeatsToCount > 16 ) {
+			nBeatsToCount = 2;
+		}
+		else if ( nBeatsToCount < 2 ) {
+			nBeatsToCount = 16;
+		}
+	}
+	pHydrogen->setBeatCounterTotalBeats( nBeatsToCount );
+	updateBeatCounterSettings();
+}
+
+void BpmTap::updateBeatCounterSettings()
+{
+	// The engine keeps its own beat-counter config: forward the new
+	// value as part of a config snapshot (ADR 0026 point 12).
+	HydrogenApp::pEngine()->updateBeatCounterSettings();
+	updateBpmTap();
 }
 
 void BpmTap::updateBpmTap() {

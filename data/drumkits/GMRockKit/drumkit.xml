@@ -80,7 +80,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Kick-Soft.wav</filename>
@@ -99,7 +99,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Kick-Med.wav</filename>
@@ -118,7 +118,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Kick-Hard.wav</filename>
@@ -137,7 +137,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Kick-Hardest.wav</filename>
@@ -156,7 +156,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -210,7 +210,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SideStick-Soft.wav</filename>
@@ -229,7 +229,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SideStick-Med.wav</filename>
@@ -248,7 +248,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SideStick-Hard.wav</filename>
@@ -267,7 +267,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SideStick-Hardest.wav</filename>
@@ -286,7 +286,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -340,7 +340,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Snare-Soft.wav</filename>
@@ -359,7 +359,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Snare-Med.wav</filename>
@@ -378,7 +378,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Snare-Hard.wav</filename>
@@ -397,7 +397,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Snare-Hardest.wav</filename>
@@ -416,7 +416,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -470,7 +470,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -524,7 +524,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SnareRimshot-Soft.wav</filename>
@@ -543,7 +543,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SnareRimshot-Med.wav</filename>
@@ -562,7 +562,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SnareRimshot-Hard.wav</filename>
@@ -581,7 +581,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>SnareRimshot-Hardest.wav</filename>
@@ -600,7 +600,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -654,7 +654,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>TomFloor-Soft.wav</filename>
@@ -673,7 +673,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>TomFloor-Med.wav</filename>
@@ -692,7 +692,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>TomFloor-Hard.wav</filename>
@@ -711,7 +711,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>TomFloor-Hardest.wav</filename>
@@ -730,7 +730,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -784,7 +784,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatClosed-Soft.wav</filename>
@@ -803,7 +803,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatClosed-Med.wav</filename>
@@ -822,7 +822,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatClosed-Hard.wav</filename>
@@ -841,7 +841,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatClosed-Hardest.wav</filename>
@@ -860,7 +860,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -914,7 +914,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom2-Soft.wav</filename>
@@ -933,7 +933,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom2-Med.wav</filename>
@@ -952,7 +952,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom2-Hard.wav</filename>
@@ -971,7 +971,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom2-Hardest.wav</filename>
@@ -990,7 +990,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1044,7 +1044,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatPedal-Soft.wav</filename>
@@ -1063,7 +1063,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatPedal-Med.wav</filename>
@@ -1082,7 +1082,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatPedal-Hard.wav</filename>
@@ -1101,7 +1101,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatPedal-Hardest.wav</filename>
@@ -1120,7 +1120,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1174,7 +1174,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom1-Soft.wav</filename>
@@ -1193,7 +1193,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom1-Med.wav</filename>
@@ -1212,7 +1212,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom1-Hard.wav</filename>
@@ -1231,7 +1231,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Tom1-Hardest.wav</filename>
@@ -1250,7 +1250,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1304,7 +1304,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatOpen-Soft.wav</filename>
@@ -1323,7 +1323,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatOpen-Med.wav</filename>
@@ -1342,7 +1342,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatOpen-Hard.wav</filename>
@@ -1361,7 +1361,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatOpen-Hardest.wav</filename>
@@ -1380,7 +1380,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1434,7 +1434,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Cowbell-Soft.wav</filename>
@@ -1453,7 +1453,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Cowbell-Med.wav</filename>
@@ -1472,7 +1472,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Cowbell-Hard.wav</filename>
@@ -1491,7 +1491,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Cowbell-Hardest.wav</filename>
@@ -1510,7 +1510,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1564,7 +1564,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Ride-Soft.wav</filename>
@@ -1583,7 +1583,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Ride-Med.wav</filename>
@@ -1602,7 +1602,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Ride-Hard.wav</filename>
@@ -1621,7 +1621,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Ride-Hardest.wav</filename>
@@ -1640,7 +1640,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1694,7 +1694,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Crash-Soft.wav</filename>
@@ -1713,7 +1713,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Crash-Med.wav</filename>
@@ -1732,7 +1732,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Crash-Hard.wav</filename>
@@ -1751,7 +1751,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Crash-Hardest.wav</filename>
@@ -1770,7 +1770,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1824,7 +1824,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>24Ride-4.wav</filename>
@@ -1843,7 +1843,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>24Ride-3.wav</filename>
@@ -1862,7 +1862,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>24Ride-2.wav</filename>
@@ -1881,7 +1881,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>24Ride-1.wav</filename>
@@ -1900,7 +1900,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -1954,7 +1954,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Splash-Soft.wav</filename>
@@ -1973,7 +1973,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Splash-Med.wav</filename>
@@ -1992,7 +1992,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Splash-Hard.wav</filename>
@@ -2011,7 +2011,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Splash-Hardest.wav</filename>
@@ -2030,7 +2030,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -2084,7 +2084,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatSemiOpen-Soft.wav</filename>
@@ -2103,7 +2103,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatSemiOpen-Med.wav</filename>
@@ -2122,7 +2122,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatSemiOpen-Hard.wav</filename>
@@ -2141,7 +2141,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>HatSemiOpen-Hardest.wav</filename>
@@ -2160,7 +2160,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>
@@ -2214,7 +2214,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Bell-Soft.wav</filename>
@@ -2233,7 +2233,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Bell-Med.wav</filename>
@@ -2252,7 +2252,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Bell-Hard.wav</filename>
@@ -2271,7 +2271,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
     <layer>
      <filename>Bell-Hardest.wav</filename>
@@ -2290,7 +2290,7 @@ p, li { white-space: pre-wrap; }
      <userubber>0</userubber>
      <rubberdivider>1</rubberdivider>
      <rubberCsettings>4</rubberCsettings>
-     <rubberPitch>1</rubberPitch>
+     <rubberPitch>0</rubberPitch>
     </layer>
    </instrumentComponent>
   </instrument>

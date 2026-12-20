@@ -95,7 +95,7 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getPitchLabel() const { return m_sPitchLabel; }
 	const QString& getPitchCoarseLabel() const { return m_sPitchCoarseLabel; }
 	const QString& getPitchFineLabel() const { return m_sPitchFineLabel; }
-	const QString& getPitchRandomLabel() const { return m_sPitchRandomLabel; }
+	const QString& getRandom() const { return m_sRandom; }
 	const QString& getGainLabel() const { return m_sGainLabel; }
 	const QString& getMuteGroupLabel() const { return m_sMuteGroupLabel; }
 	const QString& getIsStopNoteLabel() const { return m_sIsStopNoteLabel; }
@@ -287,6 +287,14 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getPreferencesShortcutCapture() const
 	{
 		return m_sPreferencesShortcutCapture;
+	}
+	const QString& getPreferencesShortcutArguments() const
+	{
+		return m_sPreferencesShortcutArguments;
+	}
+	const QString& getPreferencesShortcutArgumentsToolTip() const
+	{
+		return m_sPreferencesShortcutArgumentsToolTip;
 	}
 	const QString& getPreferencesSaveFailure() const
 	{
@@ -655,6 +663,66 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sActionRemovePattern;
 	}
+	const QString& getActionAlignNotesToGrid() const
+	{
+		return m_sActionAlignNotesToGrid;
+	}
+	const QString& getActionRandomizeVelocity() const
+	{
+		return m_sActionRandomizeVelocity;
+	}
+	const QString& getActionFillClearCells() const
+	{
+		return m_sActionFillClearCells;
+	}
+	const QString& getActionSelectCells() const
+	{
+		return m_sActionSelectCells;
+	}
+	const QString& getActionSelectPatternBelow() const
+	{
+		return m_sActionSelectPatternBelow;
+	}
+	const QString& getActionSelectPatternAbove() const
+	{
+		return m_sActionSelectPatternAbove;
+	}
+	const QString& getActionSelectRowBelow() const
+	{
+		return m_sActionSelectRowBelow;
+	}
+	const QString& getActionSelectRowAbove() const
+	{
+		return m_sActionSelectRowAbove;
+	}
+	const QString& getActionSelectPitchAbove() const
+	{
+		return m_sActionSelectPitchAbove;
+	}
+	const QString& getActionSelectPitchBelow() const
+	{
+		return m_sActionSelectPitchBelow;
+	}
+	const QString& getActionSelectNextComponent() const
+	{
+		return m_sActionSelectNextComponent;
+	}
+	const QString& getActionSelectPreviousComponent() const
+	{
+		return m_sActionSelectPreviousComponent;
+	}
+	const QString& getActionSelectNextLayer() const
+	{
+		return m_sActionSelectNextLayer;
+	}
+	const QString& getActionSelectPreviousLayer() const
+	{
+		return m_sActionSelectPreviousLayer;
+	}
+	const QString& getActionShowHideLayers() const
+	{
+		return m_sActionShowHideLayers;
+	}
 	const QString& getActionModifyVirtualPatterns() const
 	{
 		return m_sActionModifyVirtualPatterns;
@@ -683,6 +751,46 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	{
 		return m_sActionEditEnvelopePoint;
 	}
+	const QString& getActionAdjustSampleStartFrame() const
+	{
+		return m_sActionAdjustSampleStartFrame;
+	}
+	const QString& getActionAdjustSampleLoopFrame() const
+	{
+		return m_sActionAdjustSampleLoopFrame;
+	}
+	const QString& getActionAdjustSampleEndFrame() const
+	{
+		return m_sActionAdjustSampleEndFrame;
+	}
+	const QString& getActionSetLoopCount() const
+	{
+		return m_sActionSetLoopCount;
+	}
+	const QString& getActionSetLoopMode() const
+	{
+		return m_sActionSetLoopMode;
+	}
+	const QString& getActionSetSampleLength() const
+	{
+		return m_sActionSetSampleLength;
+	}
+	const QString& getActionSetSamplePitch() const
+	{
+		return m_sActionSetSamplePitch;
+	}
+	const QString& getActionSetCrispness() const
+	{
+		return m_sActionSetCrispness;
+	}
+	const QString& getActionToggleEnvelopeType() const
+	{
+		return m_sActionToggleEnvelopeType;
+	}
+	const QString& getPlayOriginalSample() const
+	{
+		return m_sPlayOriginalSample;
+	}
 	const QString& getActionAddPlaybackTrack() const
 	{
 		return m_sActionAddPlaybackTrack;
@@ -694,6 +802,60 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getActionEditPlaybackTrack() const
 	{
 		return m_sActionEditPlaybackTrack;
+	}
+	const QString& getActionEditTag() const { return m_sActionEditTag; }
+	const QString& getActionEditTempoMarker() const
+	{
+		return m_sActionEditTempoMarker;
+	}
+	const QString& getActionClearPatternSequence() const
+	{
+		return m_sActionClearPatternSequence;
+	}
+	const QString& getSelectedPatternMode() const
+	{
+		return m_sSelectedPatternMode;
+	}
+	const QString& getStackedPatternMode() const
+	{
+		return m_sStackedPatternMode;
+	}
+	const QString& getActionTogglePatternEditorLock() const
+	{
+		return m_sActionTogglePatternEditorLock;
+	}
+	const QString& getZoomIn() const { return m_sZoomIn; }
+	const QString& getZoomOut() const { return m_sZoomOut; }
+	const QString& getHearNewNotes() const { return m_sHearNewNotes; }
+	const QString& getQuantizeEvents() const { return m_sQuantizeEvents; }
+	const QString& getSelectGridResolution() const
+	{
+		return m_sSelectGridResolution;
+	}
+	const QString& getSelectNoteProperties() const
+	{
+		return m_sSelectNoteProperties;
+	}
+	const QString& getPatternSizeNumerator() const
+	{
+		return m_sPatternSizeNumerator;
+	}
+	const QString& getPatternSizeDenominator() const
+	{
+		return m_sPatternSizeDenominator;
+	}
+	const QString& getPlaySample() const { return m_sPlaySample; }
+	const QString& getStopAllSamples() const { return m_sStopAllSamples; }
+	const QString& getShowInstrumentPeaks() const
+	{
+		return m_sShowInstrumentPeaks;
+	}
+	const QString& getMixerSettings() const { return m_sMixerSettings; }
+	const QString& getExpandItem() const { return m_sExpandItem; }
+	const QString& getCollapseItem() const { return m_sCollapseItem; }
+	const QString& getRescanSoundLibrary() const
+	{
+		return m_sRescanSoundLibrary;
 	}
 
 	// Mixer/Instrument-Editor control actions: each is used both as the undo
@@ -737,6 +899,24 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getActionSetLayerVelocityEnd() const { return m_sActionSetLayerVelocityEnd; }
 	const QString& getActionSetMidiOutChannel() const { return m_sActionSetMidiOutChannel; }
 	const QString& getActionSetMidiOutNote() const { return m_sActionSetMidiOutNote; }
+	const QString& getPatternMode() const { return m_sPatternMode; }
+	const QString& getSongMode() const { return m_sSongMode; }
+	const QString& getRubberBandBatchMode() const
+	{
+		return m_sRubberBandBatchMode;
+	}
+	const QString& getActionToggleIpcConnection() const
+	{
+		return m_sActionToggleIpcConnection;
+	}
+	const QString& getActionBeatCounterNoteLength() const
+	{
+		return m_sActionBeatCounterNoteLength;
+	}
+	const QString& getActionBeatCounterNumberOfTaps() const
+	{
+		return m_sActionBeatCounterNumberOfTaps;
+	}
 
 	const QString& getNotePropertyVelocity() const
 	{
@@ -776,6 +956,19 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getSettings() const { return m_sSettings; }
 	const QString& getPattern() const { return m_sPattern; }
 	const QString& getSong() const { return m_sSong; }
+	const QString& getPatternEditorName() const {
+		return m_sPatternEditorName;
+	}
+	const QString& getSongEditorName() const { return m_sSongEditorName; }
+	const QString& getComponentEditorName() const {
+		return m_sComponentEditorName;
+	}
+	const QString& getInstrumentEditorName() const {
+		return m_sInstrumentEditorName;
+	}
+	const QString& getMainToolBarName() const { return m_sMainToolBarName; }
+	const QString& getSoundLibraryName() const { return m_sSoundLibraryName; }
+	const QString& getSampleEditorName() const { return m_sSampleEditorName; }
 
 	const QString& getOptionAlways() const { return m_sOptionAlways; }
 	const QString& getOptionNever() const { return m_sOptionNever; }
@@ -913,7 +1106,7 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sPitchLabel;
 	QString m_sPitchCoarseLabel;
 	QString m_sPitchFineLabel;
-	QString m_sPitchRandomLabel;
+	QString m_sRandom;
 	QString m_sGainLabel;
 	QString m_sMuteGroupLabel;
 	QString m_sIsStopNoteLabel;
@@ -997,6 +1190,8 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sPreferencesNone;
 	QString m_sPreferencesJackToolTip;
 	QString m_sPreferencesShortcutCapture;
+	QString m_sPreferencesShortcutArguments;
+	QString m_sPreferencesShortcutArgumentsToolTip;
 	QString m_sPreferencesSaveFailure;
 
 	QString m_sButtonOk;
@@ -1141,6 +1336,21 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionSavePatternAs;
 	QString m_sActionDuplicatePattern;
 	QString m_sActionRemovePattern;
+	QString m_sActionAlignNotesToGrid;
+	QString m_sActionRandomizeVelocity;
+	QString m_sActionFillClearCells;
+	QString m_sActionSelectCells;
+	QString m_sActionSelectPatternBelow;
+	QString m_sActionSelectPatternAbove;
+	QString m_sActionSelectRowBelow;
+	QString m_sActionSelectRowAbove;
+	QString m_sActionSelectPitchAbove;
+	QString m_sActionSelectPitchBelow;
+	QString m_sActionSelectNextComponent;
+	QString m_sActionSelectPreviousComponent;
+	QString m_sActionSelectNextLayer;
+	QString m_sActionSelectPreviousLayer;
+	QString m_sActionShowHideLayers;
 	QString m_sActionModifyVirtualPatterns;
 	QString m_sActionCopyPatternCells;
 	QString m_sActionDeletePatternCells;
@@ -1187,11 +1397,57 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sActionSetLayerVelocityEnd;
 	QString m_sActionSetMidiOutChannel;
 	QString m_sActionSetMidiOutNote;
+	QString m_sPatternMode;
+	QString m_sSongMode;
+	QString m_sRubberBandBatchMode;
+	QString m_sActionToggleIpcConnection;
+	QString m_sActionBeatCounterNoteLength;
+	QString m_sActionBeatCounterNumberOfTaps;
 
 	QString m_sActionEditEnvelopePoint;
+	QString m_sActionAdjustSampleStartFrame;
+	QString m_sActionAdjustSampleLoopFrame;
+	QString m_sActionAdjustSampleEndFrame;
+	QString m_sActionSetLoopCount;
+	QString m_sActionSetLoopMode;
+	QString m_sActionSetSampleLength;
+	QString m_sActionSetSamplePitch;
+	QString m_sActionSetCrispness;
+	QString m_sActionToggleEnvelopeType;
+	QString m_sPlayOriginalSample;
 	QString m_sActionAddPlaybackTrack;
 	QString m_sActionDeletePlaybackTrack;
 	QString m_sActionEditPlaybackTrack;
+
+	// Song editor panel: tooltips of its buttons, descriptions of their
+	// shortcuts, and partly undo history descriptions.
+	QString m_sActionEditTag;
+	QString m_sActionEditTempoMarker;
+	QString m_sActionClearPatternSequence;
+	QString m_sSelectedPatternMode;
+	QString m_sStackedPatternMode;
+	QString m_sActionTogglePatternEditorLock;
+	QString m_sZoomIn;
+	QString m_sZoomOut;
+
+	// Pattern editor panel: tooltips of its widgets and descriptions of
+	// their shortcuts.
+	QString m_sHearNewNotes;
+	QString m_sQuantizeEvents;
+	QString m_sSelectGridResolution;
+	QString m_sSelectNoteProperties;
+	QString m_sPatternSizeNumerator;
+	QString m_sPatternSizeDenominator;
+
+	// Mixer strip
+	QString m_sPlaySample;
+	QString m_sStopAllSamples;
+	QString m_sShowInstrumentPeaks;
+	QString m_sMixerSettings;
+	// Sound library
+	QString m_sExpandItem;
+	QString m_sCollapseItem;
+	QString m_sRescanSoundLibrary;
 
 	QString m_sErrorNotFound;
 	QString m_sErrorNotFoundShort;
@@ -1220,6 +1476,13 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sSettings;
 	QString m_sPattern;
 	QString m_sSong;
+	QString m_sPatternEditorName;
+	QString m_sSongEditorName;
+	QString m_sComponentEditorName;
+	QString m_sInstrumentEditorName;
+	QString m_sMainToolBarName;
+	QString m_sSoundLibraryName;
+	QString m_sSampleEditorName;
 
 	QString m_sOptionAlways;
 	QString m_sOptionNever;

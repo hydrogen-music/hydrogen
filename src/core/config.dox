@@ -58,16 +58,6 @@
  * it is explicitly allowed to differ between engine and editor.
  */
 #define H2CORE_VERSION_SUFFIX "@VERSION_SUFFIX@"
-/**
- * Will contain the current git revision version number suffix of
- * Hydrogen and is set by __cmake__.
- */
-#define H2CORE_GIT_REVISION @GIT_REVISION@
-/**
- * A concatenation of #H2CORE_VERSION_MAJOR, #H2CORE_VERSION_MINOR,
- * #H2CORE_VERSION_PATCH, and #H2CORE_GIT_REVISION.
- */
-#define H2CORE_VERSION "@DISPLAY_VERSION@"
 
 
 /**

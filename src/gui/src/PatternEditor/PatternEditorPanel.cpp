@@ -45,6 +45,7 @@
 #include <core/CommonStrings.h>
 #include "../HydrogenApp.h"
 #include "../MainForm.h"
+#include "../ShortcutHandler.h"
 #include "../MainToolBar/MainToolBar.h"
 #include "../PatternPropertiesDialog.h"
 #include "../SongEditor/SongEditorPanel.h"
@@ -216,10 +217,13 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 		}
 		else {
 			// Select the pattern in case it is not already selected.
-			if ( nIndex <= m_tabPatternMap.size() &&
-				 m_tabPatternMap[ nIndex ] != m_tabPatternMap[nIndex] ) {
+			const auto it = m_tabPatternMap.find( nIndex );
+			if ( it != m_tabPatternMap.end() &&
+				 it->second != m_nPatternNumber ) {
 				m_bPatternSelectedViaTab = true;
-				HydrogenApp::pEngine()->getCoreActionController()->selectPattern( m_tabPatternMap[nIndex] );
+				HydrogenApp::pEngine()
+					->getCoreActionController()
+					->selectPattern( it->second );
 			}
 		}
 	} );
@@ -306,9 +310,9 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 
 	m_pToolBar->addSeparator();
 
-	m_pHearNotesButton = createButton( tr( "Hear new notes" ) );
+	m_pHearNotesButton = createButton( pCommonStrings->getHearNewNotes() );
 	connect( m_pHearNotesButton, &QToolButton::clicked, [=]() {
-		hearNotesBtnClick();
+		setHearNewNotes( m_pHearNotesButton->isChecked() );
 	} );
 	m_pHearNotesButton->setChecked( pPref->getHearNewNotes() );
 	m_pHearNotesButton->setObjectName( "HearNotesBtn" );
@@ -316,12 +320,11 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 
 	m_pToolBar->addSeparator();
 
-	m_pQuantizeButton =
-		createButton( tr( "Quantize keyboard/midi events to grid" ) );
+	m_pQuantizeButton = createButton( pCommonStrings->getQuantizeEvents() );
 	m_pQuantizeButton->setChecked( pPref->getQuantizeEvents() );
 	m_pQuantizeButton->setObjectName( "QuantizeEventsBtn" );
 	connect( m_pQuantizeButton, &QToolButton::clicked, [&]() {
-		quantizeEventsBtnClick();
+		setQuantizeEvents( m_pQuantizeButton->isChecked() );
 	} );
 	m_pToolBar->addWidget( m_pQuantizeButton );
 
@@ -339,6 +342,10 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	);
 	m_pLCDSpinBoxNumerator->setModifierTarget( Modifier::Pattern );
 	m_pLCDSpinBoxNumerator->setKind( LCDSpinBox::Kind::PatternSizeNumerator );
+	m_pLCDSpinBoxNumerator->setObjectName( "PatternSizeNumerator" );
+	m_pLCDSpinBoxNumerator->setToolTip(
+		pCommonStrings->getPatternSizeNumerator()
+	);
 	connect(
 		m_pLCDSpinBoxNumerator, &LCDSpinBox::slashKeyPressed, this,
 		&PatternEditorPanel::switchPatternSizeFocus
@@ -369,6 +376,10 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	m_pLCDSpinBoxDenominator->setModifierTarget( Modifier::Pattern );
 	m_pLCDSpinBoxDenominator->setKind( LCDSpinBox::Kind::PatternSizeDenominator
 	);
+	m_pLCDSpinBoxDenominator->setObjectName( "PatternSizeDenominator" );
+	m_pLCDSpinBoxDenominator->setToolTip(
+		pCommonStrings->getPatternSizeDenominator()
+	);
 	connect(
 		m_pLCDSpinBoxDenominator, &LCDSpinBox::slashKeyPressed, this,
 		&PatternEditorPanel::switchPatternSizeFocus
@@ -389,8 +400,8 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	m_pResolutionCombo->setFocusPolicy( Qt::ClickFocus );
 	m_pResolutionCombo->setMinimumSize( QSize( 24, nWidgetHeight ) );
 	m_pResolutionCombo->setMaximumSize( QSize( 500, nWidgetHeight ) );
-	// Large enough for "1/32T" to be fully visible at large font size.
-	// m_pResolutionCombo->setToolTip(tr( "Select grid resolution" ));
+	m_pResolutionCombo->setObjectName( "PatternEditorResolutionCombo" );
+	m_pResolutionCombo->setToolTip( pCommonStrings->getSelectGridResolution() );
 	m_pResolutionCombo->insertItem(
 		0, QString( "1/4 - " ).append( tr( "quarter" ) )
 	);
@@ -425,7 +436,10 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	connect(
 		static_cast<QComboBox*>( m_pResolutionCombo ),
 		QOverload<int>::of( &QComboBox::activated ),
-		[&]( int nIndex ) { gridResolutionChanged( nIndex ); }
+		[&]( int nIndex ) {
+			// Each selection is a step of its own.
+			changeGridResolution( nIndex );
+		}
 	);
 	m_pToolBar->addWidget( m_pResolutionCombo );
 
@@ -449,21 +463,19 @@ PatternEditorPanel::PatternEditorPanel( QWidget* pParent )
 	// Zoom buttons
 	m_pZoomInBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "plus.svg", "",
-		QSize( 9, 9 ), tr( "Zoom in" )
+		QSize( 9, 9 ), pCommonStrings->getZoomIn()
 	);
 	m_pZoomInBtn->setFocusPolicy( Qt::ClickFocus );
-	connect(
-		m_pZoomInBtn, SIGNAL( clicked() ), this, SLOT( zoomInBtnClicked() )
-	);
+	m_pZoomInBtn->setObjectName( "PatternEditorZoomInButton" );
+	connect( m_pZoomInBtn, &QPushButton::clicked, [=]() { zoomIn(); } );
 
 	m_pZoomOutBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "minus.svg", "",
-		QSize( 9, 9 ), tr( "Zoom out" )
+		QSize( 9, 9 ), pCommonStrings->getZoomOut()
 	);
 	m_pZoomOutBtn->setFocusPolicy( Qt::ClickFocus );
-	connect(
-		m_pZoomOutBtn, SIGNAL( clicked() ), this, SLOT( zoomOutBtnClicked() )
-	);
+	m_pZoomOutBtn->setObjectName( "PatternEditorZoomOutButton" );
+	connect( m_pZoomOutBtn, &QPushButton::clicked, [=]() { zoomOut(); } );
 
 	////////////////////////////////////////////////////////////////////////////
 	// Scrollbars
@@ -798,7 +810,7 @@ void PatternEditorPanel::createEditors()
 	m_pPropertiesCombo->setFixedHeight( 18 );
 	m_pPropertiesCombo->setMaximumWidth( PatternEditorSidebar::m_nWidth );
 	m_pPropertiesCombo->setFocusPolicy( Qt::ClickFocus );
-	m_pPropertiesCombo->setToolTip( tr( "Select note properties" ) );
+	m_pPropertiesCombo->setToolTip( pCommonStrings->getSelectNoteProperties() );
 	m_pPropertiesCombo->addItem( pCommonStrings->getNotePropertyVelocity() );
 	m_pPropertiesCombo->addItem( pCommonStrings->getNotePropertyPan() );
 	m_pPropertiesCombo->addItem( pCommonStrings->getNotePropertyLeadLag() );
@@ -965,7 +977,28 @@ void PatternEditorPanel::on_patternEditorHScroll( int nValue )
 	resizeEvent( nullptr );
 }
 
-void PatternEditorPanel::gridResolutionChanged( int nSelected )
+void PatternEditorPanel::changeGridResolution( int nIndex )
+{
+	const int nOldIndex = gridResolutionIndex();
+	if ( nIndex == nOldIndex ) {
+		// The combo box may show an entry not applied yet.
+		m_pResolutionCombo->setCurrentIndex( nIndex );
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_setGridResolutionAction(
+			nOldIndex, nIndex,
+			QString( "%1: %2" )
+				.arg( HydrogenApp::get_instance()
+						  ->getCommonStrings()
+						  ->getSelectGridResolution() )
+				.arg( m_pResolutionCombo->itemText( nIndex ) )
+		),
+		"PatternEditorPanel:gridResolution"
+	);
+}
+
+void PatternEditorPanel::setGridResolutionIndex( int nSelected )
 {
 	switch ( nSelected ) {
 		case 0:
@@ -1024,6 +1057,10 @@ void PatternEditorPanel::gridResolutionChanged( int nSelected )
 			);
 			return;
 	}
+	if ( m_pResolutionCombo->currentIndex() != nSelected ) {
+		// Unlike a selection by the user, this does not emit activated().
+		m_pResolutionCombo->setCurrentIndex( nSelected );
+	}
 
 	// The grid feeds the engine's realtime note quantization
 	// (addRealtimeNote): the pair crosses as one command so the
@@ -1050,12 +1087,49 @@ void PatternEditorPanel::selectedPatternChangedEvent()
 	resizeEvent( nullptr );	 // force an update of the scrollbars
 }
 
-void PatternEditorPanel::hearNotesBtnClick()
+void PatternEditorPanel::toggleEditMode()
 {
-	HydrogenApp::pPreferences()->setHearNewNotes( m_pHearNotesButton->isChecked(
-	) );
+	m_pEditButton->toggle();
+}
 
-	if ( m_pHearNotesButton->isChecked() ) {
+void PatternEditorPanel::stepGridResolution( int nSteps )
+{
+	int nIndex = m_pResolutionCombo->currentIndex();
+	const int nDirection = nSteps > 0 ? 1 : -1;
+	for ( int nn = 0; nn < std::abs( nSteps ); ++nn ) {
+		// Separators have no text.
+		int nNext = nIndex + nDirection;
+		while ( nNext >= 0 && nNext < m_pResolutionCombo->count() &&
+				m_pResolutionCombo->itemText( nNext ).isEmpty() ) {
+			nNext += nDirection;
+		}
+		if ( nNext < 0 || nNext >= m_pResolutionCombo->count() ) {
+			break;
+		}
+		nIndex = nNext;
+	}
+	if ( nIndex == m_pResolutionCombo->currentIndex() ) {
+		return;
+	}
+	changeGridResolution( nIndex );
+}
+
+void PatternEditorPanel::stepNoteProperty( int nSteps )
+{
+	// Changing the index emits currentIndexChanged(), which shows the
+	// property.
+	m_pPropertiesCombo->setCurrentIndex( std::clamp(
+		m_pPropertiesCombo->currentIndex() + nSteps, 0,
+		m_pPropertiesCombo->count() - 1
+	) );
+}
+
+void PatternEditorPanel::setHearNewNotes( bool bHear )
+{
+	HydrogenApp::pPreferences()->setHearNewNotes( bHear );
+	m_pHearNotesButton->setChecked( bHear );
+
+	if ( bHear ) {
 		( HydrogenApp::get_instance() )
 			->showStatusBarMessage( tr( "Hear new notes = On" ) );
 	}
@@ -1065,18 +1139,19 @@ void PatternEditorPanel::hearNotesBtnClick()
 	}
 }
 
-void PatternEditorPanel::quantizeEventsBtnClick()
+void PatternEditorPanel::setQuantizeEvents( bool bQuantize )
 {
 	// The flag feeds the engine's realtime note quantization
 	// (addRealtimeNote): the command crosses it to the authoritative
 	// engine and the dual-apply installs it on the mirror's
 	// preferences.
 	HydrogenApp::pEngine()->getCoreActionController()->setQuantizeEvents(
-		m_pQuantizeButton->isChecked() );
+		bQuantize );
+	m_pQuantizeButton->setChecked( bQuantize );
 
 	updateQuantization( nullptr );
 
-	if ( m_pQuantizeButton->isChecked() ) {
+	if ( bQuantize ) {
 		( HydrogenApp::get_instance() )
 			->showStatusBarMessage(
 				tr( "Quantize incoming keyboard/midi events = On" )
@@ -1221,7 +1296,7 @@ NotePropertiesRuler* PatternEditorPanel::getVisiblePropertiesRuler() const
 	}
 }
 
-void PatternEditorPanel::zoomInBtnClicked()
+void PatternEditorPanel::zoomIn()
 {
 	const float fOldGridWidth = m_pPatternEditorRuler->getGridWidth();
 
@@ -1251,7 +1326,7 @@ void PatternEditorPanel::zoomInBtnClicked()
 	resizeEvent( nullptr );
 }
 
-void PatternEditorPanel::zoomOutBtnClicked()
+void PatternEditorPanel::zoomOut()
 {
 	const float fOldGridWidth = m_pPatternEditorRuler->getGridWidth();
 
@@ -1680,17 +1755,43 @@ void PatternEditorPanel::patternSizeChanged( double fValue )
 		return;
 	}
 
-	auto pHydrogenApp = HydrogenApp::get_instance();
-	pHydrogenApp->beginUndoMacro( tr( "Change pattern size to %1/%2" )
-									  .arg( fNewNumerator )
-									  .arg( fNewDenominator ) );
-
-	pHydrogenApp->pushUndoCommand( new SE_patternSizeChangedAction(
+	auto pAction = new SE_patternSizeChangedAction(
 		nNewLength, m_pPattern->getLength(), fNewDenominator,
 		m_pPattern->getDenominator(), m_nPatternNumber
-	) );
+	);
+	pAction->setText( tr( "Change pattern size to %1/%2" )
+						  .arg( fNewNumerator )
+						  .arg( fNewDenominator ) );
+	// Successive changes, by hand and by the actions alike, are merged into
+	// one undo step.
+	HydrogenApp::get_instance()->pushUndoCommand(
+		pAction, "PatternEditorPanel:patternSize"
+	);
+}
 
-	pHydrogenApp->endUndoMacro();
+void PatternEditorPanel::stepPatternSizeNumerator( int nSteps )
+{
+	// The change reaches patternSizeChanged() via valueChanged(), like one
+	// made in the spin box.
+	m_pLCDSpinBoxNumerator->stepValue( nSteps );
+}
+
+void PatternEditorPanel::stepPatternSizeDenominator( int nSteps )
+{
+	m_pLCDSpinBoxDenominator->stepValue( nSteps );
+}
+
+void PatternEditorPanel::selectInstrument( int nInstrument )
+{
+	const auto pSong = HydrogenApp::pHydrogen()->getSong();
+	if ( pSong == nullptr || pSong->getDrumkit() == nullptr ||
+		 pSong->getDrumkit()->getInstruments()->size() == 0 ) {
+		return;
+	}
+	// The instruments of the kit are the first rows, in the same order.
+	setSelectedRowDB( std::clamp(
+		nInstrument, 0, pSong->getDrumkit()->getInstruments()->size() - 1
+	) );
 }
 
 void PatternEditorPanel::patternSizeChangedAction(
@@ -2440,6 +2541,11 @@ void PatternEditorPanel::updateResolutionCombo()
 	m_nResolution = pPref->getPatternEditorGridResolution();
 	m_bIsUsingTriplets = pPref->isPatternEditorUsingTriplets();
 
+	m_pResolutionCombo->setCurrentIndex( gridResolutionIndex() );
+}
+
+int PatternEditorPanel::gridResolutionIndex() const
+{
 	int nIndex;
 	if ( m_nResolution == 4 * H2Core::nTicksPerQuarter ) {
 		nIndex = 11;
@@ -2489,7 +2595,7 @@ void PatternEditorPanel::updateResolutionCombo()
 				);
 		}
 	}
-	m_pResolutionCombo->setCurrentIndex( nIndex );
+	return nIndex;
 }
 
 void PatternEditorPanel::updateTypeLabelVisibility()
@@ -2937,25 +3043,14 @@ void PatternEditorPanel::fillNotesInRow(
 
 	const auto row = getRowDB( nRow );
 
-	std::vector<int> notePositions;
-	const auto notes = m_pPattern->getNotes();
-	for ( int ii = 0; ii < m_pPattern->getLength(); ii += nResolution ) {
-		bool bNoteAlreadyPresent = false;
-		FOREACH_NOTE_CST_IT_BOUND_LENGTH( notes, it, ii, m_pPattern )
-		{
-			auto ppNote = it->second;
-			if ( ppNote != nullptr && row.contains( ppNote ) &&
-				 ( pitch == Note::Pitch::Invalid || ppNote->toPitch() == pitch
-				 ) ) {
-				bNoteAlreadyPresent = true;
-				break;
-			}
+	const auto notePositions = m_pPattern->findFreePositions(
+		nResolution,
+		[&]( std::shared_ptr<Note> pNote ) {
+			return row.contains( pNote ) &&
+				   ( pitch == Note::Pitch::Invalid ||
+					 pNote->toPitch() == pitch );
 		}
-
-		if ( !bNoteAlreadyPresent ) {
-			notePositions.push_back( ii );
-		}
-	}
+	);
 
 	if ( notePositions.size() > 0 ) {
 		auto pHydrogenApp = HydrogenApp::get_instance();
@@ -3106,6 +3201,137 @@ void PatternEditorPanel::cutNotesFromRowOfAllPatterns(
 	copyNotesFromRowOfAllPatterns( nRow, pitch );
 
 	clearNotesInRow( nRow, -1, pitch, true );
+}
+
+void PatternEditorPanel::applyRowAction(
+	RowAction action,
+	int nRow,
+	Note::Pitch pitch
+)
+{
+	if ( HydrogenApp::pEngine()->getSong() == nullptr ||
+		 m_pPattern == nullptr ) {
+		return;
+	}
+	const auto row = getRowDB( nRow );
+	if ( nRow < 0 || nRow >= getRowNumberDB() ||
+		 ( row.id == Instrument::EmptyId && row.sType.isEmpty() ) ) {
+		ERRORLOG( QString( "Invalid row [%1]" ).arg( nRow ) );
+		return;
+	}
+	// Rows of notes whose type is not part of the drumkit hold no instrument
+	// to act on. The popup disables these entries for them.
+	const bool bHasInstrument = row.id != Instrument::EmptyId;
+
+	auto fill = [&]( FillNotes every ) {
+		fillNotesInRow( nRow, every, pitch );
+	};
+
+	switch ( action ) {
+	case RowAction::ClearNotes:
+		clearNotesInRow( nRow, getPatternNumber(), pitch );
+		break;
+	case RowAction::FillAllNotes:
+		fill( FillNotes::All );
+		break;
+	case RowAction::FillEverySecondNote:
+		fill( FillNotes::EverySecond );
+		break;
+	case RowAction::FillEveryThirdNote:
+		fill( FillNotes::EveryThird );
+		break;
+	case RowAction::FillEveryFourthNote:
+		fill( FillNotes::EveryFourth );
+		break;
+	case RowAction::FillEverySixthNote:
+		fill( FillNotes::EverySixth );
+		break;
+	case RowAction::FillEveryEighthNote:
+		fill( FillNotes::EveryEighth );
+		break;
+	case RowAction::FillEveryTwelfthNote:
+		fill( FillNotes::EveryTwelfth );
+		break;
+	case RowAction::FillEverySixteenthNote:
+		fill( FillNotes::EverySixteenth );
+		break;
+	case RowAction::SelectNotes:
+		getVisibleEditor()->selectAllNotesInRow( nRow, pitch );
+		break;
+	case RowAction::CutNotesAllPatterns:
+		cutNotesFromRowOfAllPatterns( nRow, pitch );
+		break;
+	case RowAction::CopyNotesAllPatterns:
+		copyNotesFromRowOfAllPatterns( nRow, pitch );
+		break;
+	case RowAction::PasteNotesAllPatterns:
+		pasteNotesToRowOfAllPatterns( nRow, pitch );
+		break;
+	case RowAction::ClearNotesAllPatterns:
+		clearNotesInRow( nRow, -1, pitch );
+		break;
+	case RowAction::DuplicateInstrument:
+		if ( bHasInstrument ) {
+			MainForm::action_drumkit_duplicateInstrument( nRow );
+		}
+		break;
+	case RowAction::RenameInstrument:
+		if ( bHasInstrument ) {
+			m_pSidebar->editInstrumentName( nRow );
+		}
+		break;
+	case RowAction::DeleteInstrument:
+		if ( bHasInstrument ) {
+			MainForm::action_drumkit_deleteInstrument( nRow );
+		}
+		break;
+	}
+}
+
+void PatternEditorPanel::bindRowAction( QAction* pEntry, RowAction action )
+{
+	auto toShortcut = []( RowAction action ) {
+		switch ( action ) {
+		case RowAction::ClearNotes:
+			return Shortcuts::Action::ClearNotesInRow;
+		case RowAction::FillAllNotes:
+			return Shortcuts::Action::FillNotesInRowAll;
+		case RowAction::FillEverySecondNote:
+			return Shortcuts::Action::FillNotesInRowEvery2nd;
+		case RowAction::FillEveryThirdNote:
+			return Shortcuts::Action::FillNotesInRowEvery3rd;
+		case RowAction::FillEveryFourthNote:
+			return Shortcuts::Action::FillNotesInRowEvery4th;
+		case RowAction::FillEverySixthNote:
+			return Shortcuts::Action::FillNotesInRowEvery6th;
+		case RowAction::FillEveryEighthNote:
+			return Shortcuts::Action::FillNotesInRowEvery8th;
+		case RowAction::FillEveryTwelfthNote:
+			return Shortcuts::Action::FillNotesInRowEvery12th;
+		case RowAction::FillEverySixteenthNote:
+			return Shortcuts::Action::FillNotesInRowEvery16th;
+		case RowAction::SelectNotes:
+			return Shortcuts::Action::SelectNotesInRow;
+		case RowAction::CutNotesAllPatterns:
+			return Shortcuts::Action::CutNotesInRowAllPatterns;
+		case RowAction::CopyNotesAllPatterns:
+			return Shortcuts::Action::CopyNotesInRowAllPatterns;
+		case RowAction::PasteNotesAllPatterns:
+			return Shortcuts::Action::PasteNotesInRowAllPatterns;
+		case RowAction::ClearNotesAllPatterns:
+			return Shortcuts::Action::ClearNotesInRowAllPatterns;
+		case RowAction::DuplicateInstrument:
+			return Shortcuts::Action::DuplicateInstrument;
+		case RowAction::RenameInstrument:
+			return Shortcuts::Action::RenameInstrument;
+		case RowAction::DeleteInstrument:
+			return Shortcuts::Action::DeleteInstrument;
+		}
+		return Shortcuts::Action::Null;
+	};
+	HydrogenApp::get_instance()->getShortcutHandler()->bind(
+		pEntry, toShortcut( action ), ShortcutHandler::Scope::ContextMenu
+	);
 }
 
 void PatternEditorPanel::pasteNotesToRowOfAllPatterns(

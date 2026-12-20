@@ -31,6 +31,7 @@
 #include "../Widgets/Button.h"
 #include "../Widgets/PixmapWidget.h"
 #include "MixerSettingsDialog.h"
+#include "../DialogProvider.h"
 
 #include <core/AudioEngine/AudioEngine.h>
 #include <core/Hydrogen.h>
@@ -89,7 +90,7 @@ Mixer::Mixer( QWidget* pParent )
 
 	m_pOpenMixerSettingsBtn = new Button(
 		m_pMasterLine, QSize( 17, 17 ), Button::Type::Push, "cog.svg", "",
-		QSize( 13, 13 ), tr( "Mixer Settings" ) );
+		QSize( 13, 13 ), pCommonStrings->getMixerSettings() );
 	m_pOpenMixerSettingsBtn->setObjectName( "MixerSettingsButton" );
 	m_pOpenMixerSettingsBtn->move( 96, 6 );
 	connect( m_pOpenMixerSettingsBtn, SIGNAL( clicked() ), this,
@@ -98,7 +99,7 @@ Mixer::Mixer( QWidget* pParent )
 	m_pShowPeaksBtn = new Button(
 		m_pMasterLine, QSize( 49, 15 ), Button::Type::Toggle, "",
 		pCommonStrings->getPeakButton(), QSize(),
-		tr( "Show instrument peaks" ) );
+		pCommonStrings->getShowInstrumentPeaks() );
 	m_pShowPeaksBtn->setObjectName( "MixerShowPeaksButton" );
 	m_pShowPeaksBtn->move( 63, 259 );
 	m_pShowPeaksBtn->setChecked( pPref->showInstrumentPeaks() );
@@ -207,6 +208,34 @@ void Mixer::updateMixer()
 	m_pMasterLine->updateLine();
 }
 
+MixerLine* Mixer::getMixerLine( int nInstrument ) const
+{
+	const auto pSong = HydrogenApp::pHydrogen()->getSong();
+	if ( pSong == nullptr || pSong->getDrumkit() == nullptr ||
+		 nInstrument < 0 ||
+		 nInstrument >= static_cast<int>( m_mixerLines.size() ) ) {
+		return nullptr;
+	}
+	auto pLine = m_mixerLines[ nInstrument ];
+	// Strips are not updated while the mixer is hidden.
+	if ( pLine == nullptr ||
+		 pLine->getInstrument() !=
+			 pSong->getDrumkit()->getInstruments()->get( nInstrument ) ) {
+		return nullptr;
+	}
+	return pLine;
+}
+
+MasterLine* Mixer::getMasterLine() const
+{
+	return m_pMasterLine;
+}
+
+void Mixer::toggleShowInstrumentPeaks()
+{
+	m_pShowPeaksBtn->click();
+}
+
 void Mixer::closeEvent( QCloseEvent* ev ) {
 	HydrogenApp::get_instance()->showMixer( false );
 }
@@ -259,7 +288,7 @@ void Mixer::showPeaksBtnClicked()
 
 void Mixer::openMixerSettingsDialog() {
 	MixerSettingsDialog mixerSettingsDialog( this ); // use this as *parent because button makes smaller fonts
-	mixerSettingsDialog.exec();
+	DialogProvider::exec( &mixerSettingsDialog );
 }
 
 void Mixer::onPreferencesChanged( const H2Core::Preferences::Changes& changes ) {

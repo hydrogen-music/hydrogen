@@ -5,7 +5,7 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/src/core/include            # core headers
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_BINARY_DIR}/src                         # generated config.h
-    ${CMAKE_SOURCE_DIR}/src/gui/src                # Skin.h conversion helpers
+    ${CMAKE_SOURCE_DIR}/src/gui/src                # ShortcutHandler.h key sequence conversion
     ${QT_INCLUDES}
     ${JACK_INCLUDE_DIRS}
     ${CPPUNIT_INCLUDE_DIRS}

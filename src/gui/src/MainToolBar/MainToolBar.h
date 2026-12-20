@@ -27,6 +27,7 @@
 #include <QtGui>
 #include <QtWidgets>
 
+#include <core/Basics/Song.h>
 #include <core/Object.h>
 #include <core/Preferences/Preferences.h>
 
@@ -91,6 +92,45 @@ class MainToolBar : public QToolBar,
 	Editor::Input getInput() const;
 	void setInput( Editor::Input input );
 
+	BpmTap* getBpmTap() const;
+
+	/** Pushes an undo step changing the mode, unless @a mode is already
+	 * active. */
+	void setSongMode( H2Core::Song::Mode mode );
+	/** Does nothing while the Rubber Band CLI is not found. Its button is
+	 * hidden then. */
+	void toggleRubberBandBatchMode();
+	/** Does nothing unless Hydrogen runs in connect-via-IPC mode. */
+	void toggleIpcConnection();
+
+	/** Starts playback, after a count-in for @a bCountIn, like the play
+	 * button. Does nothing while playing. */
+	void startPlayback( bool bCountIn );
+	/** Stops playback at the current position, like the play button while
+	 * playing. Aborts a count-in. */
+	void pausePlayback();
+	/** Stops playback and returns to the start, like the stop button. */
+	void stopPlayback();
+	/** Returns to the start without stopping. */
+	void jumpToStart();
+	/** Like the fast forward and rewind buttons, only in song mode. Beyond
+	 * the last bar, the song wraps with loop mode and stops without. */
+	void jumpBarForward();
+	void jumpBarBackward();
+	/** Like the record button: does nothing while playing. */
+	void setRecordMode( bool bActivate );
+	/** Through the BPM spin box, which pushes the undo step. Consecutive
+	 * changes are merged. Does nothing while the spin box is read-only. */
+	void setBpm( double fBpm );
+	void stepBpm( double fDelta );
+	void setMetronome( bool bActive );
+	/** Pushes an undo step, unless the loop mode is already set. Unlike its
+	 * button, this works in pattern mode as well. */
+	void setLoopMode( bool bActivate );
+	/** Warn without JACK, like their buttons. */
+	void toggleJackTransport();
+	void toggleJackTimebase();
+
 	void audioDriverChangedEvent() override;
 	void beatCounterEvent() override;
 	void jackTimebaseStateChangedEvent( int nState ) override;
@@ -107,24 +147,16 @@ class MainToolBar : public QToolBar,
 
    public slots:
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
-	void activateSongMode( bool bActivate );
 
    private slots:
-	void recBtnClicked();
 	void playBtnClicked();
-	void stopBtnClicked();
-	void jackTransportBtnClicked();
-	void jackTimebaseBtnClicked();
 	void bpmChanged( double );
-	void fastForwardBtnClicked();
-	void rewindBtnClicked();
-
-	// rubberband
-	void rubberbandButtonToggle();
 
 	void updateTime();
 
    private:
+	static bool isRubberBandAvailable();
+	void setRubberBandBatchMode( bool bActivate );
 	void updateIcons();
 	void updateStyleSheet();
 
@@ -192,6 +224,11 @@ class MainToolBar : public QToolBar,
 inline MidiControlDialog* MainToolBar::getMidiControlDialog() const
 {
 	return m_pMidiControlDialog;
+}
+
+inline BpmTap* MainToolBar::getBpmTap() const
+{
+	return m_pBpmTap;
 }
 
 inline Editor::Input MainToolBar::getInput() const

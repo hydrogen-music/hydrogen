@@ -1,0 +1,338 @@
+/*
+ * Hydrogen
+ * Copyright(c) 2008-2026 The hydrogen development team
+ * [hydrogen-devel@lists.sourceforge.net]
+ *
+ * http://www.hydrogen-music.org
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see https://www.gnu.org/licenses/
+ *
+ */
+
+#include "GuiShortcutsCommandsTest.h"
+
+
+#include <core/AudioEngine/AudioEngine.h>
+#include <core/AudioEngine/Transport.h>
+#include <core/Basics/Drumkit.h>
+#include <core/Basics/GridPoint.h>
+#include <core/Basics/Instrument.h>
+#include <core/Basics/InstrumentComponent.h>
+#include <core/Basics/InstrumentLayer.h>
+#include <core/Basics/InstrumentList.h>
+#include <core/Basics/PatternList.h>
+#include <core/Basics/Song.h>
+#include <core/CoreActionController.h>
+#include <core/Hydrogen.h>
+#include <core/Preferences/Preferences.h>
+#include <core/Timeline.h>
+
+#include "HydrogenApp.h"
+#include "PatternEditor/PatternEditorPanel.h"
+#include "ScriptedDialogProvider.h"
+#include "SongEditor/SongEditor.h"
+#include "SongEditor/SongEditorPanel.h"
+#include "Widgets/InputCaptureDialog.h"
+
+#include <assertions/RoundTripAssertions.h>
+
+#include <QLineEdit>
+#include <QTest>
+#include <QUndoStack>
+
+
+using namespace H2Core;
+using Action = Shortcuts::Action;
+
+namespace {
+GuiTestHelper* helper()
+{
+	return GuiTestHelper::get_instance();
+}
+
+std::shared_ptr<Song> song()
+{
+	return helper()->getSong();
+}
+
+std::shared_ptr<CoreActionController> controller()
+{
+	return HydrogenApp::pEngine()->getCoreActionController();
+}
+
+AudioEngine::State state()
+{
+	return helper()->getHydrogen()->getAudioEngine()->getState();
+}
+
+int column()
+{
+	return helper()
+		->getHydrogen()
+		->getAudioEngine()
+		->getPlayhead()
+		->getColumn();
+}
+
+std::shared_ptr<Instrument> instrument( int nIndex )
+{
+	auto pInstrument = song()->getDrumkit()->getInstruments()->get( nIndex );
+	CPPUNIT_ASSERT( pInstrument != nullptr );
+	return pInstrument;
+}
+
+/** Puts @a nColumns columns into the song, each playing the first pattern,
+ * and switches to song mode. */
+void setUpSongColumns( int nColumns )
+{
+	for ( int nColumn = 1; nColumn < nColumns; ++nColumn ) {
+		CPPUNIT_ASSERT(
+			controller()->toggleGridCell( GridPoint( nColumn, 0 ) )
+		);
+	}
+	CPPUNIT_ASSERT( controller()->activateSongMode( true ) );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL(
+		nColumns, static_cast<int>( song()->getPatternGroupVector()->size() )
+	);
+}
+
+/** Records that @a action is not undoable so far. */
+void checkNotUndoable( Action action )
+{
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		QString( "undo steps of action [%1]" )
+			.arg( static_cast<int>( action ) )
+			.toStdString(),
+		0, helper()->getUndoStack()->count()
+	);
+}
+
+}  // namespace
+
+void GuiShortcutsCommandsTest::testLoadNextAndPreviousDrumkit()
+{
+	___INFOLOG( "" );
+	auto pUndoStack = helper()->getUndoStack();
+
+	// Next and previous refer to the kit loaded last.
+	const auto pBefore = helper()->snapshotSong();
+	helper()->trigger( Action::LoadNextDrumkit );
+	helper()->waitUntil(
+		[=]() { return pUndoStack->count() == 1; },
+		"next drumkit was not loaded"
+	);
+	const QString sFirstPath = song()->getLastLoadedDrumkitPath();
+	CPPUNIT_ASSERT( !sFirstPath.isEmpty() );
+	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	pUndoStack->clear();
+
+	const auto pAfterFirst = helper()->snapshotSong();
+	helper()->trigger( Action::LoadNextDrumkit );
+	helper()->waitUntil(
+		[=]() { return pUndoStack->count() == 1; },
+		"next drumkit was not loaded"
+	);
+	const QString sSecondPath = song()->getLastLoadedDrumkitPath();
+	CPPUNIT_ASSERT( sSecondPath != sFirstPath );
+	helper()->checkUndoRedo( 1, pAfterFirst, helper()->snapshotSong() );
+	pUndoStack->clear();
+
+	const auto pAfterSecond = helper()->snapshotSong();
+	helper()->trigger( Action::LoadPrevDrumkit );
+	helper()->waitUntil(
+		[=]() { return pUndoStack->count() == 1; },
+		"previous drumkit was not loaded"
+	);
+	CPPUNIT_ASSERT_EQUAL(
+		sFirstPath.toStdString(),
+		song()->getLastLoadedDrumkitPath().toStdString()
+	);
+	helper()->checkUndoRedo( 1, pAfterSecond, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsCommandsTest::testSelectInstrument()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+
+	helper()->expectInputs( { "5" } );
+	helper()->trigger( Action::SelectInstrument );
+	helper()->waitUntil(
+		[=]() { return pHydrogen->getSelectedInstrumentNumber() == 5; },
+		"instrument was not selected"
+	);
+	checkNotUndoable( Action::SelectInstrument );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsCommandsTest::testArgumentsOutOfRangeAreIgnored()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	setUpSongColumns( 3 );
+	const auto pBefore = helper()->snapshotSong();
+	const int nInstruments = song()->getDrumkit()->getInstruments()->size();
+	const int nPatterns = song()->getPatternList()->size();
+	const int nSelectedInstrument = pHydrogen->getSelectedInstrumentNumber();
+	const int nSelectedPattern = pHydrogen->getSelectedPatternNumber();
+	const int nColumn = column();
+	const int nMaxBars = HydrogenApp::pPreferences()->getMaxBars();
+
+	// The last input of each list must be rejected by its dialog, all
+	// others accepted. Checked at the dialog, since the core ignores most of
+	// these values as well.
+	QStringList wrongResults;
+	int nAnswered = 0;
+	auto expectLastRejected = [&]( const QStringList& inputs ) {
+		for ( int ii = 0; ii < inputs.size(); ++ii ) {
+			const auto expected = ii == inputs.size() - 1 ? QDialog::Rejected
+														  : QDialog::Accepted;
+			const QString sInput = inputs[ ii ];
+			helper()->getDialogs()->expectDialog<InputCaptureDialog>(
+				[&, expected, sInput]( InputCaptureDialog* pDialog ) {
+					auto pLineEdit = pDialog->findChild<QLineEdit*>();
+					QTest::keyClicks( pLineEdit, sInput );
+					QTest::keyClick( pDialog, Qt::Key_Return );
+					++nAnswered;
+					if ( pDialog->result() != expected ) {
+						wrongResults << sInput;
+					}
+					return pDialog->result();
+				}
+			);
+		}
+	};
+	int nExpected = 0;
+
+	// Each entry is rejected by the input dialog, so later inputs of the
+	// same action are never asked for.
+	const std::vector<std::pair<Action, QString>> inputs{
+		{ Action::BPM, "1000" },
+		{ Action::BPM, "fast" },
+		{ Action::MasterVolume, "128" },
+		{ Action::MasterVolume, "-1" },
+		{ Action::JumpToBar, "3" },
+		{ Action::SelectNextPattern, QString::number( nPatterns ) },
+		{ Action::SelectOnlyNextPattern, QString::number( nPatterns ) },
+		{ Action::SelectAndPlayPattern, QString::number( nPatterns ) },
+		{ Action::PlaylistSong, "0" },
+		{ Action::TimelineDeleteMarker, "-1" },
+		{ Action::SelectInstrument, QString::number( nInstruments ) },
+		{ Action::StripVolumeIncrease, QString::number( nInstruments ) },
+		{ Action::StripMuteToggle, QString::number( nInstruments ) },
+		{ Action::StripVolume, QString::number( nInstruments ) },
+		{ Action::StripPan, "-1" },
+		{ Action::TimelineAddMarker, QString::number( nMaxBars ) },
+		{ Action::ToggleGridCell, "3" },
+		{ Action::LayerGain, QString::number( nInstruments ) },
+		{ Action::LayerPitch, "-1" },
+	};
+	for ( const auto& [action, sInput] : inputs ) {
+		expectLastRejected( { sInput } );
+		++nExpected;
+		helper()->trigger( action );
+	}
+	// Later arguments out of range. The instrument is asked for first.
+	const std::vector<std::pair<Action, QStringList>> secondInputs{
+		{ Action::StripVolume, { "4", "128" } },
+		{ Action::StripPan, { "4", "-1" } },
+		{ Action::TimelineAddMarker, { "1", "1000" } },
+		{ Action::ToggleGridCell, { "0", QString::number( nPatterns ) } },
+		{ Action::LayerGain, { "0", "0", "0", "5.5" } },
+		{ Action::LayerPitch, { "0", "0", "0", "-25" } },
+		{ Action::StripFilterCutoff, { "4", "1.5" } },
+	};
+	for ( const auto& [action, inputList] : secondInputs ) {
+		expectLastRejected( inputList );
+		nExpected += inputList.size();
+		helper()->trigger( action );
+	}
+	// Component and layer out of range.
+	expectLastRejected( { "0", "1" } );
+	helper()->trigger( Action::LayerGain );
+	expectLastRejected( { "0", "0", "1000" } );
+	helper()->trigger( Action::LayerGain );
+	nExpected += 5;
+	CPPUNIT_ASSERT_EQUAL( nExpected, nAnswered );
+	CPPUNIT_ASSERT_MESSAGE(
+		QString( "wrong dialog results for [%1]" )
+			.arg( wrongResults.join( ", " ) )
+			.toStdString(),
+		wrongResults.isEmpty()
+	);
+
+	CPPUNIT_ASSERT_EQUAL(
+		nSelectedInstrument, pHydrogen->getSelectedInstrumentNumber()
+	);
+	CPPUNIT_ASSERT_EQUAL(
+		nSelectedPattern, pHydrogen->getSelectedPatternNumber()
+	);
+
+	// Asynchronous actions are handled in order. Selecting an instrument in
+	// range shows all before were handled.
+	helper()->expectInputs( { "7" } );
+	helper()->trigger( Action::SelectInstrument );
+	helper()->waitUntil(
+		[=]() { return pHydrogen->getSelectedInstrumentNumber() == 7; },
+		"instrument in range was not selected"
+	);
+
+	CPPUNIT_ASSERT( state() == AudioEngine::State::Ready );
+	CPPUNIT_ASSERT_EQUAL( nColumn, column() );
+	RoundTripAssertions::assertSongEqual( helper()->snapshotSong(), pBefore );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsCommandsTest::testCanceledInputDoesNothing()
+{
+	___INFOLOG( "" );
+	const auto pBefore = helper()->snapshotSong();
+
+	// Canceling the second input drops the first one, the instrument, as
+	// well.
+	helper()->getDialogs()->expectDialog<InputCaptureDialog>(
+		[]( InputCaptureDialog* pDialog ) {
+			auto pLineEdit = pDialog->findChild<QLineEdit*>();
+			QTest::keyClicks( pLineEdit, "4" );
+			QTest::keyClick( pDialog, Qt::Key_Return );
+			return pDialog->result();
+		}
+	);
+	helper()->getDialogs()->expectDialog<InputCaptureDialog>(
+		[]( InputCaptureDialog* pDialog ) {
+			QTest::keyClick( pDialog, Qt::Key_Escape );
+			return pDialog->result();
+		}
+	);
+	helper()->trigger( Action::StripVolume );
+	helper()->waitForEvents();
+
+	// Canceling the first input does not ask for the second one.
+	helper()->getDialogs()->expectDialog<InputCaptureDialog>(
+		[]( InputCaptureDialog* pDialog ) {
+			QTest::keyClick( pDialog, Qt::Key_Escape );
+			return pDialog->result();
+		}
+	);
+	helper()->expectInputs( { "100" } );
+	helper()->trigger( Action::StripVolume );
+	helper()->waitForEvents();
+	CPPUNIT_ASSERT_EQUAL( 1, helper()->getDialogs()->getPendingExpectations() );
+	helper()->getDialogs()->reset();
+
+	RoundTripAssertions::assertSongEqual( helper()->snapshotSong(), pBefore );
+	___INFOLOG( "passed" );
+}

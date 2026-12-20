@@ -657,9 +657,6 @@ QString IpcOpcodeToQString( quint16 nOpcode ) {
 	case IpcOpcode::SetPatternMode:
 		sOpcode = "SET_PATTERN_MODE";
 		break;
-	case IpcOpcode::LoadPlaybackTrack:
-		sOpcode = "LOAD_PLAYBACK_TRACK";
-		break;
 	case IpcOpcode::SetDrumkitModified:
 		sOpcode = "SET_DRUMKIT_MODIFIED";
 		break;

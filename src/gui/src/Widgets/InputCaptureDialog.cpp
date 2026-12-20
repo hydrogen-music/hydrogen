@@ -87,6 +87,7 @@ void InputCaptureDialog::keyPressEvent( QKeyEvent* ev ) {
 						  .arg( static_cast<int>( m_fMin ) )
 						  .arg( static_cast<int>( m_fMax ) ) );
 				reject();
+				return;
 			}
 		}
 		else if ( m_type == Type::Float ) {
@@ -96,6 +97,7 @@ void InputCaptureDialog::keyPressEvent( QKeyEvent* ev ) {
 						  .arg( m_pLineEdit->text() ).arg( m_fMin )
 						  .arg( m_fMax ) );
 				reject();
+				return;
 			}
 		}
 			

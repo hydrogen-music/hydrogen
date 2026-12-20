@@ -141,6 +141,7 @@ PatternPropertiesDialog::PatternPropertiesDialog(
 	pGridLayout->addWidget( pNameLabel, 1, 0 );
 
 	m_pPatternNameTxt = new LCDDisplay( pFormContainer );
+	m_pPatternNameTxt->setObjectName( "PatternNameTxt" );
 	pGridLayout->addWidget( m_pPatternNameTxt, 1, 1 );
 
 	auto pVersionLabel = new QLabel( pFormContainer );

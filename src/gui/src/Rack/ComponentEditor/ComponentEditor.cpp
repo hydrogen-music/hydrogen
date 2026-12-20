@@ -22,10 +22,12 @@
 
 #include "ComponentEditor.h"
 
+#include <core/Basics/Drumkit.h>
 #include <core/Basics/Instrument.h>
 #include <core/Basics/InstrumentComponent.h>
 #include <core/Basics/InstrumentLayer.h>
 #include <core/Basics/Sample.h>
+#include <core/Basics/Song.h>
 #include <core/Hydrogen.h>
 
 #include "ComponentView.h"
@@ -33,13 +35,18 @@
 #include "../../AudioFileBrowser/AudioFileBrowser.h"
 #include <core/CommonStrings.h>
 #include "../../Compatibility/MouseEvent.h"
+#include "../../DialogProvider.h"
 #include "../../HydrogenApp.h"
 #include "../../UndoActions.h"
+
+#include <algorithm>
 
 using namespace H2Core;
 
 ComponentEditor::ComponentEditor( QWidget* pParent )
 	: QWidget( pParent )
+	, m_nCurrentComponent( -1 )
+	, m_currentInstrumentId( Instrument::EmptyId )
 {
 	setMinimumSize( Rack::nWidth,
 					ComponentView::nHeaderHeight );
@@ -93,6 +100,31 @@ void ComponentEditor::updateColors() {
 }
 
 void ComponentEditor::updateComponents() {
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	const auto pDrumkit = pSong != nullptr ? pSong->getDrumkit() : nullptr;
+	const auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
+	const auto pCurrentDrumkit = m_pCurrentDrumkit.lock();
+	const bool bSameInstrument =
+		pInstrument != nullptr && pDrumkit != nullptr &&
+		pCurrentDrumkit == pDrumkit &&
+		pInstrument->getId() == m_currentInstrumentId;
+	const auto nOldViews = m_componentViews.size();
+
+	updateComponentViews();
+
+	m_pCurrentDrumkit = pDrumkit;
+	m_currentInstrumentId =
+		pInstrument != nullptr ? pInstrument->getId() : Instrument::EmptyId;
+
+	// Start over at the first component for another instrument and once
+	// components were removed. We can not tell which one was removed.
+	if ( !bSameInstrument || m_componentViews.size() < nOldViews ) {
+		m_nCurrentComponent = 0;
+	}
+	setCurrentComponent( m_nCurrentComponent );
+}
+
+void ComponentEditor::updateComponentViews() {
 
 	// We add a stretchable spacer item of zero height at the bottom. When
 	// appending another widget we have to take remove it first and add another
@@ -135,6 +167,17 @@ void ComponentEditor::updateComponents() {
 			auto pNewView = new ComponentView( this, ppComponent );
 			connect( pNewView, &ComponentView::expandedOrCollapsed, [=]() {
 				updateSize();
+			} );
+			connect( pNewView, &ComponentView::pressed, [=]() {
+				// Views are reused for other components. Their position
+				// tells which one is pressed.
+				const auto it = std::find(
+					m_componentViews.begin(), m_componentViews.end(), pNewView
+				);
+				if ( it != m_componentViews.end() ) {
+					setCurrentComponent(
+						static_cast<int>( it - m_componentViews.begin() ) );
+				}
 			} );
 			m_pComponentsLayout->addWidget( pNewView );
 			m_componentViews.push_back( pNewView );
@@ -228,13 +271,75 @@ void ComponentEditor::updateStyleSheet() {
 }
 
 ComponentView* ComponentEditor::getCurrentView() const {
-	for ( const auto& ppComponentView : m_componentViews ) {
-		if ( ppComponentView != nullptr || ppComponentView->getIsExpanded() ) {
-			return ppComponentView;
+	if ( m_nCurrentComponent < 0 ||
+		 m_nCurrentComponent >= static_cast<int>( m_componentViews.size() ) ) {
+		return nullptr;
+	}
+	return m_componentViews[ m_nCurrentComponent ];
+}
+
+void ComponentEditor::setCurrentComponent( int nComponent ) {
+	const int nViews = static_cast<int>( m_componentViews.size() );
+	m_nCurrentComponent =
+		nViews > 0 ? std::clamp( nComponent, 0, nViews - 1 ) : -1;
+
+	for ( int ii = 0; ii < nViews; ++ii ) {
+		if ( m_componentViews[ ii ] != nullptr ) {
+			m_componentViews[ ii ]->setIsCurrent( ii == m_nCurrentComponent );
 		}
 	}
+}
 
-	return nullptr;
+void ComponentEditor::moveCurrentComponent( int nDelta ) {
+	if ( m_nCurrentComponent < 0 ) {
+		return;
+	}
+	setCurrentComponent( m_nCurrentComponent + nDelta );
+	showCurrentView();
+}
+
+void ComponentEditor::showCurrentView() {
+	auto pView = getCurrentView();
+	if ( pView == nullptr ) {
+		return;
+	}
+	if ( !pView->getIsExpanded() ) {
+		pView->expand();
+		updateSize();
+	}
+	m_pScrollArea->ensureWidgetVisible( pView );
+}
+
+void ComponentEditor::showLayer( int nComponent, int nLayer ) {
+	// Another instrument selected reaches the editor by event only.
+	updateComponents();
+	setCurrentComponent( nComponent );
+	showCurrentView();
+
+	auto pView = getCurrentView();
+	if ( pView == nullptr ) {
+		return;
+	}
+	pView->setSelectedLayer( nLayer );
+	pView->updateView();
+}
+
+void ComponentEditor::moveSelectedLayer( int nDelta ) {
+	auto pView = getCurrentView();
+	if ( pView == nullptr || pView->getComponent() == nullptr ) {
+		return;
+	}
+	const int nLayers =
+		static_cast<int>( pView->getComponent()->getLayers().size() );
+	if ( nLayers == 0 ) {
+		return;
+	}
+	const int nLayer =
+		std::clamp( pView->getSelectedLayer() + nDelta, 0, nLayers - 1 );
+	if ( nLayer != pView->getSelectedLayer() ) {
+		pView->setSelectedLayer( nLayer );
+		pView->updateView();
+	}
 }
 
 void ComponentEditor::setVisible( bool bVisible )
@@ -262,7 +367,7 @@ void ComponentEditor::addComponent() {
 	// checked the additional options.
 	QStringList selectedFiles;
 
-	if ( pFileBrowser->exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( pFileBrowser ) == QDialog::Accepted ) {
 		selectedFiles = pFileBrowser->getSelectedFiles();
 
 		if ( sPath != pFileBrowser->getSelectedDirectory() ) {

@@ -483,12 +483,6 @@ public:
 		const std::vector<ExportRender>& renders );
 	
 	/************************************************************/
-	/********************** Playback track **********************/
-	/**
-	 * Wrapper function for loading the playback track.
-	 */
-	void			loadPlaybackTrack( const QString& sFileName );
-	/************************************************************/
 
 	/**\return #m_ProcessMode*/
 	const H2Core::ProcessMode&	getProcessMode() const;

@@ -22,12 +22,14 @@
 
 
 #include "PlaylistEditor.h"
+#include "DialogProvider.h"
 
 #include <core/CommonStrings.h>
 #include "../Compatibility/DropEvent.h"
 #include "../Compatibility/MouseEvent.h"
 #include "../HydrogenApp.h"
 #include "../MainForm.h"
+#include "../ShortcutHandler.h"
 #include "../Skin.h"
 #include "../UndoActions.h"
 #include "../Widgets/Button.h"
@@ -209,7 +211,7 @@ PlaylistEditor::~PlaylistEditor()
 void PlaylistEditor::populateMenuBar() {
 	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
 	const auto pPref = HydrogenApp::pPreferences();
-	const auto pShortcuts = pPref->getShortcuts();
+	auto pShortcutHandler = HydrogenApp::get_instance()->getShortcutHandler();
 	const QFont font( pPref->getFontTheme()->m_sApplicationFontFamily,
 					 getPointSize( pPref->getFontTheme()->m_fontSize ) );
 	
@@ -223,37 +225,30 @@ void PlaylistEditor::populateMenuBar() {
 
 	auto pActionNew = m_pPlaylistMenu->addAction(
 		tr( "&New Playlist" ), this, SLOT( newPlaylist() ) );
-	pActionNew->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::NewPlaylist ) ) );
+	pShortcutHandler->bind( pActionNew, Shortcuts::Action::NewPlaylist );
 	auto pActionOpen = m_pPlaylistMenu->addAction(
 		tr( "&Open Playlist" ), this, SLOT( openPlaylist() ) );
-	pActionOpen->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::OpenPlaylist ) ) );
+	pShortcutHandler->bind( pActionOpen, Shortcuts::Action::OpenPlaylist );
 	m_pPlaylistMenu->addSeparator();
 	auto pActionSave = m_pPlaylistMenu->addAction(
 		tr( "&Save Playlist" ), this, SLOT( savePlaylist() ) );
-	pActionSave->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SavePlaylist ) ) );
+	pShortcutHandler->bind( pActionSave, Shortcuts::Action::SavePlaylist );
 	auto pActionSaveAs = m_pPlaylistMenu->addAction(
 		tr( "Save Playlist &as" ), this, SLOT( savePlaylistAs() ) );
-	pActionSaveAs->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::SaveAsPlaylist ) ) );
+	pShortcutHandler->bind( pActionSaveAs, Shortcuts::Action::SaveAsPlaylist );
 	m_pPlaylistMenu->addSeparator();				// -----
 	auto pActionAddSong = m_pPlaylistMenu->addAction(
 		tr( "Add song to Play&list" ), this, SLOT( addSong() ) );
-	pActionAddSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistAddSong ) ) );
+	pShortcutHandler->bind( pActionAddSong, Shortcuts::Action::PlaylistAddSong );
 	auto pActionAddCurrentSong = m_pPlaylistMenu->addAction(
 		tr( "Add &current song to Playlist" ), this, SLOT( addCurrentSong() ) );
-	pActionAddCurrentSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistAddCurrentSong ) ) );
+	pShortcutHandler->bind( pActionAddCurrentSong, Shortcuts::Action::PlaylistAddCurrentSong );
 
 	m_pPlaylistMenu->addSeparator();				// -----
 
 	auto pActionRemoveSong = m_pPlaylistMenu->addAction(
 		tr( "&Remove selected song from Playlist" ), this, SLOT( removeSong() ) );
-	pActionRemoveSong->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistRemoveSong ) ) );
+	pShortcutHandler->bind( pActionRemoveSong, Shortcuts::Action::PlaylistRemoveSong );
 	m_actionsSelected.push_back( pActionRemoveSong );
 	m_pPlaylistMenu->setFont( font );
 
@@ -261,8 +256,7 @@ void PlaylistEditor::populateMenuBar() {
 	m_pUndoMenu = m_pMenubar->addMenu( pCommonStrings->getUndoMenuUndo() );
 	auto pUndoAction = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuUndo(), this, SLOT( undo() ) );
-	pUndoAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::Undo ) ) );
+	pShortcutHandler->bind( pUndoAction, Shortcuts::Action::Undo );
 	pUndoAction->setEnabled( false );
 	connect( m_pUndoStack, &QUndoStack::canUndoChanged,
 			 [=]( bool bCanUndo ) {
@@ -272,8 +266,7 @@ void PlaylistEditor::populateMenuBar() {
 			 } );
 	auto pRedoAction = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuRedo(), this, SLOT( redo() ) );
-	pRedoAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::Redo ) ) );
+	pShortcutHandler->bind( pRedoAction, Shortcuts::Action::Redo );
 	pRedoAction->setEnabled( false );
 	connect( m_pUndoStack, &QUndoStack::canRedoChanged,
 			 [=]( bool bCanRedo ) {
@@ -283,8 +276,7 @@ void PlaylistEditor::populateMenuBar() {
 			 } );
 	auto pActionUndoHistory = m_pUndoMenu->addAction(
 		pCommonStrings->getUndoMenuHistory(), this, SLOT( showUndoHistory() ) );
-	pActionUndoHistory->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::ShowUndoHistory ) ) );
+	pShortcutHandler->bind( pActionUndoHistory, Shortcuts::Action::ShowUndoHistory );
 
 #ifndef WIN32
 	// Script menu
@@ -292,20 +284,17 @@ void PlaylistEditor::populateMenuBar() {
 
 	auto pActionNewScript = m_pScriptMenu->addAction(
 		tr( "&Create a new Script" ), this, SLOT( newScript() ) );
-	pActionNewScript->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistCreateScript ) ) );
+	pShortcutHandler->bind( pActionNewScript, Shortcuts::Action::PlaylistCreateScript );
 	m_actionsSelected.push_back( pActionNewScript );
 
 	auto pActionAddScript = m_pScriptMenu->addAction(
 		tr( "&Add Script to selected song" ), this, SLOT( loadScript() ) );
-	pActionAddScript->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistAddScript ) ) );
+	pShortcutHandler->bind( pActionAddScript, Shortcuts::Action::PlaylistAddScript );
 	m_actionsSelected.push_back( pActionAddScript );
 
 	auto pScriptEditAction = m_pScriptMenu->addAction(
 		tr( "&Edit selected Script" ), this, SLOT( editScript() ) );
-	pScriptEditAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistEditScript ) ) );
+	pShortcutHandler->bind( pScriptEditAction, Shortcuts::Action::PlaylistEditScript );
 	m_actionsSelected.push_back( pScriptEditAction );
 	m_actionsSelectedScript.push_back( pScriptEditAction );
 
@@ -313,8 +302,7 @@ void PlaylistEditor::populateMenuBar() {
 
 	auto pScriptRemoveAction = m_pScriptMenu->addAction(
 		tr( "&Remove selected Script" ), this, SLOT( removeScript() ) );
-	pScriptRemoveAction->setShortcut(
-		Skin::toQKeySequence( pShortcuts->getKeySequence( Shortcuts::Action::PlaylistRemoveScript ) ) );
+	pShortcutHandler->bind( pScriptRemoveAction, Shortcuts::Action::PlaylistRemoveScript );
 	m_actionsSelected.push_back( pScriptRemoveAction );
 	m_actionsSelectedScript.push_back( pScriptRemoveAction );
 
@@ -394,7 +382,7 @@ void PlaylistEditor::addSong()
 	fd.setNameFilter( Filesystem::sSongFilter );
 	fd.setDirectory( sPath );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 	
@@ -416,7 +404,7 @@ void PlaylistEditor::addCurrentSong()
 
 	if ( sPath == "" ) {
 		// just in case!
-		QMessageBox::information(
+		DialogProvider::information(
 			this, "Hydrogen", tr( "Please save your song first" ) );
 		return;
 	}
@@ -495,7 +483,7 @@ void PlaylistEditor::openPlaylist() {
 	fd.setDirectory( sPath );
 	fd.setNameFilter( Filesystem::sPlaylistFilter );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 
@@ -515,7 +503,7 @@ void PlaylistEditor::openPlaylist() {
 						.arg( sFilePath ) );
 		msgBox.setWindowTitle( "Hydrogen" );
 		msgBox.setIcon( QMessageBox::Warning );
-		msgBox.exec();
+		DialogProvider::exec( &msgBox );
 		return;
 	}
 
@@ -556,21 +544,21 @@ void PlaylistEditor::newScript()
 
 	fd.selectFile( defaultFileName );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 
 	const auto sFilePath = fd.selectedFiles().first();
 
 	if ( sFilePath.contains( " ", Qt::CaseInsensitive ) ) {
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 			tr( "Script name or path to the script contains whitespaces.\nIMPORTANT\nThe path to the script and the scriptname must be without whitespaces.") );
 		return;
 	}
 
 	QFile chngPerm( sFilePath );
 	if ( ! chngPerm.open( QIODevice::WriteOnly | QIODevice::Text ) ) {
-		QMessageBox::critical( this, "Hydrogen",
+		DialogProvider::critical( this, "Hydrogen",
 			tr( "Unable to open selected file with write access" ) +
 			QString( ": [%1]" ).arg( sFilePath ) );
 		return;
@@ -585,12 +573,12 @@ void PlaylistEditor::newScript()
 	if ( chngPerm.exists() ) {
 		chngPerm.setPermissions( QFile::ReadOwner | QFile::WriteOwner |
 								 QFile::ExeOwner );
-		QMessageBox::warning( this, "Hydrogen",
+		DialogProvider::warning( this, "Hydrogen",
 			tr( "The new file is executable by the owner of the file!" ) );
 	}
 
 	if ( pPref->getDefaultEditor().isEmpty() ){
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 			tr( "No Default Editor Set. Please set your Default Editor\nDo not use a console based Editor\nSorry, but this will not work for the moment." ) );
 
 		static QString lastUsedDir = "/usr/bin/";
@@ -603,7 +591,7 @@ void PlaylistEditor::newScript()
 		fd.setWindowTitle( tr( "Set your Default Editor" ) );
 
 		QString sEditorPath;
-		if ( fd.exec() == QDialog::Accepted ){
+		if ( DialogProvider::exec( &fd ) == QDialog::Accepted ){
 			sEditorPath = fd.selectedFiles().first();
 
 			pPref->setDefaultEditor( sEditorPath );
@@ -652,14 +640,14 @@ bool PlaylistEditor::savePlaylistAs() {
 	fd.selectFile( Filesystem::untitledPlaylistFileName() );
 	fd.setDefaultSuffix( Filesystem::sPlaylistSuffix );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return false;
 	}
 
 	const QString sFileName = fd.selectedFiles().first();
 
 	if ( ! HydrogenApp::pEngine()->getCoreActionController()->savePlaylistAs( sFileName ) ) {
-		QMessageBox::critical( nullptr, "Hydrogen",
+		DialogProvider::critical( nullptr, "Hydrogen",
 							   pCommonStrings->getPlaylistSaveFailure() );
 		return false;
 	}
@@ -695,7 +683,7 @@ bool PlaylistEditor::savePlaylist()
 	}
 
 	if ( ! HydrogenApp::pEngine()->getCoreActionController()->savePlaylist() ) {
-		QMessageBox::critical( this, "Hydrogen",
+		DialogProvider::critical( this, "Hydrogen",
 							   pCommonStrings->getPlaylistSaveFailure() );
 		return false;
 	}
@@ -725,14 +713,14 @@ void PlaylistEditor::loadScript() {
 	fd.setNameFilter( tr( "Hydrogen Playlist (*.sh)" ) );
 	fd.setWindowTitle( tr( "Add Script to selected Song" ) );
 
-	if ( fd.exec() != QDialog::Accepted ){
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ){
 		return;
 	}
 
 	const auto sScriptPath = fd.selectedFiles().first();
 
 	if ( sScriptPath.contains( " ", Qt::CaseInsensitive ) ) {
-		QMessageBox::critical( this, "Hydrogen",
+		DialogProvider::critical( this, "Hydrogen",
 			  tr( "Script name or path to the script contains whitespaces.\nIMPORTANT\nThe path to the script and the scriptname must without whitespaces.") );
 		return;
 	}
@@ -794,7 +782,7 @@ void PlaylistEditor::editScript()
 	}
 
 	if ( pPref->getDefaultEditor().isEmpty() ) {
-		QMessageBox::information( this, "Hydrogen",
+		DialogProvider::information( this, "Hydrogen",
 			tr( "No Default Editor Set. Please set your Default Editor\nDo not use a console based Editor\nSorry, but this will not work for the moment." ) );
 
 		static QString lastUsedDir = "/usr/bin/";
@@ -806,7 +794,7 @@ void PlaylistEditor::editScript()
 
 		fd.setWindowTitle( tr( "Set your Default Editor" ) );
 
-		if ( fd.exec() == QDialog::Accepted ){
+		if ( DialogProvider::exec( &fd ) == QDialog::Accepted ){
 			const auto sFileName = fd.selectedFiles().first();
 
 			pPref->setDefaultEditor( sFileName );
@@ -818,8 +806,9 @@ void PlaylistEditor::editScript()
 	QString sCommand = pPref->getDefaultEditor() + " " +
 		pEntry->getScriptPath() + " &";
 
-	if( !QFile( pEntry->getSongPath() ).exists() ){
-		QMessageBox::information( this, "Hydrogen", tr( "No Script selected!" ));
+	if ( pEntry->getScriptPath().isEmpty() ||
+		 !QFile( pEntry->getScriptPath() ).exists() ) {
+		DialogProvider::information( this, "Hydrogen", tr( "No Script selected!" ));
 		return;
 	}
 
@@ -847,6 +836,10 @@ void PlaylistEditor::o_downBClicked() {
 	}
 
 	moveRow( nIndex, nIndex + 1 );
+}
+
+void PlaylistEditor::loadSong( int nIndex ) {
+	m_pPlaylistTable->loadRow( nIndex );
 }
 
 void PlaylistEditor::moveRow( int nFrom, int nTo ) {
@@ -927,7 +920,7 @@ void PlaylistEditor::playButtonClicked()
 	}
 
 	auto onFailure = [=](){
-		QMessageBox::warning( this, "Hydrogen", tr( "No valid song selected!" ) );
+		DialogProvider::warning( this, "Hydrogen", tr( "No valid song selected!" ) );
 		m_pPlayButton->setChecked( false );
 	};
 
@@ -1163,9 +1156,6 @@ void PlaylistEditor::onPreferencesChanged( const H2Core::Preferences::Changes& c
 		updateIcons();
 	}
 	
-	if ( changes & H2Core::Preferences::Changes::ShortcutTab ) {
-		populateMenuBar();
-	}
 }
 
 PlaylistTableWidget::PlaylistTableWidget( QWidget* pParent )
@@ -1322,6 +1312,17 @@ void PlaylistTableWidget::dropEvent( QDropEvent* pEvent ) {
 	}
 
 	HydrogenApp::get_instance()->getPlaylistEditor()->moveRow( nFrom, nTo );
+}
+
+void PlaylistTableWidget::loadRow( int nRow ) {
+	if ( nRow < 0 || nRow >= rowCount() ) {
+		ERRORLOG( QString( "Row [%1] out of bound [0,%2]" )
+					  .arg( nRow )
+					  .arg( rowCount() - 1 ) );
+		return;
+	}
+	setCurrentCell( nRow, 0 );
+	loadCurrentRow();
 }
 
 void PlaylistTableWidget::loadCurrentRow() {

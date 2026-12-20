@@ -62,6 +62,7 @@ class MidiActionTest : public CppUnit::TestCase {
 	CPPUNIT_TEST( testLoadPrevDrumkitActionNoSong );
 	CPPUNIT_TEST( testMasterVolumeAbsoluteAction );
 	CPPUNIT_TEST( testMasterVolumeRelativeAction );
+	CPPUNIT_TEST( testMasterVolumeRelativeActionStaysInRange );
 	CPPUNIT_TEST( testMuteAction );
 	CPPUNIT_TEST( testMuteToggleAction );
 	CPPUNIT_TEST( testNextBarAction );
@@ -94,6 +95,7 @@ class MidiActionTest : public CppUnit::TestCase {
 	CPPUNIT_TEST( testStripSoloToggleAction );
 	CPPUNIT_TEST( testStripVolumeAbsoluteAction );
 	CPPUNIT_TEST( testStripVolumeRelativeAction );
+	CPPUNIT_TEST( testStripVolumeRelativeActionStaysInRange );
 	CPPUNIT_TEST( testTapTempoAction );
 	CPPUNIT_TEST( testToggleMetronomeAction );
 	CPPUNIT_TEST( testUndoAction );
@@ -128,6 +130,7 @@ class MidiActionTest : public CppUnit::TestCase {
 	void testLoadPrevDrumkitActionNoSong();
 	void testMasterVolumeAbsoluteAction();
 	void testMasterVolumeRelativeAction();
+	void testMasterVolumeRelativeActionStaysInRange();
 	void testMuteAction();
 	void testMuteToggleAction();
 	void testNextBarAction();
@@ -160,6 +163,7 @@ class MidiActionTest : public CppUnit::TestCase {
 	void testStripSoloToggleAction();
 	void testStripVolumeAbsoluteAction();
 	void testStripVolumeRelativeAction();
+	void testStripVolumeRelativeActionStaysInRange();
 	void testTapTempoAction();
 	// For MidiAction::Type::TimingClockTick there is a specialized unit
 	// test in MidiDriver test.

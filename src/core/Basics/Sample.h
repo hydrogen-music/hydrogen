@@ -139,7 +139,7 @@ class Sample : public H2Core::Object<Sample> {
 		Rubberband()
 			: bUse( false ),
 			  fLengthInBeats( 1.0 ),
-			  fSemitonesToShift( 1.0 ),
+			  fSemitonesToShift( 0.0 ),
 			  nCrispness( 4 ) {};
 		Rubberband( const Rubberband* other )
 			: bUse( other->bUse ),

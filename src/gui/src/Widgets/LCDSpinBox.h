@@ -27,6 +27,8 @@
 #include <QtGui>
 #include <QDoubleSpinBox>
 
+#include <array>
+
 #include "Modifier.h"
 
 #include <core/Basics/Event.h>
@@ -111,6 +113,12 @@ public:
 	
 	bool getIsActive() const;
 	void setIsActive( bool bIsActive );
+	/** Changes the value by @a nSteps steps, as an arrow key press does,
+	 * including stepping into and out of an "off" value. The value is
+	 * clamped to the range of the widget. A pattern size denominator steps
+	 * through #patternSizeDenominators and a numerator does not step below
+	 * one. */
+	void stepValue( int nSteps );
 
 	bool getIsHovered() const;
 
@@ -133,6 +141,16 @@ signals:
 	
 private:
 	double nextValueInPatternSizeDenominator( bool bUp, bool bAccelerated );
+	/** The entry of #patternSizeDenominators @a nSteps entries away from the
+	 * current value, which does not have to be one of them. Stops at both
+	 * ends. */
+	double steppedPatternSizeDenominator( int nSteps ) const;
+
+	/** Denominators offered by stepping through a pattern size
+	 * denominator. */
+	static constexpr std::array<int, 14> patternSizeDenominators{
+		1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 192
+	};
 	void updateStyleSheet();
 
 	QSize m_size;

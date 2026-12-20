@@ -76,6 +76,9 @@ class ComponentView : public QWidget,
 		static constexpr int nWaveDisplayHeight = 58;
 		static constexpr int nLabelHeight = 10;
 		static constexpr int nMargin = 7;
+		/** Range of the layer gain rotary. */
+		static constexpr float fLayerGainMinimum = 0.0;
+		static constexpr float fLayerGainMaximum = 5.0;
 		static constexpr int nExpandedHeight =
 			ComponentView::nVerticalSpacing * 7 +
 			ComponentView::nHeaderHeight +
@@ -102,6 +105,50 @@ class ComponentView : public QWidget,
 		void expand();
 		void collapse();
 
+		/** Whether shortcuts of the component editor act on this view. It is
+		 * highlighted. */
+		bool getIsCurrent() const;
+		void setIsCurrent( bool bIsCurrent );
+
+		/** @name Component toolbar
+		 * Also used by the shortcuts of the component editor. @{ */
+		void toggleExpanded();
+		/** Starts the inline edit of the component name. */
+		void startRenaming();
+		void duplicateComponent();
+		void deleteComponent();
+		void toggleMute();
+		void toggleSolo();
+		/** Changes the gain by @a nSteps keyboard steps of its rotary. */
+		void stepGain( int nSteps );
+		/** Switches to the next sample selection algorithm. */
+		void cycleSampleSelection();
+		/** @} */
+
+		/** @name Layer toolbar
+		 * Also used by the shortcuts of the component editor. Except for
+		 * addNewLayer(), they act on the selected layer. @{ */
+		/** Whether there is a layer at the selected index. */
+		bool hasSelectedLayer() const;
+		/** Opens an #AudioFileBrowser to add layers. */
+		void addNewLayer();
+		/** Inserts a copy of the selected layer after it and selects it. */
+		void duplicateLayer();
+		void removeLayerButtonClicked();
+		void toggleLayerMute();
+		void toggleLayerSolo();
+		/** Change the layer properties by @a nSteps keyboard steps of their
+		 * rotaries. */
+		void stepLayerGain( int nSteps );
+		void stepLayerPitchCoarse( int nSteps );
+		void stepLayerPitchFine( int nSteps );
+		/** Sets the gain by its rotary, as turning it does. */
+		void setLayerGain( float fGain );
+		/** Sets the pitch in semitones, as the coarse and fine rotaries do
+		 * together. Clamped to the pitch range. */
+		void setLayerPitch( float fPitch );
+		/** @} */
+
 		std::shared_ptr<H2Core::InstrumentComponent> getComponent() const;
 		LayerPreview* getLayerPreview() const;
 		int getSelectedLayer() const;
@@ -123,11 +170,10 @@ class ComponentView : public QWidget,
 
 	signals:
 		void expandedOrCollapsed();
+		/** The mouse was pressed somewhere within the view. */
+		void pressed();
 
 	private slots:
-		void deleteComponent();
-		void addNewLayer();
-		void removeLayerButtonClicked();
 		void sampleSelectionChanged( int );
 		void waveDisplayDoubleClicked( QWidget *pRef );
 
@@ -137,6 +183,8 @@ class ComponentView : public QWidget,
 		 * callbacks) so a gesture forms a single undo step once the pointer
 		 * leaves the view. */
 		void leaveEvent( QEvent* ev ) override;
+		bool eventFilter( QObject* pWatched, QEvent* pEvent ) override;
+		void mousePressEvent( QMouseEvent* pEvent ) override;
 
 	private:
 		/** Resolve the selected instrument's index and this view's component
@@ -147,6 +195,7 @@ class ComponentView : public QWidget,
 		int m_nSelectedLayer;
 
 		bool m_bIsExpanded;
+		bool m_bIsCurrent;
 
 		void updateActivation();
 		void updatePitchDisplay();
@@ -201,6 +250,9 @@ class ComponentView : public QWidget,
 
 inline bool ComponentView::getIsExpanded() const {
 	return m_bIsExpanded;
+}
+inline bool ComponentView::getIsCurrent() const {
+	return m_bIsCurrent;
 }
 inline std::shared_ptr<H2Core::InstrumentComponent> ComponentView::getComponent() const {
 	return m_pComponent;

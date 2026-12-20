@@ -40,6 +40,7 @@
 #include <core/Basics/Note.h>
 #include <core/Basics/Pattern.h>
 #include <core/Basics/PatternList.h>
+#include <core/Basics/Song.h>
 #include <core/CoreActionController.h>
 #include <core/Helpers/Filesystem.h>
 #include <core/License.h>
@@ -456,7 +457,9 @@ class SE_editTimelineAction : public QUndoCommand {
 		bool bTempoMarkerPresent
 	)
 	{
-		setText( QObject::tr( "Edit tempo marker" ) );
+		setText( HydrogenApp::get_instance()
+					 ->getCommonStrings()
+					 ->getActionEditTempoMarker() );
 		m_nOldColumn = nOldColumn;
 		m_nNewColumn = nNewColumn;
 		m_fOldBpm = fOldBpm;
@@ -594,11 +597,166 @@ class SE_tempoChangeAction : public QUndoCommand {
 	float m_fOldBpm;
 };
 
+/** \ingroup docGUI
+ * Switches between pattern and song mode. The mode is stored in the song. */
+class SE_setSongModeAction : public QUndoCommand {
+   public:
+	explicit SE_setSongModeAction( H2Core::Song::Mode newMode )
+		: m_newMode( newMode )
+	{
+		const auto pCommonStrings =
+			HydrogenApp::get_instance()->getCommonStrings();
+		setText(
+			newMode == H2Core::Song::Mode::Song
+				? pCommonStrings->getSongMode()
+				: pCommonStrings->getPatternMode()
+		);
+	}
+	virtual void undo() { activate( m_newMode != H2Core::Song::Mode::Song ); }
+	virtual void redo() { activate( m_newMode == H2Core::Song::Mode::Song ); }
+
+   private:
+	static void activate( bool bSongMode )
+	{
+		HydrogenApp::pEngine()->getCoreActionController()->activateSongMode(
+			bSongMode
+		);
+	}
+
+	H2Core::Song::Mode m_newMode;
+};
+
+/** Enables or disables looping of the song. */
+class SE_setLoopModeAction : public QUndoCommand {
+   public:
+	/** @a sText is the status message of the toolbar button. */
+	SE_setLoopModeAction( bool bActivate, const QString& sText )
+		: m_bActivate( bActivate )
+	{
+		setText( sText );
+	}
+	virtual void undo() { activate( !m_bActivate ); }
+	virtual void redo() { activate( m_bActivate ); }
+
+   private:
+	static void activate( bool bActivate )
+	{
+		HydrogenApp::pEngine()->getCoreActionController()->activateLoopMode(
+			bActivate
+		);
+	}
+
+	bool m_bActivate;
+};
+
+/** Activates or deactivates the Timeline. */
+class SE_activateTimelineAction : public QUndoCommand {
+   public:
+	/** @a sText is the status message of the Timeline button. */
+	SE_activateTimelineAction( bool bActivate, const QString& sText )
+		: m_bActivate( bActivate )
+	{
+		setText( sText );
+	}
+	virtual void undo() { activate( !m_bActivate ); }
+	virtual void redo() { activate( m_bActivate ); }
+
+   private:
+	static void activate( bool bActivate )
+	{
+		HydrogenApp::pEngine()->getCoreActionController()->activateTimeline(
+			bActivate
+		);
+		HydrogenApp::pEngine()->setSongModified( true );
+	}
+
+	bool m_bActivate;
+};
+
+/** Selected or stacked pattern mode, as its buttons in the song editor
+ * set it. */
+class SE_setPatternModeAction : public QUndoCommand {
+   public:
+	SE_setPatternModeAction(
+		H2Core::Song::PatternMode oldMode,
+		H2Core::Song::PatternMode newMode
+	)
+		: m_oldMode( oldMode ), m_newMode( newMode )
+	{
+		const auto pCommonStrings =
+			HydrogenApp::get_instance()->getCommonStrings();
+		setText(
+			newMode == H2Core::Song::PatternMode::Stacked
+				? pCommonStrings->getStackedPatternMode()
+				: pCommonStrings->getSelectedPatternMode()
+		);
+	}
+	virtual void undo() { HydrogenApp::pEngine()->setPatternMode( m_oldMode ); }
+	virtual void redo() { HydrogenApp::pEngine()->setPatternMode( m_newMode ); }
+
+   private:
+	H2Core::Song::PatternMode m_oldMode;
+	H2Core::Song::PatternMode m_newMode;
+};
+
+/** Locks or unlocks the pattern editor in song mode. */
+class SE_setPatternEditorLockedAction : public QUndoCommand {
+   public:
+	SE_setPatternEditorLockedAction( bool bLocked ) : m_bLocked( bLocked )
+	{
+		setText( HydrogenApp::get_instance()
+					 ->getCommonStrings()
+					 ->getActionTogglePatternEditorLock() );
+	}
+	virtual void undo()
+	{
+		HydrogenApp::pEngine()->setIsPatternEditorLocked( !m_bLocked );
+	}
+	virtual void redo()
+	{
+		HydrogenApp::pEngine()->setIsPatternEditorLocked( m_bLocked );
+	}
+
+   private:
+	bool m_bLocked;
+};
+
 // ~time line commands
 //=====================================================================================================================================
 // pattern editor commands
 
 /** \ingroup docGUI*/
+/** Selects an entry of the grid resolution combo box of the pattern
+ * editor. */
+class SE_setGridResolutionAction : public QUndoCommand {
+   public:
+	SE_setGridResolutionAction(
+		int nOldIndex,
+		int nNewIndex,
+		const QString& sText
+	)
+		: m_nOldIndex( nOldIndex ), m_nNewIndex( nNewIndex )
+	{
+		setText( sText );
+	}
+	virtual void undo()
+	{
+		HydrogenApp::get_instance()
+			->getPatternEditorPanel()
+			->setGridResolutionIndex( m_nOldIndex );
+	}
+	virtual void redo()
+	{
+		HydrogenApp::get_instance()
+			->getPatternEditorPanel()
+			->setGridResolutionIndex( m_nNewIndex );
+	}
+
+   private:
+	int m_nOldIndex;
+	int m_nNewIndex;
+};
+
 class SE_addOrRemoveNoteAction : public QUndoCommand {
    public:
 	SE_addOrRemoveNoteAction(
@@ -1172,6 +1330,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 						.arg( sName )
 				);
+				break;
 			case Type::ReplaceLayer:
 				setText(
 					QString( "%1 [%2]: [%3]" )
@@ -1180,6 +1339,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 						.arg( sName )
 				);
+				break;
 			case Type::DuplicateLayer:
 				setText(
 					QString( "%1 [%2]" )
@@ -1187,6 +1347,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						) )
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 				);
+				break;
 			case Type::DeleteLayer:
 				setText(
 					QString( "%1 [%2]: [%3]" )
@@ -1194,6 +1355,7 @@ class SE_replaceInstrumentAction : public QUndoCommand {
 						.arg( pNew != nullptr ? pNew->getName() : "nullptr" )
 						.arg( sName )
 				);
+				break;
 			case Type::EditLayer:
 				setText(
 					QString( "%1 [%2]: [%3]" )
@@ -1607,12 +1769,14 @@ class SE_replaceMidiEventsAction : public QUndoCommand {
 /** Short-cut action since slider changes are to most frequent loop changes. */
 class SE_changeSliderAction : public QUndoCommand {
    public:
+	/** @a oldLoops are the loops before the change. Moving a marker may push
+	 * the others, so undo restores all of them. */
 	SE_changeSliderAction(
 		SampleEditor::Slider slider,
-		long long nOldFrame,
+		const H2Core::Sample::Loops& oldLoops,
 		long long nNewFrame
 	)
-		: m_slider( slider ), m_nNewFrame( nNewFrame ), m_nOldFrame( nOldFrame )
+		: m_slider( slider ), m_nNewFrame( nNewFrame ), m_oldLoops( oldLoops )
 	{
 		setText( QString( "%1: [%2]" )
 					 .arg( QObject::tr( "Modify slider in sample editor" ) )
@@ -1641,21 +1805,14 @@ class SE_changeSliderAction : public QUndoCommand {
 		if ( pSampleEditor == nullptr ) {
 			return;
 		}
-		if ( m_slider == SampleEditor::Slider::Start ) {
-			pSampleEditor->setLoopStartFrame( m_nOldFrame );
-		}
-		else if ( m_slider == SampleEditor::Slider::Loop ) {
-			pSampleEditor->setLoopLoopFrame( m_nOldFrame );
-		}
-		else if ( m_slider == SampleEditor::Slider::End ) {
-			pSampleEditor->setLoopEndFrame( m_nOldFrame );
-		}
+		pSampleEditor->setLoops( m_oldLoops );
+		pSampleEditor->setSelectedSlider( m_slider );
 	}
 
    private:
 	SampleEditor::Slider m_slider;
-	long long m_nOldFrame;
 	long long m_nNewFrame;
+	H2Core::Sample::Loops m_oldLoops;
 };
 
 /** More general action for all loop-specific stuff apart from frames. */

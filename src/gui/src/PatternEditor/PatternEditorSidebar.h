@@ -69,6 +69,11 @@ class SidebarLabel : public QLineEdit, public H2Core::Object<SidebarLabel> {
 
 	/** Text will be cleared on showPlusSign() */
 	void setText( const QString& sNewText );
+	/** The whole text. text() is shortened to fit the width while not
+	 * editing. */
+	const QString& getFullText() const { return m_sText; }
+	/** Makes the label editable and shows the whole text for editing. */
+	void startEditing();
 	/** Indicator to show add something new. Icon is cleared on setText() */
 	void setShowPlusSign( bool bShowPlusSign );
 	bool isShowingPlusSign() const;
@@ -149,6 +154,8 @@ class SidebarRow : public QWidget,
 	explicit SidebarRow( QWidget* pParent, const DrumPatternRow& row );
 
 	void set( const DrumPatternRow& row );
+	/** Opens the inline editor of the instrument name. */
+	void editInstrumentName();
 	void setBelowSelection( bool bBelowSelection );
 	void setBorder( Border border );
 	void setDimed( bool bDimed );
@@ -244,6 +251,8 @@ class PatternEditorSidebar : public QWidget,
 	void updateTypeLabelVisibility( bool bVisible );
 
 	void dimRows( bool bDim );
+	/** Opens the inline editor of the instrument name in row @a nRow. */
+	void editInstrumentName( int nRow );
 
 	// EventListener
 	void instrumentMuteSoloChangedEvent( int ) override;

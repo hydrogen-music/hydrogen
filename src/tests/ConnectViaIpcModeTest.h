@@ -78,7 +78,7 @@ class ConnectViaIpcModeTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testOnTapTempoAccelEventForwardsToEngine );
 	CPPUNIT_TEST( testSetIsTimelineActivatedForwardsToEngine );
 	CPPUNIT_TEST( testSetPatternModeForwardsToEngine );
-	CPPUNIT_TEST( testLoadPlaybackTrackForwardsToEngine );
+	CPPUNIT_TEST( testAddPlaybackTrackForwardsToEngine );
 	CPPUNIT_TEST( testSetDrumkitModifiedForwardsToEngine );
 	CPPUNIT_TEST( testSetPatternModifiedForwardsToEngine );
 	CPPUNIT_TEST( testSetIsPatternEditorLockedForwardsToEngine );
@@ -148,7 +148,7 @@ public:
 	void testOnTapTempoAccelEventForwardsToEngine();
 	void testSetIsTimelineActivatedForwardsToEngine();
 	void testSetPatternModeForwardsToEngine();
-	void testLoadPlaybackTrackForwardsToEngine();
+	void testAddPlaybackTrackForwardsToEngine();
 	void testSetDrumkitModifiedForwardsToEngine();
 	void testSetPatternModifiedForwardsToEngine();
 	void testSetIsPatternEditorLockedForwardsToEngine();

@@ -23,8 +23,10 @@
 #ifndef H2C_PATTERN_H
 #define H2C_PATTERN_H
 
+#include <functional>
 #include <memory>
 #include <set>
+#include <vector>
 
 #include <core/Basics/DrumkitMap.h>
 #include <core/Basics/Instrument.h>
@@ -218,6 +220,17 @@ class Pattern : public H2Core::Object<Pattern> {
 		int nPosition,
 		Instrument::Id id,
 		const Instrument::Type& sType
+	) const;
+	/**
+	 * Positions from 0 up to #m_nLength, @a nStep ticks apart, at which
+	 * there is no note @a isTarget holds for. Used to fill a row of the
+	 * pattern editor.
+	 *
+	 * eturn ascending positions or an empty vector if @a nStep is not
+	 *   positive. */
+	std::vector<int> findFreePositions(
+		int nStep,
+		const std::function<bool( std::shared_ptr<Note> )>& isTarget
 	) const;
 	/**
 	 * Search for a note at a given index within #m_notes which correspond

@@ -390,6 +390,43 @@ class PatternEditorPanel : public QWidget,
 		H2Core::Note::Pitch = H2Core::Note::Pitch::Invalid
 	);
 
+	/** Functions of the popup menus of #PatternEditorSidebar and
+	 * #PitchSidebar. Each acts on a single row. */
+	enum class RowAction {
+		/** In the current pattern. */
+		ClearNotes,
+		FillAllNotes,
+		FillEverySecondNote,
+		FillEveryThirdNote,
+		FillEveryFourthNote,
+		FillEverySixthNote,
+		FillEveryEighthNote,
+		FillEveryTwelfthNote,
+		FillEverySixteenthNote,
+		SelectNotes,
+		CutNotesAllPatterns,
+		CopyNotesAllPatterns,
+		PasteNotesAllPatterns,
+		ClearNotesAllPatterns,
+		DuplicateInstrument,
+		/** Opens the inline editor of the instrument name. */
+		RenameInstrument,
+		DeleteInstrument
+	};
+	/** Applies @a action to row @a nRow.
+	 *
+	 * @param pitch In the #PianoRollEditor, the line of the row to act on.
+	 *   #H2Core::Note::Pitch::Invalid stands for all lines. The instrument
+	 *   actions ignore it. */
+	void applyRowAction(
+		RowAction action,
+		int nRow,
+		H2Core::Note::Pitch pitch = H2Core::Note::Pitch::Invalid
+	);
+	/** Shows the key of the shortcut of @a action in the popup entry
+	 * @a pEntry. */
+	static void bindRowAction( QAction* pEntry, RowAction action );
+
 	int getResolution() const;
 	bool isQuantized() const;
 	bool isUsingTriplets() const;
@@ -433,6 +470,31 @@ class PatternEditorPanel : public QWidget,
 	Editor::Instance getInstance() const;
 	void setInstance( Editor::Instance instance );
 
+	/** Act like the widgets of the tool bar. */
+	void toggleEditMode();
+	void setHearNewNotes( bool bHear );
+	void setQuantizeEvents( bool bQuantize );
+	/** Moves by @a nSteps entries of the resolution combo box, skipping
+	 * separators and stopping at both ends. Successive calls are merged
+	 * into one undo step. */
+	void stepGridResolution( int nSteps );
+	/** Applies entry @a nIndex of the resolution combo box without adding
+	 * an undo step. */
+	void setGridResolutionIndex( int nIndex );
+	/** Moves by @a nSteps entries of the note property combo box, stopping
+	 * at both ends. */
+	void stepNoteProperty( int nSteps );
+	void zoomIn();
+	void zoomOut();
+	/** Step the spin boxes of the pattern size like the arrow keys do. Like
+	 * all changes of the pattern size, successive ones are merged into one
+	 * undo step. */
+	void stepPatternSizeNumerator( int nSteps );
+	void stepPatternSizeDenominator( int nSteps );
+	/** Selects the row of instrument @a nInstrument of the kit, like a
+	 * click on it in the sidebar. Out of range numbers are clamped. */
+	void selectInstrument( int nInstrument );
+
 	DragType getDragType() const;
 	void setDragType( DragType dragType );
 	std::shared_ptr<H2Core::Note> getTransientDragNote() const;
@@ -441,20 +503,20 @@ class PatternEditorPanel : public QWidget,
    public slots:
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
 
-   private slots:
-	void gridResolutionChanged( int nSelected );
-	void propertiesComboChanged( int nSelected );
+   private:
+	/** Adds an undo step selecting entry @a nIndex of the resolution combo
+	 * box. */
+	void changeGridResolution( int nIndex );
+	/** Entry of the resolution combo box of the current grid. */
+	int gridResolutionIndex() const;
 
-	void hearNotesBtnClick();
-	void quantizeEventsBtnClick();
+   private slots:
+	void propertiesComboChanged( int nSelected );
 
 	void syncToExternalHorizontalScrollbar( int );
 	void contentsMoving( int dummy );
 	void on_patternEditorVScroll( int );
 	void on_patternEditorHScroll( int );
-
-	void zoomInBtnClicked();
-	void zoomOutBtnClicked();
 
 	void patternSizeChanged( double );
 	void switchPatternSizeFocus();
@@ -521,6 +583,8 @@ class PatternEditorPanel : public QWidget,
 
 	// ruler
 	QScrollArea* m_pRulerScrollView = nullptr;
+	/** Created after the constructor already called updatePatternInfo(),
+	 * which only resizes the ruler once it exists. */
 	PatternEditorRuler* m_pPatternEditorRuler = nullptr;
 
 	// instr list

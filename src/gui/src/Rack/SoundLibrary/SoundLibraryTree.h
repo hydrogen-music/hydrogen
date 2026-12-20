@@ -32,6 +32,7 @@
 
 #include <core/Helpers/Filesystem.h>
 #include <core/Object.h>
+#include <core/Preferences/Shortcuts.h>
 #include <core/SoundLibrary/SoundLibraryInfo.h>
 
 #include "../../Widgets/WidgetWithScalableFont.h"
@@ -53,12 +54,26 @@ class SoundLibraryTree : public QTreeWidget,
 
 	const std::map<QTreeWidgetItem*, std::shared_ptr<H2Core::SoundLibraryInfo>>&
 	getRegistry() const;
+	H2Core::SoundLibraryInfo::Type getType() const;
 
 	void updateFont();
 	void updateInfo();
 	void updateRegistry();
 
 	static void addDirToLibrary( const QString& sDirPath );
+
+	/** Makes the visible item above / below the current one current, as a
+	 * click would, without previewing an instrument. Stops at both ends.
+	 * Without a current item, the first visible item becomes current. The
+	 * tree gets the focus, which marks the current item. */
+	void selectAdjacentItem( bool bBelow );
+	/** Expands / collapses the current item in case it has children. The
+	 * tree gets the focus. */
+	void setCurrentItemExpanded( bool bExpanded );
+	/** Triggers the entry of @a action in the context menu of the current
+	 * item, like a click on it. Does nothing in case the menu lacks the
+	 * entry or it is disabled. */
+	void triggerMenuEntry( H2Core::Shortcuts::Action action );
 	static void removeDirFromLibrary( const QString& sDirPath );
 
    public slots:
@@ -114,8 +129,14 @@ class SoundLibraryTree : public QTreeWidget,
 		const QFont& dirFont
 	);
 	void recursivelyUpdateFont( QTreeWidgetItem* pItem );
+	/** Context menu of the current item, with its entries enabled or
+	 * disabled for the current selection. nullptr in case it has none. */
+	QMenu* popupMenu();
 
 	void mousePressEvent( QMouseEvent* event ) override;
+	/** Leaves keys bound to shortcuts to the #ShortcutHandler, which would
+	 * otherwise be taken by the tree, e.g. for its keyboard search. */
+	void keyPressEvent( QKeyEvent* pEvent ) override;
 	void mouseMoveEvent( QMouseEvent* event ) override;
 
 	SoundLibraryPanel* m_pSoundLibraryPanel;
@@ -154,6 +175,8 @@ class SoundLibraryTree : public QTreeWidget,
 	/** Actions that remain available when multiple items are selected. All
 	 * other actions will be hidden in multi-select context. */
 	QSet<QAction*> m_multiSelectActions;
+	/** Shortcut actions of the context menu entries. */
+	std::map<QAction*, H2Core::Shortcuts::Action> m_menuEntries;
 
 	QPoint m_dragStartPosition;
 };
@@ -163,6 +186,10 @@ inline const std::
 	SoundLibraryTree::getRegistry() const
 {
 	return m_registry;
+}
+inline H2Core::SoundLibraryInfo::Type SoundLibraryTree::getType() const
+{
+	return m_type;
 }
 
 #endif

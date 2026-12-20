@@ -160,7 +160,9 @@ AudioFileBrowser::AudioFileBrowser(
 		//
 		// The 50 is a heuristic that worked on my machine. This might
 		// need a little more tweaking.
-		QTimer::singleShot( 50, [this] {
+		// With the dialog as context the timer is canceled if the dialog
+		// is closed and deleted earlier.
+		QTimer::singleShot( 50, this, [this] {
 			m_pTree->scrollTo(
 				m_pDirModel->index( m_sFileName ),
 				QAbstractItemView::PositionAtCenter
@@ -567,8 +569,13 @@ void AudioFileBrowser::stopPlayback()
 	m_pWaveDisplay->setRenderPlayhead( false );
 	m_pWaveDisplay->setPlayheadPosition( 0 );
 
-	HydrogenApp::pEngine()->getCoreActionController()->
-		releasePlayingNotes( m_pPreviewInstrument->getUuid() );
+	// Only set once a sample was selected. The destructor calls this method
+	// as well, e.g. when the dialog is closed without selecting anything.
+	if ( m_pPreviewInstrument != nullptr ) {
+		HydrogenApp::pEngine()->getCoreActionController()->releasePlayingNotes(
+			m_pPreviewInstrument->getUuid()
+		);
+	}
 
 	updateIcons();
 }

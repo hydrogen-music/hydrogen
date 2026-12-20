@@ -1596,8 +1596,11 @@ bool CoreActionController::setSong( std::shared_ptr<Song> pSong, Event::Trigger 
 		// empty songs - created and set when hitting "New Song" in
 		// the main menu - aren't listed either.
 
-		if ( pSong->getPath() ==
-			 Filesystem::emptyPath( Filesystem::Artifact::Song ) ) {
+		// Songs without a path, like demos opened as scratch copies (used
+		// within unit tests), can not be reopened from the list either.
+		if ( pSong->getPath().isEmpty() ||
+			 pSong->getPath() ==
+				 Filesystem::emptyPath( Filesystem::Artifact::Song ) ) {
 			// To indicate that the user closed the previous song in favor of a
 			// new one, we store an empty string. This way the changes from the
 			// empty song can be recovered.
@@ -1615,8 +1618,10 @@ bool CoreActionController::setSong( std::shared_ptr<Song> pSong, Event::Trigger 
 		m_pHydrogen->getEventQueue()->pushEvent( Event::Type::UpdateSong, 0 );
 	}
 
-	// In case the song is read-only, autosave won't work.
-	if ( !Filesystem::fileWritable( pSong->getPath(), true ) ) {
+	// In case the song is read-only, autosave won't work. A song without a
+	// path is not associated with any file yet.
+	if ( !pSong->getPath().isEmpty() &&
+		 !Filesystem::fileWritable( pSong->getPath(), true ) ) {
 		WARNINGLOG(
 			QString( "You don't have permissions to write to the song found in "
 					 "path [%1]. It will be opened as read-only (no autosave)."

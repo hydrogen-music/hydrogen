@@ -1,5 +1,11 @@
 
+# The GUI is compiled once into an OBJECT library and linked into both the
+# shipped `hydrogen` binary and the in-process GUI tests (ADR 0041). An OBJECT
+# library produces no library file, so nothing new is installed or shipped.
 file(GLOB_RECURSE hydrogen_SRCS src/*.cpp src/*.h)
+set(hydrogen_main_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
+set(hydrogen_gui_SRCS ${hydrogen_SRCS})
+list(REMOVE_ITEM hydrogen_gui_SRCS ${hydrogen_main_SRC})
 
 # add undiscovered dependencies to generated config.h
 include(AddFileDependencies)
@@ -40,7 +46,7 @@ if(APPLE)
   	# set where in the bundle to put the icns file
 	set_source_files_properties(${CMAKE_SOURCE_DIR}/data/img/gray/icon.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 	# include the icns file in the target
-	set(hydrogen_SRCS ${hydrogen_SRCS} ${CMAKE_SOURCE_DIR}/data/img/gray/icon.icns)
+	set(hydrogen_bundle_SRCS ${CMAKE_SOURCE_DIR}/data/img/gray/icon.icns)
 	
 	#copy the data folder
     file(COPY ${CMAKE_SOURCE_DIR}/data DESTINATION hydrogen.app/Contents/Resources PATTERN ".svn" EXCLUDE PATTERN i18n EXCLUDE)
@@ -54,7 +60,28 @@ if(WIN32)
         ${CMAKE_BINARY_DIR}/windows/version.rc @ONLY )
 endif()
 
-add_executable(hydrogen WIN32 MACOSX_BUNDLE ${hydrogen_SRCS} ${hydrogen_MOC} ${hydrogen_UIS_H} ${CMAKE_SOURCE_DIR}/windows/icon.rc)
+add_library(hydrogen-gui-objects OBJECT ${hydrogen_gui_SRCS})
+set_property(TARGET hydrogen-gui-objects PROPERTY CXX_STANDARD 17)
+target_link_libraries(hydrogen-gui-objects PUBLIC
+	hydrogen-core-${VERSION}
+	Qt${QT_VERSION_MAJOR}::Network
+	Qt${QT_VERSION_MAJOR}::Widgets
+	Qt${QT_VERSION_MAJOR}::Svg
+)
+if(Backtrace_FOUND)
+	target_link_libraries(hydrogen-gui-objects PUBLIC
+		${Backtrace_LIBRARIES}
+	)
+endif()
+
+# Precompiled headers for Qt and std::vector. These dramatically reduce GUI build times
+target_precompile_headers(hydrogen-gui-objects
+	PUBLIC
+		<QtGui>
+		<QtWidgets>
+		<vector> )
+
+add_executable(hydrogen WIN32 MACOSX_BUNDLE ${hydrogen_main_SRC} ${hydrogen_bundle_SRCS} ${CMAKE_SOURCE_DIR}/windows/icon.rc)
 if(WIN32)
     target_sources( hydrogen PRIVATE ${CMAKE_BINARY_DIR}/windows/version.rc )
 endif()
@@ -98,12 +125,7 @@ if(APPLE)
 
 endif()
 
-target_link_libraries(hydrogen
-	hydrogen-core-${VERSION}
-    Qt${QT_VERSION_MAJOR}::Network
-	Qt${QT_VERSION_MAJOR}::Widgets
-	Qt${QT_VERSION_MAJOR}::Svg
-)
+target_link_libraries(hydrogen PRIVATE hydrogen-gui-objects)
 
 # A static Qt only contains the platform plugins that are explicitly linked
 # into an executable. The headless smoke tests below run this binary with
@@ -117,25 +139,26 @@ if(QT_VERSION_MAJOR VERSION_GREATER_EQUAL 6)
 	endif()
 endif()
 
-if(Backtrace_FOUND)
-	target_link_libraries(hydrogen
-		${Backtrace_LIBRARIES}
-	)
-endif()
-
-# Precompiled headers for Qt and std::vector. These dramatically reduce GUI build times
-if(${CMAKE_VERSION} VERSION_GREATER_EQUAL 3.16)
-	target_precompile_headers(hydrogen
-		PUBLIC
-			<QtGui>
-			<QtWidgets>
-			<vector> )
-endif()
-
-
-add_dependencies(hydrogen hydrogen-core-${VERSION})
 
 install(TARGETS hydrogen RUNTIME DESTINATION ${H2_BIN_PATH} BUNDLE DESTINATION ${H2_BIN_PATH})
+
+# Environment of the tests below, each of which starts at least one GUI
+# process: headless, with HOME pointing at _home so no user config
+# interferes, and with a temp dir of its own. Every GUI process removes
+# Hydrogen's temp dir when quitting (HydrogenApp::cleanupTemporaryFiles). With
+# a shared one, tests running in parallel pull it from under each other, and a
+# GUI starting without it blocks in a modal warning till the test times out.
+# Like for the in-process GUI tests (tests/CMakeLists.txt), the temp dir is set
+# via TMPDIR, so only for Unix targets.
+function(h2_set_gui_test_environment _test _home)
+	set(_environment "QT_QPA_PLATFORM=offscreen;HOME=${_home}")
+	if(NOT WIN32)
+		set(_tmp ${CMAKE_BINARY_DIR}/gui-test-tmp/${_test})
+		file(MAKE_DIRECTORY ${_tmp})
+		set(_environment "${_environment};TMPDIR=${_tmp}")
+	endif()
+	set_tests_properties(${_test} PROPERTIES ENVIRONMENT "${_environment}")
+endfunction()
 
 # GUI startup smoke test (ADR 0015/0016): launch the full GUI headless (Qt
 # offscreen platform), let it construct MainForm/HydrogenApp and tear down via
@@ -150,10 +173,8 @@ add_test(
 	COMMAND hydrogen --nosplash --child --quit-after-startup
 			-P ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( GuiStartup PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/gui-startup-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( GuiStartup PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( GuiStartup ${CMAKE_BINARY_DIR}/gui-startup-test-home )
 
 # Splash startup verification: launch the full GUI headless WITHOUT
 # --nosplash and require that the splash screen receives an event pass
@@ -172,10 +193,8 @@ add_test(
 	COMMAND hydrogen --verify-splash-shown --child
 			-P ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( SplashStartup PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/splash-startup-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( SplashStartup PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( SplashStartup ${CMAKE_BINARY_DIR}/splash-startup-test-home )
 
 # Connect-via-IPC mode abort smoke test (ADR 0016): `hydrogen --connect-via-ipc
 # <endpoint>` against an endpoint with no engine must abort cleanly (exit 1),
@@ -191,10 +210,8 @@ if ( UNIX )
 		COMMAND ${CMAKE_SOURCE_DIR}/tools/test_editor_bad_endpoint.sh
 				$<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data 3
 	)
-	set_tests_properties( EditorBadEndpoint PROPERTIES
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/gui-startup-test-home"
-		TIMEOUT 120
-	)
+	set_tests_properties( EditorBadEndpoint PROPERTIES TIMEOUT 120 )
+	h2_set_gui_test_environment( EditorBadEndpoint ${CMAKE_BINARY_DIR}/gui-startup-test-home )
 
 	# The crash Reporter must treat that clean failed-connect as a normal exit
 	# (propagate the code, no crash dialog), not a crash. Runs the full command
@@ -204,10 +221,8 @@ if ( UNIX )
 		COMMAND ${CMAKE_SOURCE_DIR}/tools/test_editor_reporter.sh
 				$<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data 3
 	)
-	set_tests_properties( EditorReporterCleanFailure PROPERTIES
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/gui-startup-test-home"
-		TIMEOUT 120
-	)
+	set_tests_properties( EditorReporterCleanFailure PROPERTIES TIMEOUT 120 )
+	h2_set_gui_test_environment( EditorReporterCleanFailure ${CMAKE_BINARY_DIR}/gui-startup-test-home )
 endif()
 
 # Connect-via-IPC attach integration test (ADR 0016/0018): the success counterpart
@@ -234,10 +249,8 @@ add_test(
 	NAME EditorAttach
 	COMMAND plugin_editor_smoke $<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( EditorAttach PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-attach-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( EditorAttach PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( EditorAttach ${CMAKE_BINARY_DIR}/editor-attach-test-home )
 
 # Plugin-host transport gating integration test (ADR 0026): the same live
 # plugin-host engine as EditorAttach, but the spawned editor runs
@@ -252,10 +265,8 @@ add_test(
 	COMMAND plugin_editor_smoke $<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 			--verify-transport-gating
 )
-set_tests_properties( EditorTransportGating PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-transport-gating-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( EditorTransportGating PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( EditorTransportGating ${CMAKE_BINARY_DIR}/editor-transport-gating-test-home )
 
 # Version-gate integration test (ADR 0018): the refusal counterpart to
 # EditorAttach. A minimal host harness serves a *fake* engine whose hello
@@ -280,14 +291,12 @@ add_test(
 	NAME EditorVersionMismatch
 	COMMAND editor_version_mismatch $<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 )
-set_tests_properties( EditorVersionMismatch PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-version-mismatch-test-home"
-	TIMEOUT 120
-)
+set_tests_properties( EditorVersionMismatch PROPERTIES TIMEOUT 120 )
+h2_set_gui_test_environment( EditorVersionMismatch ${CMAKE_BINARY_DIR}/editor-version-mismatch-test-home )
 
 # Editor-mode assert guard integration test (ADR 0033): spawns the GUI in
 # editor mode with --exercise-editor-paths, which dispatches every safe
-# Shortcuts::Action through MainForm::executeShortcut. If any action reaches
+# Shortcuts::Action through ShortcutHandler::executeShortcut. If any action reaches
 # an ASSERT_NO_EDITOR_MODE site, the macro calls assert(false) → SIGABRT,
 # killing the process — the test detects this as a crash and fails.
 # Debug-only: ASSERT_NO_EDITOR_MODE is a no-op in release builds.
@@ -306,10 +315,8 @@ if ( H2CORE_HAVE_DEBUG AND NOT NDEBUG )
 		COMMAND plugin_editor_assert_guard
 				$<TARGET_FILE:hydrogen> ${CMAKE_SOURCE_DIR}/data
 	)
-	set_tests_properties( EditorModeAssertGuard PROPERTIES
-		TIMEOUT 120
-		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/editor-assert-guard-test-home"
-	)
+	set_tests_properties( EditorModeAssertGuard PROPERTIES TIMEOUT 120 )
+	h2_set_gui_test_environment( EditorModeAssertGuard ${CMAKE_BINARY_DIR}/editor-assert-guard-test-home )
 endif()
 
 # Write-surface guard (ADR 0027, Phase 4.5 step 7): static source check that the
@@ -323,4 +330,8 @@ if ( UNIX )
 		COMMAND ${CMAKE_SOURCE_DIR}/tools/check_write_surface
 	)
 	set_tests_properties( WriteSurfaceGuard PROPERTIES TIMEOUT 60 )
+endif()
+
+if(H2CORE_HAVE_CPPUNIT)
+	add_subdirectory(tests)
 endif()

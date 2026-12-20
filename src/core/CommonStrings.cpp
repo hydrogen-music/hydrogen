@@ -227,9 +227,10 @@ CommonStrings::CommonStrings(){
 	  flexible.*/
 	m_sPitchFineLabel = tr( "Fine" );
 	/*: Text displayed below the rotary to adjust the random part of
-	  the instrument pitch in the Instrument Editor. Designed to hold
-	 six characters but flexible.*/
-	m_sPitchRandomLabel = tr( "Random" );
+	  the instrument pitch in the Instrument Editor, designed to hold six
+	  characters but flexible. Also the sample selection algorithm of the
+	  same name in the Component Editor.*/
+	m_sRandom = tr( "Random" );
 	/*: Text displayed below the rotary to adjust the instrument gain
 	 in the Instrument Editor. Designed to hold four characters but
 	 flexible.*/
@@ -468,6 +469,13 @@ CommonStrings::CommonStrings(){
 	/*: Displayed both as tooltip in the Preferences dialog >
 	  Shortcuts tab as well as window title.*/
 	m_sPreferencesShortcutCapture = tr( "Define a keybinding for the selected shortcut" );
+	/*: Header of the narrow column in the Preferences dialog > Shortcuts
+	 *  tab showing how many arguments a shortcut asks for. Keep it short. */
+	m_sPreferencesShortcutArguments = tr( "Args" );
+	/*: Tool tip of the header of the column in the Preferences dialog >
+	 *  Shortcuts tab showing how many arguments a shortcut asks for. */
+	m_sPreferencesShortcutArgumentsToolTip =
+		tr( "Number of arguments asked for when the shortcut is used" );
 	/*: Warning dialog shown when the Preferences dialog could not persist
 	  its changes to the user configuration (e.g. the file is locked by
 	  another process).*/
@@ -876,6 +884,54 @@ CommonStrings::CommonStrings(){
 	m_sActionSavePatternAs = tr( "Save Pattern as" );
 	/*: Shown in the undo history after removing a pattern. */
 	m_sActionRemovePattern = tr( "Delete pattern from list" );
+	/*: Pattern Editor popup menu entry aligning the selected notes to the
+	 *  current grid. Also shown in the undo history afterwards. */
+	m_sActionAlignNotesToGrid = tr( "Align notes to grid" );
+	/*: Pattern Editor popup menu entry randomizing the velocity of the
+	 *  selected notes. Also shown in the undo history afterwards. */
+	m_sActionRandomizeVelocity = tr( "Randomize velocity" );
+	/*: Song Editor pattern list popup menu entry opening a dialog to fill or
+	 *  clear a range of cells in the row of the pattern. Also used as the
+	 *  description of the corresponding keyboard shortcut. */
+	m_sActionFillClearCells = tr( "Fill/Clear cells" );
+	/*: Song Editor pattern list popup menu entry selecting all cells in the
+	 *  row of the pattern. Also used as the description of the
+	 *  corresponding keyboard shortcut. */
+	m_sActionSelectCells = tr( "Select cells" );
+	/*: Description of the keyboard shortcut selecting the pattern in the row
+	 *  below the selected one in the Song Editor. */
+	m_sActionSelectPatternBelow = tr( "Select pattern below" );
+	/*: Description of the keyboard shortcut selecting the pattern in the row
+	 *  above the selected one in the Song Editor. */
+	m_sActionSelectPatternAbove = tr( "Select pattern above" );
+	/*: Description of the keyboard shortcut selecting the row below the
+	 *  selected one in the Pattern Editor. */
+	m_sActionSelectRowBelow = tr( "Select row below" );
+	/*: Description of the keyboard shortcut selecting the row above the
+	 *  selected one in the Pattern Editor. */
+	m_sActionSelectRowAbove = tr( "Select row above" );
+	/*: Description of the keyboard shortcut moving the cursor of the piano
+	 *  roll to the next higher pitch. */
+	m_sActionSelectPitchAbove = tr( "Select pitch above" );
+	/*: Description of the keyboard shortcut moving the cursor of the piano
+	 *  roll to the next lower pitch. */
+	m_sActionSelectPitchBelow = tr( "Select pitch below" );
+	/*: Description of the keyboard shortcut making the component below the
+	 *  current one in the Component Editor the current one. */
+	m_sActionSelectNextComponent = tr( "Select next component" );
+	/*: Description of the keyboard shortcut making the component above the
+	 *  current one in the Component Editor the current one. */
+	m_sActionSelectPreviousComponent = tr( "Select previous component" );
+	/*: Description of the keyboard shortcut selecting the next layer of the
+	 *  current component in the Component Editor. */
+	m_sActionSelectNextLayer = tr( "Select next layer" );
+	/*: Description of the keyboard shortcut selecting the previous layer of
+	 *  the current component in the Component Editor. */
+	m_sActionSelectPreviousLayer = tr( "Select previous layer" );
+	/*: Tooltip of the button expanding or collapsing a component in the
+	 *  Component Editor and description of the corresponding keyboard
+	 *  shortcut. */
+	m_sActionShowHideLayers = tr( "Show/hide layers" );
 	/*: Shown in the undo history after editing which patterns a virtual
 	 * pattern is composed of. */
 	m_sActionModifyVirtualPatterns = tr( "Modify virtual patterns" );
@@ -974,9 +1030,59 @@ CommonStrings::CommonStrings(){
 	m_sActionSetMidiOutChannel = tr( "Set MIDI out channel" );
 	/*: Instrument MIDI-out note spin box - undo history entry and widget tooltip. */
 	m_sActionSetMidiOutNote = tr( "Set MIDI out note" );
+	/*: Main toolbar button activating pattern mode - tooltip, undo history
+	 *  entry and shortcut description. */
+	m_sPatternMode = tr( "Pattern Mode" );
+	/*: Main toolbar button activating song mode - tooltip, undo history entry
+	 *  and shortcut description. */
+	m_sSongMode = tr( "Song Mode" );
+	/*: Main toolbar button toggling the Rubber Band batch mode - tooltip and
+	 *  shortcut description. */
+	m_sRubberBandBatchMode =
+		tr( "Recalculate Rubberband modified samples if bpm will change" );
+	/*: Shortcut description of the IPC connection button in the main
+	 *  toolbar. */
+	m_sActionToggleIpcConnection =
+		tr( "Connect to/disconnect from headless engine" );
+	/*: Shortcut description of the buttons changing the type of note tapped
+	 *  in the BeatCounter of the main toolbar. */
+	m_sActionBeatCounterNoteLength = tr( "BeatCounter note length" );
+	/*: Shortcut description of the buttons changing the number of taps
+	 *  averaged in the BeatCounter of the main toolbar. */
+	m_sActionBeatCounterNumberOfTaps = tr( "BeatCounter number of taps" );
 	/*: Shown in the undo history adding or deleting an envelope point in the
 	 *  sample editor. */
 	m_sActionEditEnvelopePoint = tr( "Add or remove envelope point in sample editor" );
+	/*: Tool tip of the start frame spin box in the sample editor and
+	 *  shortcut description moving the start marker. */
+	m_sActionAdjustSampleStartFrame = tr( "Adjust sample start frame" );
+	/*: Tool tip of the loop frame spin box in the sample editor and
+	 *  shortcut description moving the loop marker. */
+	m_sActionAdjustSampleLoopFrame = tr( "Adjust sample loop begin frame" );
+	/*: Tool tip of the end frame spin box in the sample editor and shortcut
+	 *  description moving the end marker. */
+	m_sActionAdjustSampleEndFrame = tr( "Adjust sample and loop end frame" );
+	/*: Shortcut description changing the loop count in the sample
+	 *  editor. */
+	m_sActionSetLoopCount = tr( "Set loop count" );
+	/*: Shortcut description changing the loop mode (forward, reverse,
+	 *  pingpong) in the sample editor. */
+	m_sActionSetLoopMode = tr( "Set loop mode" );
+	/*: Shortcut description changing the length in beats Rubber Band
+	 *  stretches the sample to in the sample editor. */
+	m_sActionSetSampleLength = tr( "Set sample length" );
+	/*: Shortcut description changing the pitch Rubber Band shifts the
+	 *  sample by in the sample editor. */
+	m_sActionSetSamplePitch = tr( "Set sample pitch" );
+	/*: Shortcut description changing the Rubber Band crispness in the
+	 *  sample editor. */
+	m_sActionSetCrispness = tr( "Set crispness" );
+	/*: Shortcut description switching between the volume and panorama
+	 *  envelope shown in the sample editor. */
+	m_sActionToggleEnvelopeType = tr( "Toggle envelope type" );
+	/*: Shortcut description playing the unmodified sample in the sample
+	 *  editor. */
+	m_sPlayOriginalSample = tr( "Play original sample" );
 	/*: Shown in the undo history and as tool tip for loading a different sample
 	 *  as playback track. */
 	m_sActionAddPlaybackTrack = tr( "Load new playback track" );
@@ -986,6 +1092,67 @@ CommonStrings::CommonStrings(){
 	/*: Shown in the undo history and as tool tip for editing the current
 	 *  instance of the playback track within the sample editor. */
 	m_sActionEditPlaybackTrack = tr( "Edit playback track" );
+
+	/*: Tool tip of the button opening the tag dialog of the song editor at
+	 *  the column of the cursor. */
+	m_sActionEditTag = tr( "Edit tag" );
+	/*: Shown in the undo history and as tool tip of the button opening the
+	 *  tempo marker dialog of the song editor at the column of the
+	 *  cursor. */
+	m_sActionEditTempoMarker = tr( "Edit tempo marker" );
+	/*: Tool tip of the button in the song editor removing all patterns from
+	 *  the song. */
+	m_sActionClearPatternSequence = tr( "Clear pattern sequence" );
+	/*: Tool tip of the button in the song editor letting pattern mode play
+	 *  only the selected pattern. Shown in the undo history as well. */
+	m_sSelectedPatternMode = tr( "Selected pattern mode" );
+	/*: Tool tip of the button in the song editor letting pattern mode play
+	 *  several patterns at once. Shown in the undo history as well. */
+	m_sStackedPatternMode = tr( "Stacked pattern mode" );
+	/*: Shown in the undo history when locking or unlocking the pattern
+	 *  editor in song mode. */
+	m_sActionTogglePatternEditorLock = tr( "Toggle pattern editor lock" );
+	m_sZoomIn = tr( "Zoom in" );
+	m_sZoomOut = tr( "Zoom out" );
+
+	/*: Tool tip of the button in the pattern editor playing notes as they
+	 *  are added. */
+	m_sHearNewNotes = tr( "Hear new notes" );
+	/*: Tool tip of the button in the pattern editor aligning notes recorded
+	 *  from keyboard or MIDI to the grid. */
+	m_sQuantizeEvents = tr( "Quantize keyboard/midi events to grid" );
+	/*: Tool tip of the combo box in the pattern editor setting the
+	 *  resolution of the grid. */
+	m_sSelectGridResolution = tr( "Select grid resolution" );
+	/*: Tool tip of the combo box in the pattern editor choosing the note
+	 *  property shown below the notes. */
+	m_sSelectNoteProperties = tr( "Select note properties" );
+	/*: Tool tip of the spin box in the pattern editor setting the number of
+	 *  beats of the pattern, as in the 3 of 3/4. */
+	m_sPatternSizeNumerator = tr( "Pattern size numerator" );
+	/*: Tool tip of the spin box in the pattern editor setting the length of
+	 *  a beat of the pattern, as in the 4 of 3/4. */
+	m_sPatternSizeDenominator = tr( "Pattern size denominator" );
+
+	/*: Plays the sample of the instrument of a mixer strip, like a left
+	 *  click on its play button. */
+	m_sPlaySample = tr( "Play sample" );
+	/*: Stops all samples of the instrument of a mixer strip, like a right
+	 *  click on its play button. */
+	m_sStopAllSamples = tr( "Stop all samples" );
+	/*: Tool tip of the button in the mixer showing the peaks of all
+	 *  instruments. */
+	m_sShowInstrumentPeaks = tr( "Show instrument peaks" );
+	/*: Title of the dialog with the settings of the mixer and tool tip of
+	 *  the button opening it. */
+	m_sMixerSettings = tr( "Mixer Settings" );
+	/*: Shortcut expanding / collapsing the current item of the tree shown
+	 *  in the library, like a folder or a drumkit. */
+	m_sExpandItem = tr( "Expand item" );
+	m_sCollapseItem = tr( "Collapse item" );
+	/*: Tool tip of the button in the library searching the disk for new
+	 *  drumkits, patterns, and songs. */
+	m_sRescanSoundLibrary = tr( "Rescan library" );
 
 	m_sErrorNotFound = tr( "File could not be found!" );
 	/*: Shorter version of missing file warning. E.g. used as a prefix for the
@@ -1056,6 +1223,30 @@ CommonStrings::CommonStrings(){
 	/*: A single song, e.g. as a tab label. Also labels the embedded
 	 * plugin UI's info section song name row and song mode value. */
 	m_sSong = tr( "Song" );
+
+	/*: Name of an editor of the main window. Also a category in
+	 *  Preferences > Shortcuts. */
+	m_sPatternEditorName = tr( "Pattern Editor" );
+	/*: Name of an editor of the main window. Also a category in
+	 *  Preferences > Shortcuts. */
+	m_sSongEditorName = tr( "Song Editor" );
+	/*: Name of the editor of an instrument's components and their
+	 *  layers. Also a category in Preferences > Shortcuts. */
+	m_sComponentEditorName = tr( "Component Editor" );
+	/*: Name of the editor of an instrument's general parameters. Also a
+	 *  category in Preferences > Shortcuts. */
+	m_sInstrumentEditorName = tr( "Instrument Editor" );
+	/*: Name of the toolbar at the top of the main window holding the
+	 *  transport controls. Also a category in Preferences > Shortcuts. */
+	m_sMainToolBarName = tr( "Main Toolbar" );
+	/*: Descriptive text in the tab to view the sound library at the
+	 *  bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure
+	 *  to check the corresponding tab bar! Also a category in Preferences >
+	 *  Shortcuts. */
+	m_sSoundLibraryName = tr( "Library" );
+	/*: Name of the dialog editing the sample of an instrument layer. Also a
+	 *  category in Preferences > Shortcuts. */
+	m_sSampleEditorName = tr( "Sample Editor" );
 
 	/*: Presented as an option to always e.g. perform an action. */
 	m_sOptionAlways = tr( "Always" );
@@ -1143,7 +1334,7 @@ CommonStrings::CommonStrings(){
 	 *  loading as well as the MIDI configuration. */
 	m_sMappingTab = tr( "Mapping" );
 	/*: Tab of the embedded plugin UI showing per-instrument mixer
-	 *  strips. */
+	 *  strips. Also a category in Preferences > Shortcuts. */
 	m_sMixerTab = tr( "Mixer" );
 	m_sLoadSongButton = tr( "Load song" );
 	m_sLoadPatternButton = tr( "Load pattern" );

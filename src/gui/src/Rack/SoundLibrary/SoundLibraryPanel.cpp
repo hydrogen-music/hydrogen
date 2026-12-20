@@ -102,9 +102,12 @@ SoundLibraryPanel::SoundLibraryPanel(
 	m_pSearchField = new QLineEdit( this );
 	m_pSearchField->setFixedHeight( SoundLibraryPanel::nHeaderHeight - 2 );
 	m_pSearchField->setPlaceholderText( pCommonStrings->getSearchPlaceholder() );
+	m_pSearchField->setObjectName( "SoundLibrarySearchField" );
 
 	m_pRescanButton = new QToolButton( this );
 	m_pRescanButton->setFixedHeight( SoundLibraryPanel::nHeaderHeight - 2 );
+	m_pRescanButton->setObjectName( "SoundLibraryRescanButton" );
+	m_pRescanButton->setToolTip( pCommonStrings->getRescanSoundLibrary() );
 
 	auto pSearchWidget = new QWidget( this );
 	pSearchWidget->setObjectName( "SearchWidget" );
@@ -308,6 +311,17 @@ void SoundLibraryPanel::switchDrumkit(
 	QApplication::restoreOverrideCursor();
 }
 
+void SoundLibraryPanel::rescan()
+{
+	m_pRescanButton->click();
+}
+
+void SoundLibraryPanel::focusSearch()
+{
+	m_pSearchField->setFocus( Qt::ShortcutFocusReason );
+	m_pSearchField->selectAll();
+}
+
 SoundLibraryTree* SoundLibraryPanel::getCurrentTree()
 {
 	if ( m_pOpenType == nullptr ) {
@@ -328,6 +342,26 @@ SoundLibraryTree* SoundLibraryPanel::getCurrentTree()
 	}
 	else {
 		return m_pSongTree;
+	}
+}
+
+void SoundLibraryPanel::showTab( SoundLibraryInfo::Type type )
+{
+	if ( m_pTabWidget == nullptr ) {
+		return;
+	}
+
+	switch ( type ) {
+	case SoundLibraryInfo::Type::Drumkit:
+	case SoundLibraryInfo::Type::Instrument:
+		m_pTabWidget->setCurrentWidget( m_pDrumkitTree );
+		break;
+	case SoundLibraryInfo::Type::Pattern:
+		m_pTabWidget->setCurrentWidget( m_pPatternTree );
+		break;
+	case SoundLibraryInfo::Type::Song:
+		m_pTabWidget->setCurrentWidget( m_pSongTree );
+		break;
 	}
 }
 

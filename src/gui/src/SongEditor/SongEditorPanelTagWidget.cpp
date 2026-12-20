@@ -125,18 +125,31 @@ void SongEditorPanelTagWidget::on_okBtn_clicked()
 	// If there are any changes, ensure they can be undone in a single action.
 	auto pHydrogenApp = HydrogenApp::get_instance();
 	if ( changes.size() == 1 ) {
-		pHydrogenApp->pushUndoCommand( new SE_editTagAction(
-			changes[0].sNewText, changes[0].sOldText, changes[0].nColumn ) );
+		setTag( changes[0].nColumn, changes[0].sNewText );
 	}
 	else if ( changes.size() > 1 ){
 		pHydrogenApp->beginUndoMacro( tr( "Edit tags" ) );
 		for ( const auto& change : changes ) {
-			pHydrogenApp->pushUndoCommand( new SE_editTagAction(
-								  change.sNewText, change.sOldText, change.nColumn ) );
+			setTag( change.nColumn, change.sNewText );
 		}
 		pHydrogenApp->endUndoMacro();
 	}
 	accept();
+}
+
+void SongEditorPanelTagWidget::setTag( int nColumn, const QString& sTag )
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr ) {
+		return;
+	}
+	const QString sOldTag = pSong->getTimeline()->getTagAtColumn( nColumn );
+	if ( sOldTag == sTag ) {
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_editTagAction( sTag, sOldTag, nColumn )
+	);
 }
 
 

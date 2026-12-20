@@ -64,12 +64,9 @@ void PlaybackTrackWaveDisplay::dropEvent( QDropEvent* event )
 		// someone dragged a file from an external tool.
 		// check if is a supported sample, and then try to load it
 		if ( sText.startsWith( "file://" ) ) {
-			HydrogenApp::pEngine()->loadPlaybackTrack(
-				urlList.at( 0 ).toLocalFile()
-			);
-			HydrogenApp* pH2App = HydrogenApp::get_instance();
-
-			pH2App->getSongEditorPanel()->updatePlaybackTrack();
+			HydrogenApp::get_instance()
+				->getSongEditorPanel()
+				->loadPlaybackTrackFile( urlList.at( 0 ).toLocalFile() );
 		}
 	}
 }

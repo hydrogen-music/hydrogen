@@ -407,37 +407,6 @@ void Hydrogen::sequencerStop()
 	killInstruments();
 }
 
-void Hydrogen::loadPlaybackTrack( const QString& sFileName )
-{
-	if ( m_pSong == nullptr ) {
-		ERRORLOG( "No song set yet" );
-		return;
-	}
-
-	const auto pSample = Sample::load( sFileName );
-	if ( pSample == nullptr ) {
-		ERRORLOG(
-			QString( "Failed to load [%1]. Could not update playback track." )
-				.arg( sFileName )
-		);
-		return;
-	}
-
-	const auto pInstrument = Instrument::from( pSample, this );
-	if ( pInstrument != nullptr ) {
-		pInstrument->setName( "PlaybackTrack" );
-		pInstrument->setId( Instrument::PlaybackTrackId );
-		pInstrument->loadSamples( m_pAudioEngine->getPlayhead()->getBpm(),
-								  getPreferences().get() );
-	}
-
-	m_pSong->setPlaybackTrackInstrument( pInstrument );
-
-	m_pEventQueue->pushEvent(
-		Event::Type::PlaybackTrackChanged, 0
-	);
-}
-
 void Hydrogen::setSong( std::shared_ptr<Song> pSong )
 {
 	if ( pSong == nullptr ) {

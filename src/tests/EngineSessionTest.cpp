@@ -612,7 +612,7 @@ void EngineSessionTest::testSetDefaultMidiOutNotesCrossesSplit() {
 }
 
 // ADR 0030 batch 2w — MIDI actions triggered from the GUI (keyboard
-// shortcuts in MainForm::executeShortcut) used to run only on the
+// shortcuts in ShortcutHandler::executeShortcut) used to run only on the
 // editor's mirror; they have to reach the authoritative engine's song
 // and drumkit too.
 void EngineSessionTest::testMidiActionCrossesSplit() {
@@ -1430,22 +1430,21 @@ void EngineSessionTest::testReplaceInstrumentCrossesSplit() {
 		->find( pOldMirror->getId() )
 		->getName() == "IPC-REPLACED" );
 
-	// --- A playback track to discard: loadPlaybackTrack() crosses via its
-	// own opcode and installs the engine-side track.
+	// --- A playback track to discard: adding it (nullptr old), as the load
+	// button's redo() does, installs it on both sides. The mirror's copy is
+	// the old instrument the delete handler holds below. Only its
+	// identity — not its samples — crosses then.
 	const QString sTrackFile = H2TEST_FILE( "song/res/playbackTrack.flac" );
-	pAccess->loadPlaybackTrack( sTrackFile );
+	auto pTrackMirror =
+		Instrument::createPlaybackTrack( Sample::load( sTrackFile ), pMirror );
+	CPPUNIT_ASSERT( pTrackMirror != nullptr );
+	CPPUNIT_ASSERT( pAccess->getCoreActionController()->replaceInstrument(
+		pTrackMirror, nullptr ) );
 	CPPUNIT_ASSERT( TestHelper::pumpUntil( [&]() {
 		return pEngine->getSong()->getPlaybackTrackInstrument() != nullptr;
 	} ) );
-
-	// The editor-side old instrument, as the delete handler holds it: the
-	// mirror's copy of the track. Only its identity — not its samples —
-	// crosses.
-	auto pTrackMirror = Instrument::from( Sample::load( sTrackFile ), pMirror );
-	CPPUNIT_ASSERT( pTrackMirror != nullptr );
-	pTrackMirror->setId( Instrument::PlaybackTrackId );
-	pTrackMirror->setName( "PlaybackTrack" );
-	pMirror->getSong()->setPlaybackTrackInstrument( pTrackMirror );
+	CPPUNIT_ASSERT(
+		pMirror->getSong()->getPlaybackTrackInstrument() == pTrackMirror );
 
 	// --- Discard (nullptr new): the delete button's redo() — used to stop
 	// at the editor because of the null instrument.

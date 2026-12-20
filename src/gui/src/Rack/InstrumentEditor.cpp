@@ -116,6 +116,7 @@ font-size: 21px;" );
 		LCDSpinBox::Flag::ZeroAsOff
 	);
 	m_pMidiOutChannelLCD->setModifierTarget( Modifier::Drumkit );
+	m_pMidiOutChannelLCD->setObjectName( "InstrumentMidiOutChannelLCD" );
 	m_pMidiOutChannelLCD->move( 111, 257 );
 	m_pMidiOutChannelLCD->setToolTip( pCommonStrings->getActionSetMidiOutChannel() );
 	connect(
@@ -148,6 +149,7 @@ font-size: 21px;" );
 		static_cast<int>( Midi::NoteMaximum ), LCDSpinBox::Flag::ShowMidiNote
 	);
 	m_pMidiOutNoteLCD->setModifierTarget( Modifier::Drumkit );
+	m_pMidiOutNoteLCD->setObjectName( "InstrumentMidiOutNoteLCD" );
 	m_pMidiOutNoteLCD->move( 175, 257 );
 	m_pMidiOutNoteLCD->setToolTip( pCommonStrings->getActionSetMidiOutNote() );
 	connect(
@@ -214,6 +216,7 @@ font-size: 21px;" );
 		true, Instrument::fPitchOffsetMinimum + InstrumentEditor::nPitchFineControl,
 		Instrument::fPitchOffsetMaximum - InstrumentEditor::nPitchFineControl );
 	m_pPitchCoarseRotary->setModifierTarget( Modifier::Drumkit );
+	m_pPitchCoarseRotary->setObjectName( "InstrumentPitchCoarseRotary" );
 	m_pPitchCoarseRotary->move( 94, 210 );
 	connect( m_pPitchCoarseRotary, &Rotary::valueChanged, [&]() {
 		auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
@@ -239,6 +242,7 @@ font-size: 21px;" );
 		InstrumentEditor::nPitchFineControl );
 	//it will have resolution of 100 steps between Min and Max => quantum delta = 0.01
 	m_pPitchFineRotary->setModifierTarget( Modifier::Drumkit );
+	m_pPitchFineRotary->setObjectName( "InstrumentPitchFineRotary" );
 	m_pPitchFineRotary->move( 151, 210 );
 	connect( m_pPitchFineRotary, &Rotary::valueChanged, [&]() {
 		auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
@@ -262,6 +266,7 @@ font-size: 21px;" );
 		pCommonStrings->getActionSetRandomPitch(),
 		false );
 	m_pRandomPitchRotary->setModifierTarget( Modifier::Drumkit );
+	m_pRandomPitchRotary->setObjectName( "InstrumentRandomPitchRotary" );
 	m_pRandomPitchRotary->move( 208, 210 );
 	connect( m_pRandomPitchRotary, &Rotary::valueChanged, [&]() {
 		auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
@@ -274,7 +279,7 @@ font-size: 21px;" );
 			m_pRandomPitchRotary->getValue() );
 	});
 	m_pPitchRandomLbl = new ClickableLabel(
-		m_pInstrumentProp, QSize( 48, 10 ), pCommonStrings->getPitchRandomLabel() );
+		m_pInstrumentProp, QSize( 48, 10 ), pCommonStrings->getRandom() );
 	m_pPitchRandomLbl->move( 205, 235 );
 
 	// Filter
@@ -298,8 +303,11 @@ font-size: 21px;" );
 
 	m_pCutoffRotary = new Rotary(
 		m_pInstrumentProp, Rotary::Type::Normal,
-		pCommonStrings->getActionSetFilterCutoff(), false );
+		pCommonStrings->getActionSetFilterCutoff(), false,
+		InstrumentEditor::fFilterCutoffMinimum,
+		InstrumentEditor::fFilterCutoffMaximum );
 	m_pCutoffRotary->setModifierTarget( Modifier::Drumkit );
+	m_pCutoffRotary->setObjectName( "InstrumentCutoffRotary" );
 	m_pCutoffRotary->setDefaultValue( m_pCutoffRotary->getMax() );
 	m_pCutoffRotary->move( 124, 164 );
 	connect( m_pCutoffRotary, &Rotary::valueChanged, [&]() {
@@ -319,6 +327,7 @@ font-size: 21px;" );
 		m_pInstrumentProp, Rotary::Type::Normal,
 		pCommonStrings->getActionSetFilterResonance(), false );
 	m_pResonanceRotary->setModifierTarget( Modifier::Drumkit );
+	m_pResonanceRotary->setObjectName( "InstrumentResonanceRotary" );
 	connect( m_pResonanceRotary, &Rotary::valueChanged, [&]() {
 		auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
 		if ( pInstrument == nullptr ) {
@@ -341,6 +350,7 @@ font-size: 21px;" );
 		m_pInstrumentProp, Rotary::Type::Normal,
 		pCommonStrings->getActionSetAttack(), false );
 	m_pAttackRotary->setModifierTarget( Modifier::Drumkit );
+	m_pAttackRotary->setObjectName( "InstrumentAttackRotary" );
 	m_pAttackRotary->move( 45, 52 );
 	connect( m_pAttackRotary, &Rotary::valueChanged, [&]() {
 		auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
@@ -360,6 +370,7 @@ font-size: 21px;" );
 		m_pInstrumentProp, Rotary::Type::Normal,
 		pCommonStrings->getActionSetDecay(), false );
 	m_pDecayRotary->setModifierTarget( Modifier::Drumkit );
+	m_pDecayRotary->setObjectName( "InstrumentDecayRotary" );
 	m_pDecayRotary->move( 101, 52 );
 	connect( m_pDecayRotary, &Rotary::valueChanged, [&]() {
 		auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
@@ -379,6 +390,7 @@ font-size: 21px;" );
 		m_pInstrumentProp, Rotary::Type::Normal,
 		pCommonStrings->getActionSetSustain(), false );
 	m_pSustainRotary->setModifierTarget( Modifier::Drumkit );
+	m_pSustainRotary->setObjectName( "InstrumentSustainRotary" );
 	m_pSustainRotary->setDefaultValue( m_pSustainRotary->getMax() );
 	m_pSustainRotary->move( 157, 52 );
 	connect( m_pSustainRotary, &Rotary::valueChanged, [&]() {
@@ -399,6 +411,7 @@ font-size: 21px;" );
 		m_pInstrumentProp, Rotary::Type::Normal,
 		pCommonStrings->getActionSetRelease(), false );
 	m_pReleaseRotary->setModifierTarget( Modifier::Drumkit );
+	m_pReleaseRotary->setObjectName( "InstrumentReleaseRotary" );
 	m_pReleaseRotary->setDefaultValue( 0.09 );
 	m_pReleaseRotary->move( 213, 52 );
 	connect( m_pReleaseRotary, &Rotary::valueChanged, [&]() {
@@ -427,6 +440,7 @@ font-size: 21px;" );
 		pCommonStrings->getActionSetInstrumentGain(), false,
 		0.0, 5.0 );
 	m_pInstrumentGain->setModifierTarget( Modifier::Drumkit );
+	m_pInstrumentGain->setObjectName( "InstrumentGainRotary" );
 	m_pInstrumentGain->setDefaultValue( 1.0 );
 	m_pInstrumentGain->move( 122, 100 );
 	connect( m_pInstrumentGain, &Rotary::valueChanged, [&]() {
@@ -448,6 +462,7 @@ font-size: 21px;" );
 		LCDSpinBox::Flag::MinusOneAsOff
 	);
 	m_pMuteGroupLCD->setModifierTarget( Modifier::Drumkit );
+	m_pMuteGroupLCD->setObjectName( "InstrumentMuteGroupLCD" );
 	m_pMuteGroupLCD->setToolTip( pCommonStrings->getActionSetMuteGroup() );
 	m_pMuteGroupLCD->move( 210, 101 );
 	connect( m_pMuteGroupLCD, &LCDSpinBox::valueAdjusted, [&]() {
@@ -512,6 +527,7 @@ font-size: 21px;" );
 		LCDSpinBox::Flag::MinusOneAsOff
 	);
 	m_pHihatGroupLCD->setModifierTarget( Modifier::Drumkit );
+	m_pHihatGroupLCD->setObjectName( "InstrumentHihatGroupLCD" );
 	m_pHihatGroupLCD->setToolTip( pCommonStrings->getActionSetHihatGroup() );
 	m_pHihatGroupLCD->move( 33, 303 );
 	connect( m_pHihatGroupLCD, &LCDSpinBox::valueAdjusted, [&]() {
@@ -535,6 +551,7 @@ font-size: 21px;" );
 		static_cast<int>( Midi::ParameterMaximum )
 	);
 	m_pHihatMinRangeLCD->setModifierTarget( Modifier::Drumkit );
+	m_pHihatMinRangeLCD->setObjectName( "InstrumentHihatMinRangeLCD" );
 	m_pHihatMinRangeLCD->setToolTip( pCommonStrings->getActionSetHihatMinRange() );
 	m_pHihatMinRangeLCD->move( 146, 303 );
 	connect( m_pHihatMinRangeLCD, &LCDSpinBox::valueAdjusted, [&]() {
@@ -564,6 +581,7 @@ font-size: 21px;" );
 	m_pHihatMaxRangeLCD->move( 210, 303 );
 	m_pHihatMaxRangeLCD->setToolTip( pCommonStrings->getActionSetHihatMaxRange() );
 	m_pHihatMaxRangeLCD->setModifierTarget( Modifier::Drumkit );
+	m_pHihatMaxRangeLCD->setObjectName( "InstrumentHihatMaxRangeLCD" );
 	connect( m_pHihatMaxRangeLCD, &LCDSpinBox::valueAdjusted, [&]() {
 		auto pInstrument = HydrogenApp::pEngine()->getSelectedInstrument();
 		if ( pInstrument == nullptr ) {
@@ -786,6 +804,91 @@ void InstrumentEditor::updateEditor() {
 	}
 	else {
 		m_pNameLbl->setText( "" );
+	}
+}
+
+void InstrumentEditor::step( Stepped property, int nSteps )
+{
+	if ( HydrogenApp::pEngine()->getSelectedInstrument() == nullptr ) {
+		return;
+	}
+
+	// Stepping the widgets runs their callbacks, which push the undo
+	// commands and keep dependent widgets, like the hi-hat range, in line.
+	switch ( property ) {
+	case Stepped::PitchCoarse:
+		m_pPitchCoarseRotary->stepValue( nSteps );
+		break;
+	case Stepped::PitchFine:
+		m_pPitchFineRotary->stepValue( nSteps );
+		break;
+	case Stepped::RandomPitch:
+		m_pRandomPitchRotary->stepValue( nSteps );
+		break;
+	case Stepped::FilterCutoff:
+		m_pCutoffRotary->stepValue( nSteps );
+		break;
+	case Stepped::FilterResonance:
+		m_pResonanceRotary->stepValue( nSteps );
+		break;
+	case Stepped::Attack:
+		m_pAttackRotary->stepValue( nSteps );
+		break;
+	case Stepped::Decay:
+		m_pDecayRotary->stepValue( nSteps );
+		break;
+	case Stepped::Sustain:
+		m_pSustainRotary->stepValue( nSteps );
+		break;
+	case Stepped::Release:
+		m_pReleaseRotary->stepValue( nSteps );
+		break;
+	case Stepped::Gain:
+		m_pInstrumentGain->stepValue( nSteps );
+		break;
+	case Stepped::MuteGroup:
+		m_pMuteGroupLCD->stepValue( nSteps );
+		break;
+	case Stepped::MidiOutChannel:
+		m_pMidiOutChannelLCD->stepValue( nSteps );
+		break;
+	case Stepped::MidiOutNote:
+		m_pMidiOutNoteLCD->stepValue( nSteps );
+		break;
+	case Stepped::HihatGroup:
+		m_pHihatGroupLCD->stepValue( nSteps );
+		break;
+	case Stepped::HihatMinRange:
+		m_pHihatMinRangeLCD->stepValue( nSteps );
+		break;
+	case Stepped::HihatMaxRange:
+		m_pHihatMaxRangeLCD->stepValue( nSteps );
+		break;
+	}
+}
+
+void InstrumentEditor::setFilterCutoff( float fCutoff )
+{
+	m_pCutoffRotary->setValue( fCutoff, true );
+}
+
+void InstrumentEditor::toggle( Toggled property )
+{
+	// The stop note check box stays enabled without an instrument.
+	if ( HydrogenApp::pEngine()->getSelectedInstrument() == nullptr ) {
+		return;
+	}
+
+	switch ( property ) {
+	case Toggled::Filter:
+		m_pFilterBypassButton->click();
+		break;
+	case Toggled::StopNotes:
+		m_pIsStopNoteCheckBox->click();
+		break;
+	case Toggled::ApplyVelocity:
+		m_pApplyVelocity->click();
+		break;
 	}
 }
 

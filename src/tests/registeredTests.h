@@ -32,6 +32,7 @@
 #include "CliTest.h"
 #include "ColorTest.h"
 #include "ConfigConcurrencyTest.h"
+#include "ConfigHeaderTest.h"
 #include "ConnectViaIpcModeTest.h"
 #include "CoreActionControllerTest.h"
 #include "DrumkitExportTest.h"
@@ -102,6 +103,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION( AutomationPathTest );
 #endif
 CPPUNIT_TEST_SUITE_REGISTRATION( ColorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( ConfigConcurrencyTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( ConfigHeaderTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( ConnectViaIpcModeTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( CoreActionControllerTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( DrumkitExportTest );

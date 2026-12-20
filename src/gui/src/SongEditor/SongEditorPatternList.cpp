@@ -43,7 +43,9 @@
 #include "../Compatibility/DropEvent.h"
 #include "../Compatibility/MouseEvent.h"
 #include "../HydrogenApp.h"
+#include "../DialogProvider.h"
 #include "../MainForm.h"
+#include "../ShortcutHandler.h"
 #include "../PatternEditor/PatternEditorPanel.h"
 #include "../PatternPropertiesDialog.h"
 #include "../Skin.h"
@@ -107,11 +109,32 @@ SongEditorPatternList::SongEditorPatternList( QWidget* parent )
 		Skin::getImagePath() + "/songEditor/playingPattern_empty.png"
 	);
 
+	auto pShortcutHandler = HydrogenApp::get_instance()->getShortcutHandler();
+	// The entries act on the row the popup was opened on.
+	auto addRowAction = [&]( const QString& sText, auto function ) {
+		auto pAction = m_pPatternPopup->addAction( sText );
+		connect( pAction, &QAction::triggered, this, [=]() {
+			( this->*function )( m_nRowClicked );
+		} );
+		return pAction;
+	};
+	auto bind = [&]( QAction* pAction, Shortcuts::Action action ) {
+		pShortcutHandler->bind(
+			pAction, action, ShortcutHandler::Scope::ContextMenu
+		);
+	};
+
 	m_pPatternPopup = new QMenu( this );
-	m_pPatternPopup->addAction(
-		tr( "Fill/Clear cells" ), this, SLOT( patternPopup_fill() )
+	bind(
+		addRowAction(
+			pCommonStrings->getActionFillClearCells(),
+			&SongEditorPatternList::patternPopup_fill
+		),
+		Shortcuts::Action::FillClearPatternRowCells
 	);
-	auto pSelectAction = m_pPatternPopup->addAction( tr( "Select cells" ) );
+	auto pSelectAction =
+		m_pPatternPopup->addAction( pCommonStrings->getActionSelectCells() );
+	bind( pSelectAction, Shortcuts::Action::SelectPatternRowCells );
 	connect( pSelectAction, &QAction::triggered, this, [=]() {
 		HydrogenApp::get_instance()
 			->getSongEditorPanel()
@@ -125,9 +148,9 @@ SongEditorPatternList::SongEditorPatternList( QWidget* parent )
 	connect( pNewAction, &QAction::triggered, this, [=]() {
 		SongEditorPanel::addNewPattern();
 	} );
-	m_pPatternPopup->addAction(
-		pCommonStrings->getMenuActionDuplicate(), this,
-		SLOT( patternPopup_duplicate() )
+	addRowAction(
+		pCommonStrings->getMenuActionDuplicate(),
+		&SongEditorPatternList::patternPopup_duplicate
 	);
 	m_pPatternPopup->addAction(
 		pCommonStrings->getMenuActionAdd(),
@@ -135,34 +158,47 @@ SongEditorPatternList::SongEditorPatternList( QWidget* parent )
 		SLOT( action_pattern_open() )
 	);
 	m_pPatternPopup->addSeparator();
-	m_pPatternPopup->addAction(
-		pCommonStrings->getReplaceLabel(), this, SLOT( patternPopup_replace() )
+	bind(
+		addRowAction(
+			pCommonStrings->getReplaceLabel(),
+			&SongEditorPatternList::patternPopup_replace
+		),
+		Shortcuts::Action::ReplacePattern
 	);
-	m_pPatternPopup->addAction(
-		pCommonStrings->getMenuActionDelete(), this,
-		SLOT( patternPopup_delete() )
-	);
-	m_pPatternPopup->addSeparator();
-	m_pPatternPopup->addAction(
-		pCommonStrings->getMenuActionSave(), this,
-		SLOT( patternPopup_save() )
-	);
-	m_pPatternPopup->addAction(
-		pCommonStrings->getMenuActionSaveAs(), this,
-		SLOT( patternPopup_saveAs() )
+	bind(
+		addRowAction(
+			pCommonStrings->getMenuActionDelete(),
+			&SongEditorPatternList::patternPopup_delete
+		),
+		Shortcuts::Action::DeletePattern
 	);
 	m_pPatternPopup->addSeparator();
-	auto pRenameAction =
-		m_pPatternPopup->addAction( pCommonStrings->getMenuActionRename() );
-	connect( pRenameAction, &QAction::triggered, this, [=]() {
-		inlineEditPatternName( m_nRowClicked );
-	} );
-	m_pPatternPopup->addAction(
-		pCommonStrings->getMenuActionProperties(), this,
-		SLOT( patternPopup_properties() )
+	addRowAction(
+		pCommonStrings->getMenuActionSave(),
+		&SongEditorPatternList::patternPopup_save
 	);
-	m_pPatternPopup->addAction(
-		tr( "Virtual Pattern" ), this, SLOT( patternPopup_virtualPattern() )
+	addRowAction(
+		pCommonStrings->getMenuActionSaveAs(),
+		&SongEditorPatternList::patternPopup_saveAs
+	);
+	m_pPatternPopup->addSeparator();
+	bind(
+		addRowAction(
+			pCommonStrings->getMenuActionRename(),
+			&SongEditorPatternList::inlineEditPatternName
+		),
+		Shortcuts::Action::RenamePattern
+	);
+	addRowAction(
+		pCommonStrings->getMenuActionProperties(),
+		&SongEditorPatternList::patternPopup_properties
+	);
+	bind(
+		addRowAction(
+			tr( "Virtual Pattern" ),
+			&SongEditorPatternList::patternPopup_virtualPattern
+		),
+		Shortcuts::Action::ToggleVirtualPattern
 	);
 
 	m_pPatternPopup->setObjectName( "PatternListPopup" );
@@ -187,7 +223,7 @@ SongEditorPatternList::~SongEditorPatternList()
 	delete m_pDragScroller;
 }
 
-void SongEditorPatternList::inlineEditPatternName( int row )
+void SongEditorPatternList::inlineEditPatternName( int nRow )
 {
 	auto pSong = HydrogenApp::pEngine()->getSong();
 	if ( pSong == nullptr ) {
@@ -195,13 +231,13 @@ void SongEditorPatternList::inlineEditPatternName( int row )
 	}
 	auto pPatternList = pSong->getPatternList();
 
-	if ( row >= (int) pPatternList->size() ) {
+	if ( nRow < 0 || nRow >= (int) pPatternList->size() ) {
 		return;
 	}
-	m_pPatternBeingEdited = pPatternList->get( row );
+	m_pPatternBeingEdited = pPatternList->get( nRow );
 	m_pInlineEdit->startEditing(
 		QRect(
-			1, row * m_nGridHeight + 1, SongEditorPatternList::nWidth - 2,
+			1, nRow * m_nGridHeight + 1, SongEditorPatternList::nWidth - 2,
 			m_nGridHeight - 1
 		),
 		m_pPatternBeingEdited->getName()
@@ -259,7 +295,7 @@ void SongEditorPatternList::inlineEditingRejected()
 	m_pInlineEdit->hide();
 }
 
-void SongEditorPatternList::patternPopup_virtualPattern()
+void SongEditorPatternList::patternPopup_virtualPattern( int nRow )
 {
 	auto pHydrogen = HydrogenApp::pHydrogen();
 	auto pSong = pHydrogen->getSong();
@@ -273,11 +309,14 @@ void SongEditorPatternList::patternPopup_virtualPattern()
 		return;
 	}
 
+	auto pPatternClicked = pPatternList->get( nRow );
+	if ( pPatternClicked == nullptr ) {
+		return;
+	}
+
 	VirtualPatternDialog* pDialog = new VirtualPatternDialog( this );
 	QListWidget* pPatternListWidget = pDialog->patternList;
 	pPatternListWidget->setSortingEnabled( 1 );
-
-	auto pPatternClicked = pPatternList->get( m_nRowClicked );
 
 	std::map<QString, std::shared_ptr<Pattern>> patternNameMap;
 
@@ -302,7 +341,7 @@ void SongEditorPatternList::patternPopup_virtualPattern()
 		}
 	}
 
-	if ( pDialog->exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( pDialog ) == QDialog::Accepted ) {
 		// The whole new set is collected first and applied as a single
 		// command — it crosses to the authoritative engine (which
 		// recomputes its flattened virtual patterns and refreshes the
@@ -332,14 +371,14 @@ void SongEditorPatternList::patternPopup_virtualPattern()
 
 		HydrogenApp::get_instance()->pushUndoCommand(
 			new SE_setVirtualPatternsAction(
-				oldVirtualPatterns, newVirtualPatterns, m_nRowClicked )
+				oldVirtualPatterns, newVirtualPatterns, nRow )
 		);
 	}
 
 	delete pDialog;
 }
 
-void SongEditorPatternList::patternPopup_replace()
+void SongEditorPatternList::patternPopup_replace( int nRow )
 {
 	auto pPref = HydrogenApp::pPreferences();
 	auto pHydrogen = HydrogenApp::pHydrogen();
@@ -348,7 +387,7 @@ void SongEditorPatternList::patternPopup_replace()
 		return;
 	}
 
-	auto pPattern = pSong->getPatternList()->get( m_nRowClicked );
+	auto pPattern = pSong->getPatternList()->get( nRow );
 	if ( pPattern == nullptr ) {
 		return;
 	}
@@ -368,7 +407,7 @@ void SongEditorPatternList::patternPopup_replace()
 	fd.setWindowTitle( QString( pCommonStrings->getActionReplacePattern() )
 						   .append( pPattern->getName() ) );
 
-	if ( fd.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &fd ) != QDialog::Accepted ) {
 		return;
 	}
 	pPref->setLastOpenPatternDirectory( fd.directory().absolutePath() );
@@ -376,30 +415,26 @@ void SongEditorPatternList::patternPopup_replace()
 	const auto pNewPattern =
 		HydrogenApp::pEngine()->getCoreActionController()->loadPattern( sNewPatternPath );
 	if ( pNewPattern == nullptr ) {
-		QMessageBox::critical(
+		DialogProvider::critical(
 			this, "Hydrogen", pCommonStrings->getPatternLoadError()
 		);
 		return;
 	}
 
 	HydrogenApp::get_instance()->pushUndoCommand( new SE_insertPatternAction(
-		SE_insertPatternAction::Type::Replace, m_nRowClicked, pNewPattern,
+		SE_insertPatternAction::Type::Replace, nRow, pNewPattern,
 		pPattern
 	) );
 }
 
-void SongEditorPatternList::patternPopup_saveAs()
+void SongEditorPatternList::patternPopup_saveAs( int nRow )
 {
-	HydrogenApp::get_instance()->getMainForm()->action_pattern_save_as(
-		m_nRowClicked
-	);
+	HydrogenApp::get_instance()->getMainForm()->action_pattern_save_as( nRow );
 }
 
-void SongEditorPatternList::patternPopup_save()
+void SongEditorPatternList::patternPopup_save( int nRow )
 {
-	HydrogenApp::get_instance()->getMainForm()->action_pattern_save(
-		m_nRowClicked
-	);
+	HydrogenApp::get_instance()->getMainForm()->action_pattern_save( nRow );
 }
 
 void SongEditorPatternList::patternPopup_edit()
@@ -408,21 +443,19 @@ void SongEditorPatternList::patternPopup_edit()
 	HydrogenApp::get_instance()->getPatternEditorPanel()->setFocus();
 }
 
-void SongEditorPatternList::patternPopup_properties()
+void SongEditorPatternList::patternPopup_properties( int nRow )
 {
-	HydrogenApp::get_instance()->getMainForm()->action_pattern_properties(
-		m_nRowClicked
-	);
+	HydrogenApp::get_instance()->getMainForm()->action_pattern_properties( nRow );
 }
 
-void SongEditorPatternList::patternPopup_delete()
+void SongEditorPatternList::patternPopup_delete( int nRow )
 {
 	auto pSong = HydrogenApp::pEngine()->getSong();
 	if ( pSong == nullptr ) {
 		return;
 	}
 
-	auto pPattern = pSong->getPatternList()->get( m_nRowClicked );
+	auto pPattern = pSong->getPatternList()->get( nRow );
 	if ( pPattern == nullptr ) {
 		return;
 	}
@@ -444,30 +477,28 @@ void SongEditorPatternList::patternPopup_delete()
 		}
 		if ( ppPatternList->index( pPattern ) != -1 ) {
 			pHydrogenApp->pushUndoCommand( new SE_addOrRemovePatternCellAction(
-				GridPoint( nnColumn, m_nRowClicked ), Editor::Action::Delete,
+				GridPoint( nnColumn, nRow ), Editor::Action::Delete,
 				Editor::ActionModifier::None
 			) );
 		}
 	}
 
 	pHydrogenApp->pushUndoCommand(
-		new SE_deletePatternAction( m_nRowClicked, pPattern )
+		new SE_deletePatternAction( nRow, pPattern )
 	);
 
 	pHydrogenApp->endUndoMacro();
 }
 
-void SongEditorPatternList::patternPopup_duplicate()
+void SongEditorPatternList::patternPopup_duplicate( int nRow )
 {
-	HydrogenApp::get_instance()->getMainForm()->action_pattern_duplicate(
-		m_nRowClicked
-	);
+	HydrogenApp::get_instance()->getMainForm()->action_pattern_duplicate( nRow );
 }
 
-void SongEditorPatternList::patternPopup_fill()
+void SongEditorPatternList::patternPopup_fill( int nRow )
 {
 	auto pSong = HydrogenApp::pEngine()->getSong();
-	if ( pSong == nullptr ) {
+	if ( pSong == nullptr || pSong->getPatternList()->get( nRow ) == nullptr ) {
 		return;
 	}
 
@@ -475,7 +506,7 @@ void SongEditorPatternList::patternPopup_fill()
 	PatternFillDialog* dialog = new PatternFillDialog( this, &range );
 
 	// use a PatternFillDialog to get the range and mode data
-	if ( dialog->exec() == QDialog::Accepted ) {
+	if ( DialogProvider::exec( dialog ) == QDialog::Accepted ) {
 		auto pHydrogenApp = HydrogenApp::get_instance();
 		pHydrogenApp->getSongEditorPanel()->getSongEditor()->clearSelection();
 
@@ -484,7 +515,7 @@ void SongEditorPatternList::patternPopup_fill()
 
 		pHydrogenApp->beginUndoMacro( tr( "Fill/remove range of pattern" ) );
 		for ( int nnColumn = range.nFrom; nnColumn <= range.nTo; ++nnColumn ) {
-			const auto gridPoint = GridPoint( nnColumn, m_nRowClicked );
+			const auto gridPoint = GridPoint( nnColumn, nRow );
 			if ( ( action == Editor::Action::Delete &&
 				   !pSong->isPatternActive( gridPoint ) ) ||
 				 ( action == Editor::Action::Add &&
@@ -758,22 +789,10 @@ void SongEditorPatternList::mousePressEvent( QMouseEvent* ev )
 			 ev->button() == Qt::LeftButton ) ||
 		   pEv->position().x() < 15 ) &&
 		 pHydrogen->getPatternMode() == Song::PatternMode::Stacked ) {
-		// Mark the pattern to be played once end of currently playing patterns
-		// is reached.
-		HydrogenApp::pEngine()->getCoreActionController()->toggleNextPattern( nRow );
+		toggleNextPattern( nRow );
 	}
 	else {
-		HydrogenApp::pEngine()->getCoreActionController()->selectPattern( nRow );
-
-		// Notify the user why nothing just happened by highlighting the pattern
-		// locked button in the SongEditorPanel.
-		if ( pHydrogen->isPatternEditorLocked() &&
-			 pHydrogen->getAudioEngine()->getState() ==
-				 AudioEngine::State::Playing ) {
-			HydrogenApp::get_instance()
-				->getSongEditorPanel()
-				->highlightPatternEditorLocked();
-		}
+		selectPattern( nRow );
 
 		if ( ev->button() == Qt::RightButton ) {
 			m_nRowClicked = nRow;
@@ -782,6 +801,31 @@ void SongEditorPatternList::mousePressEvent( QMouseEvent* ev )
 	}
 
 	updateEditor();
+}
+
+void SongEditorPatternList::selectPattern( int nRow )
+{
+	HydrogenApp::pEngine()->getCoreActionController()->selectPattern( nRow );
+
+	// Notify the user why nothing just happened by highlighting the pattern
+	// locked button in the SongEditorPanel.
+	auto pHydrogen = HydrogenApp::pHydrogen();
+	if ( pHydrogen->isPatternEditorLocked() &&
+		 pHydrogen->getAudioEngine()->getState() ==
+			 AudioEngine::State::Playing ) {
+		HydrogenApp::get_instance()
+			->getSongEditorPanel()
+			->highlightPatternEditorLocked();
+	}
+}
+
+void SongEditorPatternList::toggleNextPattern( int nRow )
+{
+	// Marks the pattern to be played once the end of the currently playing
+	// patterns is reached.
+	HydrogenApp::pEngine()->getCoreActionController()->toggleNextPattern(
+		nRow
+	);
 }
 
 void SongEditorPatternList::paintEvent( QPaintEvent* ev )

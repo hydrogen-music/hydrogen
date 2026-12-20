@@ -260,6 +260,19 @@ void WidgetWithInput::leaveEvent( QEvent *ev ) {
 	update();
 }
 
+float WidgetWithInput::getKeyboardStep() const {
+	const float fIncrement =
+		m_bUseIntSteps ? 1.0 : ( m_fMax - m_fMin ) / 100.0;
+	return fIncrement * m_nScrollSpeed;
+}
+
+void WidgetWithInput::stepValue( int nSteps ) {
+	if ( ! m_bIsActive ) {
+		return;
+	}
+	setValue( m_fValue + nSteps * getKeyboardStep(), true );
+}
+
 void WidgetWithInput::keyPressEvent( QKeyEvent *ev ) {
 
 	if ( ! m_bIsActive ) {
@@ -298,7 +311,7 @@ void WidgetWithInput::keyPressEvent( QKeyEvent *ev ) {
 	else if ( ev->key() == Qt::Key_PageDown ) {
 		setValue( m_fValue - fIncrement * m_nScrollSpeedFast, true );
 	}
-	else if ( ev->key() == Qt::Key_Home ) {
+	else if ( ev->key() == Qt::Key_End ) {
 		setValue( m_fMin, true );
 	}
 	else if ( ( ev->key() >= Qt::Key_0 && ev->key() <= Qt::Key_9 ) ||

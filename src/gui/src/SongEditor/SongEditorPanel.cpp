@@ -28,6 +28,8 @@
 #include <core/CommonStrings.h>
 #include "../HydrogenApp.h"
 #include "../PatternPropertiesDialog.h"
+#include "../DialogProvider.h"
+#include "../MainForm.h"
 #include "../MainToolBar/MainToolBar.h"
 #include "../Skin.h"
 #include "../UndoActions.h"
@@ -49,6 +51,7 @@
 #include <core/Basics/InstrumentLayer.h>
 #include <core/Basics/PatternList.h>
 #include <core/Basics/Sample.h>
+#include <core/Helpers/Filesystem.h>
 #include <core/Hydrogen.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Timeline.h>
@@ -70,7 +73,7 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 
 	assert( pSong );
 
-	setWindowTitle( tr( "Song Editor" ) );
+	setWindowTitle( pCommonStrings->getSongEditorName() );
 
 	auto createButton = [&]( QToolBar* pParent, const QString& sText,
 							 bool bCheckable ) {
@@ -151,56 +154,10 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	m_pLoadPlaybackTrackButton->setObjectName(
 		"SongEditorPlaybackTrackEditButton"
 	);
-	connect( m_pLoadPlaybackTrackButton, &QToolButton::clicked, [=]() {
-		auto pPref = HydrogenApp::pPreferences();
-		auto pHydrogen = HydrogenApp::pHydrogen();
-		auto pSong = pHydrogen->getSong();
-		if ( pSong == nullptr ) {
-			return;
-		}
-		QString sPath, sFileName;
-		if ( pSong->getPlaybackTrackInstrument() != nullptr ) {
-			sFileName = pSong->getPlaybackTrackInstrument()
-							->getComponent( 0 )
-							->getLayer( 0 )
-							->getSample()
-							->getFilePath();
-			QFileInfo fileInfo( sFileName );
-			sPath = fileInfo.absoluteDir().absolutePath();
-		}
-		else {
-			sFileName = "";
-			sPath = pPref->getLastOpenPlaybackTrackDirectory();
-		}
-
-		if ( !Filesystem::dirReadable( sPath, false ) ) {
-			sPath = QDir::homePath();
-		}
-
-		QStringList selectedFiles;
-		// use AudioFileBrowser, but don't allow multi-select. Also, hide all no
-		// necessary controls.
-		auto pFileBrowser =
-			new AudioFileBrowser( nullptr, false, false, sPath, sFileName );
-		if ( pFileBrowser->exec() == QDialog::Accepted ) {
-			// Only overwrite the default directory if we didn't start
-			// from an existing file or the final directory differs from
-			// the starting one.
-			if ( sFileName.isEmpty() ||
-				 sPath != pFileBrowser->getSelectedDirectory() ) {
-				pPref->setLastOpenPlaybackTrackDirectory(
-					pFileBrowser->getSelectedDirectory()
-				);
-			}
-			selectedFiles = pFileBrowser->getSelectedFiles();
-		}
-		delete pFileBrowser;
-
-		if ( selectedFiles.isEmpty() ) {
-			return;
-		}
-		HydrogenApp::pEngine()->loadPlaybackTrack( selectedFiles[0] );
-	} );
+	connect(
+		m_pLoadPlaybackTrackButton, &QToolButton::clicked,
+		[=]() { loadPlaybackTrack(); }
+	);
 
 	m_pDeletePlaybackTrackButton = createButton(
 		m_pPlaybackTrackToolBar, pCommonStrings->getActionDeletePlaybackTrack(),
@@ -209,20 +166,10 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	m_pDeletePlaybackTrackButton->setObjectName(
 		"SongEditorPlaybackTrackDeleteButton"
 	);
-	connect( m_pDeletePlaybackTrackButton, &QToolButton::clicked, [=]() {
-		auto pPref = HydrogenApp::pPreferences();
-		auto pHydrogen = HydrogenApp::pHydrogen();
-		auto pSong = pHydrogen->getSong();
-		if ( pSong == nullptr ) {
-			return;
-		}
-		HydrogenApp::get_instance()->pushUndoCommand(
-			new SE_replaceInstrumentAction(
-				nullptr, pSong->getPlaybackTrackInstrument(),
-				SE_replaceInstrumentAction::Type::DeletePlaybackTrack, ""
-			)
-		);
-	} );
+	connect(
+		m_pDeletePlaybackTrackButton, &QToolButton::clicked,
+		[=]() { deletePlaybackTrack(); }
+	);
 
 	m_pPlaybackTrackToolBar->addSeparator();
 
@@ -230,25 +177,10 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 		m_pPlaybackTrackToolBar, pCommonStrings->getActionEditPlaybackTrack(),
 		false
 	);
-	connect( m_pEditPlaybackTrackButton, &QToolButton::clicked, [=]() {
-		auto pSong = HydrogenApp::pEngine()->getSong();
-		if ( pSong == nullptr ) {
-			return;
-		}
-		auto pInstrument = pSong->getPlaybackTrackInstrument();
-		if ( pInstrument == nullptr ||
-			 pInstrument->getComponent( 0 ) == nullptr ||
-			 pInstrument->getComponent( 0 )->getLayer( 0 ) == nullptr ) {
-			return;
-		}
-		auto pComponent = pInstrument->getComponent( 0 );
-		if ( pComponent == nullptr || pComponent->getLayer( 0 ) == nullptr ) {
-			return;
-		}
-		HydrogenApp::get_instance()->showSampleEditor(
-			pComponent->getLayer( 0 ), pComponent, pInstrument
-		);
-	} );
+	connect(
+		m_pEditPlaybackTrackButton, &QToolButton::clicked,
+		[=]() { editPlaybackTrack(); }
+	);
 
 	m_pPlaybackTrackToolBar->addSeparator();
 
@@ -268,23 +200,7 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	);
 	connect(
 		m_pMutePlaybackTrackButton, &QPushButton::clicked,
-		[=]( bool bChecked ) {
-			auto pSong = HydrogenApp::pEngine()->getSong();
-			if ( pSong == nullptr ||
-				 pSong->getPlaybackTrackInstrument() == nullptr ) {
-				return;
-			}
-			// Routed through CoreActionController via an undo command (ADR
-			// 0027); its redo() applies synchronously, then the
-			// PlaybackTrackChanged event resyncs the widgets (incl. on undo).
-			const bool bOld = pSong->getPlaybackTrackInstrument()->isMuted();
-			HydrogenApp::get_instance()->pushUndoCommand(
-				new SE_setPlaybackTrackPropertyAction(
-					SE_setPlaybackTrackPropertyAction::Property::Mute,
-					bOld ? 1.0f : 0.0f, bChecked ? 1.0f : 0.0f ) );
-			m_pPlaybackTrackWaveDisplay->updateBackground();
-			updateStyleSheet();
-		}
+		[=]() { togglePlaybackTrackMute(); }
 	);
 	m_pPlaybackTrackToolBar->addWidget( m_pMutePlaybackTrackButton );
 
@@ -334,37 +250,25 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	);
 	m_pEnableTimelineButton->setObjectName( "TimelineBtn" );
 	m_pEnableTimelineButton->setChecked( pSong->getIsTimelineActivated() );
-	connect( m_pEnableTimelineButton, &QToolButton::clicked, [=]() {
-		auto pSong = HydrogenApp::pEngine()->getSong();
-		if ( pSong == nullptr ) {
-			return;
-		}
-		HydrogenApp::pEngine()->getCoreActionController()->activateTimeline( !pSong->getIsTimelineActivated()
-		);
-		updateTimeline();
-
-		const QString sMessage =
-			QString( "%1 = %2" )
-				.arg( pCommonStrings->getTimelineBigButton() )
-				.arg(
-					m_pEnableTimelineButton->isChecked()
-						? pCommonStrings->getStatusOn()
-						: pCommonStrings->getStatusOff()
-				);
-		HydrogenApp::get_instance()->showStatusBarMessage( sMessage );
-		HydrogenApp::pEngine()->setSongModified( true );
-	} );
+	connect(
+		m_pEnableTimelineButton, &QToolButton::clicked,
+		[=]() { toggleTimeline(); }
+	);
 
     m_pTimelineToolBar->addSeparator();
 
-	m_pTagButton = createButton( m_pTimelineToolBar, "", false );
-	connect( m_pTagButton, &QToolButton::clicked, [=]() {
-        m_pPositionRuler->showTagWidget( 0 );
-    });
-    m_pTempoMarkerButton = createButton( m_pTimelineToolBar, "", false );
+	m_pTagButton = createButton(
+		m_pTimelineToolBar, pCommonStrings->getActionEditTag(), false
+	);
+	m_pTagButton->setObjectName( "TagButton" );
+	connect( m_pTagButton, &QToolButton::clicked, [=]() { editTag(); } );
+	m_pTempoMarkerButton = createButton(
+		m_pTimelineToolBar, pCommonStrings->getActionEditTempoMarker(), false
+	);
+	m_pTempoMarkerButton->setObjectName( "TempoMarkerButton" );
 	connect( m_pTempoMarkerButton, &QToolButton::clicked, [=]() {
-        m_pPositionRuler->showBpmWidget( 0 );
-    });
+		editTempoMarker();
+	} );
 
 	////////////////////////////////////////////////////////////////////////////
 
@@ -392,8 +296,10 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	);
 
 	m_pClearButton = createButton(
-		m_pSongEditorToolBar, tr( "Clear pattern sequence" ), false
+		m_pSongEditorToolBar, pCommonStrings->getActionClearPatternSequence(),
+		false
 	);
+	m_pClearButton->setObjectName( "ClearPatternSequenceButton" );
 	m_pClearButton->setFixedSize(
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
@@ -416,26 +322,28 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	pPatternModeGroup->setExclusive( true );
 
 	m_pSinglePatternModeButton = new MidiLearnableToolButton(
-		m_pSongEditorToolBar, tr( "selected pattern mode" ) );
+		m_pSongEditorToolBar, pCommonStrings->getSelectedPatternMode() );
+	m_pSinglePatternModeButton->setObjectName( "SelectedPatternModeButton" );
 	m_pSinglePatternModeButton->setCheckable( true );
 	m_pSinglePatternModeButton->setFixedSize(
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
 	connect( m_pSinglePatternModeButton, &QToolButton::clicked, [=]() {
-		HydrogenApp::pEngine()->setPatternMode( Song::PatternMode::Selected );
-	});
+		setPatternMode( Song::PatternMode::Selected );
+	} );
 	pPatternModeGroup->addButton( m_pSinglePatternModeButton );
 	m_pSongEditorToolBar->addWidget( m_pSinglePatternModeButton );
 
 	m_pStackedPatternModeButton = new MidiLearnableToolButton(
-		m_pSongEditorToolBar, tr( "stacked pattern mode" ) );
+		m_pSongEditorToolBar, pCommonStrings->getStackedPatternMode() );
+	m_pStackedPatternModeButton->setObjectName( "StackedPatternModeButton" );
 	m_pStackedPatternModeButton->setCheckable( true );
 	m_pStackedPatternModeButton->setFixedSize(
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
 	connect( m_pStackedPatternModeButton, &QToolButton::clicked, [=]() {
-		HydrogenApp::pEngine()->setPatternMode( Song::PatternMode::Stacked );
-	});
+		setPatternMode( Song::PatternMode::Stacked );
+	} );
 	pPatternModeGroup->addButton( m_pStackedPatternModeButton );
 	m_pSongEditorToolBar->addWidget( m_pStackedPatternModeButton );
 
@@ -448,11 +356,9 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 		SongEditorPanel::nButtonWidth, SongEditorPanel::nButtonMainHeight
 	);
 	m_pPatternEditorLockedButton->setObjectName( "PatternEditorLockedButton" );
-	connect( m_pPatternEditorLockedButton, &QToolButton::clicked, [=](){
-		auto pEngine = HydrogenApp::pEngine();
-		pEngine->setIsPatternEditorLocked(
-			! pEngine->isPatternEditorLocked() );
-	});
+	connect( m_pPatternEditorLockedButton, &QToolButton::clicked, [=]() {
+		togglePatternEditorLocked();
+	} );
 	m_pSongEditorToolBar->addWidget( m_pPatternEditorLockedButton );
 
 // ZOOM
@@ -460,20 +366,19 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	m_pHScrollBar->setObjectName( "SongEditorPanel HScrollBar" );
 	connect( m_pHScrollBar, SIGNAL(valueChanged(int)), this, SLOT( hScrollTo(int) ) );
 
-	// zoom-in btn
 	Button* pZoomInBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "plus.svg", "",
-		QSize( 9, 9 ) );
-	connect( pZoomInBtn, SIGNAL( clicked() ), this, SLOT( zoomOutBtnClicked() ) );
+		QSize( 9, 9 ), pCommonStrings->getZoomIn()
+	);
+	pZoomInBtn->setObjectName( "SongEditorZoomInButton" );
+	connect( pZoomInBtn, &QPushButton::clicked, [=]() { zoomIn(); } );
 
-
-
-	// zoom-out btn
 	Button* pZoomOutBtn = new Button(
 		nullptr, QSize( 19, 15 ), Button::Type::Push, "minus.svg", "",
-		QSize( 9, 9 ) );
-	connect( pZoomOutBtn, SIGNAL( clicked() ), this, SLOT( zoomInBtnClicked() ) );
-
+		QSize( 9, 9 ), pCommonStrings->getZoomOut()
+	);
+	pZoomOutBtn->setObjectName( "SongEditorZoomOutButton" );
+	connect( pZoomOutBtn, &QPushButton::clicked, [=]() { zoomOut(); } );
 
 	QHBoxLayout *pHZoomLayout = new QHBoxLayout();
 	pHZoomLayout->setSpacing( 0 );
@@ -568,6 +473,7 @@ SongEditorPanel::SongEditorPanel( QWidget *pParent ) : QWidget( pParent ) {
 	m_pAutomationPathScrollView->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
 	m_pAutomationPathView = new AutomationPathView( m_pAutomationPathScrollView->viewport() );
 	m_pAutomationPathView->setObjectName( "SongEditorAutomationPathView" );
+	m_pAutomationPathView->setGridWidth( m_pSongEditor->getGridWidth() );
 	m_pAutomationPathScrollView->setWidget( m_pAutomationPathView );
 	m_pAutomationPathScrollView->setFixedHeight(
 		AutomationPathView::m_nMinimumHeight );
@@ -872,7 +778,7 @@ void SongEditorPanel::addNewPattern()
 		nullptr, pNewPattern, 0, PatternPropertiesDialog::Action::None
 	);
 
-	if ( dialog.exec() != QDialog::Accepted ) {
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
 		return;
 	}
 	int nRow;
@@ -897,7 +803,7 @@ void SongEditorPanel::clearSequence()
 	}
 	const auto pSongPatternList = pSong->getPatternList();
 
-	if ( QMessageBox::information(
+	if ( DialogProvider::information(
 			 this, "Hydrogen",
 			 tr( "Warning, this will erase your pattern sequence.\nAre you "
 				 "sure?" ),
@@ -1164,40 +1070,230 @@ void SongEditorPanel::showPlaybackTrack( bool bVisible )
 
 	// Update visibility buttons.
 	HydrogenApp::get_instance()->getMainToolBar()->updateActions();
+	auto pMainForm = HydrogenApp::get_instance()->getMainForm();
+	if ( pMainForm != nullptr ) {
+		pMainForm->updateMenuBar();
+	}
 }
 
-void SongEditorPanel::zoomInBtnClicked()
+void SongEditorPanel::zoomIn()
 {
+	setGridWidth( m_pSongEditor->getGridWidth() + 1 );
+}
+
+void SongEditorPanel::zoomOut()
+{
+	setGridWidth( m_pSongEditor->getGridWidth() - 1 );
+}
+
+void SongEditorPanel::setGridWidth( int nWidth )
+{
+	// The song editor clamps the width. The others and the preference
+	// follow it.
+	m_pSongEditor->setGridWidth( nWidth );
+	const int nClampedWidth = m_pSongEditor->getGridWidth();
+	m_pPositionRuler->setGridWidth( nClampedWidth );
+	m_pAutomationPathView->setGridWidth( nClampedWidth );
+
 	auto pPref = HydrogenApp::pPreferences();
-
-	unsigned width = m_pSongEditor->getGridWidth();
-	--width;
-	m_pSongEditor->setGridWidth( width );
-	m_pPositionRuler->setGridWidth( width );
-	m_pAutomationPathView->setGridWidth( width );
-
-	pPref->setSongEditorGridWidth( width );
+	pPref->setSongEditorGridWidth( nClampedWidth );
 	pPref->setSongEditorGridHeight( m_pSongEditor->getGridHeight() );
 
 	updateWidth();
 	updateEditors( Editor::Update::Background );
 }
 
-void SongEditorPanel::zoomOutBtnClicked()
+void SongEditorPanel::editTag()
 {
+	if ( !m_pTagButton->isEnabled() ) {
+		return;
+	}
+	m_pPositionRuler->showTagWidget(
+		m_pSongEditor->getCursorPosition().getColumn()
+	);
+}
+
+void SongEditorPanel::editTempoMarker()
+{
+	if ( !m_pTempoMarkerButton->isEnabled() ) {
+		return;
+	}
+	m_pPositionRuler->showBpmWidget(
+		m_pSongEditor->getCursorPosition().getColumn()
+	);
+}
+
+void SongEditorPanel::setPatternMode( Song::PatternMode mode )
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pSinglePatternModeButton->isEnabled() ||
+		 pSong->getPatternMode() == mode ) {
+		// The exclusive button group keeps the clicked button checked.
+		updatePatternMode();
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_setPatternModeAction( pSong->getPatternMode(), mode )
+	);
+}
+
+void SongEditorPanel::togglePatternEditorLocked()
+{
+	if ( !m_pPatternEditorLockedButton->isEnabled() ) {
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_setPatternEditorLockedAction(
+			!HydrogenApp::pEngine()->isPatternEditorLocked()
+		)
+	);
+}
+
+void SongEditorPanel::loadPlaybackTrack()
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pLoadPlaybackTrackButton->isEnabled() ) {
+		return;
+	}
 	auto pPref = HydrogenApp::pPreferences();
 
-	unsigned width = m_pSongEditor->getGridWidth();
-	++width;
-	m_pSongEditor->setGridWidth( width );
-	m_pPositionRuler->setGridWidth( width );
-	m_pAutomationPathView->setGridWidth( width );
+	const auto pOldInstrument = pSong->getPlaybackTrackInstrument();
+	QString sPath, sFileName;
+	if ( pOldInstrument != nullptr &&
+		 pOldInstrument->getComponent( 0 ) != nullptr &&
+		 pOldInstrument->getComponent( 0 )->getLayer( 0 ) != nullptr &&
+		 pOldInstrument->getComponent( 0 )->getLayer( 0 )->getSample() !=
+			 nullptr ) {
+		sFileName = pOldInstrument->getComponent( 0 )
+						->getLayer( 0 )
+						->getSample()
+						->getFilePath();
+		sPath = QFileInfo( sFileName ).absoluteDir().absolutePath();
+	}
+	else {
+		sPath = pPref->getLastOpenPlaybackTrackDirectory();
+	}
 
-	pPref->setSongEditorGridWidth( width );
-	pPref->setSongEditorGridHeight( m_pSongEditor->getGridHeight() );
-	
-	updateWidth();
-	updateEditors( Editor::Update::Background );
+	if ( !Filesystem::dirReadable( sPath, false ) ) {
+		sPath = QDir::homePath();
+	}
+
+	QStringList selectedFiles;
+	// use AudioFileBrowser, but don't allow multi-select. Also, hide all no
+	// necessary controls.
+	auto pFileBrowser =
+		new AudioFileBrowser( nullptr, false, false, sPath, sFileName );
+	if ( DialogProvider::exec( pFileBrowser ) == QDialog::Accepted ) {
+		// Only overwrite the default directory if we didn't start
+		// from an existing file or the final directory differs from
+		// the starting one.
+		if ( sFileName.isEmpty() ||
+			 sPath != pFileBrowser->getSelectedDirectory() ) {
+			pPref->setLastOpenPlaybackTrackDirectory(
+				pFileBrowser->getSelectedDirectory()
+			);
+		}
+		selectedFiles = pFileBrowser->getSelectedFiles();
+	}
+	delete pFileBrowser;
+
+	if ( selectedFiles.isEmpty() ) {
+		return;
+	}
+
+	loadPlaybackTrackFile( selectedFiles[0] );
+}
+
+void SongEditorPanel::loadPlaybackTrackFile( const QString& sPath )
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr ) {
+		return;
+	}
+	const auto pOldInstrument = pSong->getPlaybackTrackInstrument();
+
+	const auto pSample = Sample::load( sPath );
+	if ( pSample == nullptr ) {
+		ERRORLOG( QString( "Failed to load [%1]. Could not update playback "
+						   "track." )
+					  .arg( sPath ) );
+		return;
+	}
+	auto pNewInstrument =
+		Instrument::createPlaybackTrack( pSample, HydrogenApp::pHydrogen() );
+	if ( pNewInstrument == nullptr ) {
+		ERRORLOG( "Unable to create playback track instrument" );
+		return;
+	}
+
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_replaceInstrumentAction(
+			pNewInstrument, pOldInstrument,
+			SE_replaceInstrumentAction::Type::AddPlaybackTrack,
+			pSample->getFileName()
+		)
+	);
+}
+
+void SongEditorPanel::deletePlaybackTrack()
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pDeletePlaybackTrackButton->isEnabled() ||
+		 pSong->getPlaybackTrackInstrument() == nullptr ) {
+		return;
+	}
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_replaceInstrumentAction(
+			nullptr, pSong->getPlaybackTrackInstrument(),
+			SE_replaceInstrumentAction::Type::DeletePlaybackTrack, ""
+		)
+	);
+}
+
+void SongEditorPanel::editPlaybackTrack()
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pEditPlaybackTrackButton->isEnabled() ) {
+		return;
+	}
+	auto pInstrument = pSong->getPlaybackTrackInstrument();
+	if ( pInstrument == nullptr ) {
+		return;
+	}
+	auto pComponent = pInstrument->getComponent( 0 );
+	if ( pComponent == nullptr || pComponent->getLayer( 0 ) == nullptr ) {
+		return;
+	}
+	HydrogenApp::get_instance()->showSampleEditor(
+		pComponent->getLayer( 0 ), pComponent, pInstrument
+	);
+}
+
+void SongEditorPanel::togglePlaybackTrackMute()
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pMutePlaybackTrackButton->getIsActive() ||
+		 pSong->getPlaybackTrackInstrument() == nullptr ) {
+		return;
+	}
+	// Routed through CoreActionController via an undo command (ADR
+	// 0027); its redo() applies synchronously, then the
+	// PlaybackTrackChanged event resyncs the widgets (incl. on undo).
+	const bool bOld = pSong->getPlaybackTrackInstrument()->isMuted();
+	HydrogenApp::get_instance()->pushUndoCommand(
+		new SE_setPlaybackTrackPropertyAction(
+			SE_setPlaybackTrackPropertyAction::Property::Mute,
+			bOld ? 1.0f : 0.0f, bOld ? 0.0f : 1.0f
+		)
+	);
+	m_pPlaybackTrackWaveDisplay->updateBackground();
+	updateStyleSheet();
+}
+
+void SongEditorPanel::stepPlaybackTrackVolume( int nSteps )
+{
+	// Does nothing while the fader is inactive.
+	m_pPlaybackTrackFader->stepValue( nSteps );
 }
 
 void SongEditorPanel::faderChanged( WidgetWithInput *pRef )
@@ -1540,6 +1636,29 @@ QWidget#SongEditorToolBarContainer {\
 	m_pMutePlaybackTrackButton->setCheckedBackgroundTextColor(
 		Skin::toQColor( pColorTheme->m_muteTextColor )
 	);
+}
+
+void SongEditorPanel::toggleTimeline()
+{
+	auto pSong = HydrogenApp::pEngine()->getSong();
+	if ( pSong == nullptr || !m_pEnableTimelineButton->isEnabled() ) {
+		return;
+	}
+	auto pHydrogenApp = HydrogenApp::get_instance();
+	auto pCommonStrings = pHydrogenApp->getCommonStrings();
+	const bool bActivate = !pSong->getIsTimelineActivated();
+	const QString sMessage =
+		QString( "%1 = %2" )
+			.arg( pCommonStrings->getTimelineBigButton() )
+			.arg(
+				bActivate ? pCommonStrings->getStatusOn()
+						  : pCommonStrings->getStatusOff()
+			);
+	pHydrogenApp->pushUndoCommand(
+		new SE_activateTimelineAction( bActivate, sMessage )
+	);
+	updateTimeline();
+	pHydrogenApp->showStatusBarMessage( sMessage );
 }
 
 void SongEditorPanel::updateTimeline() {

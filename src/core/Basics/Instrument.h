@@ -93,6 +93,13 @@ class Instrument : public H2Core::Object<Instrument> {
 
 	static std::shared_ptr<Instrument> from( std::shared_ptr<Sample> pSample,
 											 Hydrogen* pHydrogen );
+	/** Like from() but marked as the playback track of a song.
+	 *
+	 * @returns `nullptr` for a `nullptr` @a pSample. */
+	static std::shared_ptr<Instrument> createPlaybackTrack(
+		std::shared_ptr<Sample> pSample,
+		Hydrogen* pHydrogen
+	);
 
 	/**
 	 * Calls the InstrumentLayer::loadSample() member

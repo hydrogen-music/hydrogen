@@ -38,17 +38,15 @@
 #include <core/SoundLibrary/SoundLibraryDatabase.h>
 
 #include "HydrogenApp.h"
-#include "MainForm.h"
+#include "ShortcutHandler.h"
 
 #include <QCoreApplication>
 #include <QMetaEnum>
 
 using namespace H2Core;
 
-EditorPathExerciser::EditorPathExerciser( MainForm* pMainForm,
-										  QObject* pParent )
+EditorPathExerciser::EditorPathExerciser( QObject* pParent )
 	: QObject( pParent )
-	, m_pMainForm( pMainForm )
 {
 	m_timer.setSingleShot( true );
 	m_timer.setInterval( 50 );
@@ -77,15 +75,35 @@ void EditorPathExerciser::buildActionList()
 		Shortcuts::Action::SaveSong,
 		Shortcuts::Action::SaveAsSong,
 		Shortcuts::Action::OpenPattern,
+		Shortcuts::Action::NewPattern,
+		Shortcuts::Action::EditPatternProperties,
+		Shortcuts::Action::SavePattern,
+		Shortcuts::Action::DuplicatePattern,
+		Shortcuts::Action::ImportOnlinePattern,
+		// Song editor pattern list dialogs
+		Shortcuts::Action::FillClearPatternRowCells,
+		Shortcuts::Action::ReplacePattern,
+		Shortcuts::Action::ToggleVirtualPattern,
 		// Drumkit dialogs
 		Shortcuts::Action::NewDrumkit,
 		Shortcuts::Action::OpenDrumkit,
 		Shortcuts::Action::EditDrumkitProperties,
 		Shortcuts::Action::SaveDrumkitToSoundLibrary,
-		Shortcuts::Action::SaveDrumkitToSession,
+		Shortcuts::Action::SaveAsDrumkit,
 		Shortcuts::Action::ImportDrumkit,
 		Shortcuts::Action::ImportOnlineDrumkit,
 		Shortcuts::Action::AddComponent,
+		// Component editor layer dialogs
+		Shortcuts::Action::AddLayer,
+		Shortcuts::Action::ReplaceLayer,
+		Shortcuts::Action::EditLayer,
+		// Playback track dialogs
+		Shortcuts::Action::PlaybackTrackLoad,
+		Shortcuts::Action::PlaybackTrackEdit,
+		// Song editor dialogs
+		Shortcuts::Action::TimelineEditTag,
+		Shortcuts::Action::TimelineEditTempoMarker,
+		Shortcuts::Action::ClearPatternSequence,
 		// Playlist dialogs
 		Shortcuts::Action::NewPlaylist,
 		Shortcuts::Action::OpenPlaylist,
@@ -115,40 +133,40 @@ void EditorPathExerciser::buildActionList()
 		// that may persist; safe but noisy in headless, skip for cleanliness
 		Shortcuts::Action::ShowAudioEngineInfo,
 		Shortcuts::Action::ShowFilesystemInfo,
+		Shortcuts::Action::ShowMidiControlDialog,
 		// SaveDrumkitToSoundLibrary is already skipped above
 		// ClearAllInstruments calls action_drumkit_new() which may prompt
 		Shortcuts::Action::ClearAllInstruments,
 		Shortcuts::Action::PlaylistAddSong,
 		Shortcuts::Action::PlaylistAddCurrentSong,
+		// Warn in a modal dialog without the JACK driver, like their
+		// buttons.
+		Shortcuts::Action::JackTransportToggle,
+		Shortcuts::Action::JackTimebaseToggle,
+		// Opens the modal mixer settings dialog.
+		Shortcuts::Action::ShowMixerSettings,
+		// Sound library entries opening dialogs or replacing the song.
+		Shortcuts::Action::DrumkitProperties,
+		Shortcuts::Action::DrumkitDuplicate,
+		Shortcuts::Action::DrumkitDelete,
+		Shortcuts::Action::DrumkitExport,
+		Shortcuts::Action::LibraryPatternProperties,
+		Shortcuts::Action::LibraryPatternDuplicate,
+		Shortcuts::Action::LibraryPatternDelete,
+		Shortcuts::Action::LibrarySongLoad,
+		Shortcuts::Action::LibrarySongProperties,
+		Shortcuts::Action::LibrarySongDuplicate,
+		Shortcuts::Action::LibrarySongDelete,
+		Shortcuts::Action::LibrarySongOnlineImport,
+		Shortcuts::Action::LibraryFolderAdd,
 	};
 
-	// Iterate all action enum values from FirstWith0Args to the last MainForm
-	// action. We use the actionInfoMap to determine valid actions.
+	// The info map holds exactly the actions offered to the user, ordered
+	// by ID.
 	const auto pPref = HydrogenApp::pPreferences();
 	const auto pShortcuts = pPref->getShortcuts();
-	const auto& actionInfoMap = pShortcuts->getActionInfoMap();
 
-	for ( int n = static_cast<int>( Shortcuts::Action::FirstWith0Args );
-		  n < static_cast<int>( Shortcuts::Action::Null ); ++n ) {
-		const auto action = static_cast<Shortcuts::Action>( n );
-
-		// Skip sentinel/boundary values
-		if ( action == Shortcuts::Action::FirstWith0Args ||
-			 action == Shortcuts::Action::LastWith0Args ||
-			 action == Shortcuts::Action::FirstWith1Args ||
-			 action == Shortcuts::Action::LastWith1Args ||
-			 action == Shortcuts::Action::FirstWith2Args ||
-			 action == Shortcuts::Action::LastWith2Args ||
-			 action == Shortcuts::Action::FirstWithManyArgs ||
-			 action == Shortcuts::Action::LastWithManyArgs ) {
-			continue;
-		}
-
-		// Skip actions not in the actionInfoMap (gaps in the enum)
-		if ( actionInfoMap.find( action ) == actionInfoMap.end() ) {
-			continue;
-		}
-
+	for ( const auto& [action, info] : pShortcuts->getActionInfoMap() ) {
 		// Skip unsafe actions
 		if ( skipSet.count( action ) > 0 ) {
 			continue;
@@ -161,65 +179,34 @@ void EditorPathExerciser::buildActionList()
 ShortcutArgs
 EditorPathExerciser::defaultArgsFor( Shortcuts::Action action ) const
 {
-	ShortcutArgs args;
+	using Argument = Shortcuts::Argument;
+	const auto pShortcuts = HydrogenApp::pPreferences()->getShortcuts();
 
-	// 1-arg actions
-	if ( static_cast<int>( action ) > static_cast<int>( Shortcuts::Action::FirstWith1Args ) &&
-		 static_cast<int>( action ) < static_cast<int>( Shortcuts::Action::LastWith1Args ) ) {
-		switch ( action ) {
-		case Shortcuts::Action::BPM:
-			args.sArg1 = "120";
+	const auto arguments = pShortcuts->getActionInfo( action ).arguments;
+
+	ShortcutArgs args;
+	for ( const auto argument : arguments ) {
+		switch ( argument ) {
+		case Argument::Bpm:
+			args.set( argument, "120" );
 			break;
-		case Shortcuts::Action::MasterVolume:
-			args.sArg1 = "0.5";
+		case Argument::TagText:
+			args.set( argument, "test" );
 			break;
-		default:
-			args.sArg1 = "0";
-			break;
-		}
-	}
-	// 2-arg actions
-	else if ( static_cast<int>( action ) > static_cast<int>( Shortcuts::Action::FirstWith2Args ) &&
-			  static_cast<int>( action ) < static_cast<int>( Shortcuts::Action::LastWith2Args ) ) {
-		switch ( action ) {
-		case Shortcuts::Action::StripVolume:
-			args.sArg1 = "0.5";
-			args.sArg2 = "0";
-			break;
-		case Shortcuts::Action::StripPan:
-			args.sArg1 = "0.5";
-			args.sArg2 = "0";
-			break;
-		case Shortcuts::Action::StripFilterCutoff:
-			args.sArg1 = "0.5";
-			args.sArg2 = "0";
-			break;
-		case Shortcuts::Action::TimelineAddMarker:
-			args.sArg1 = "0";
-			args.sArg2 = "120";
-			break;
-		case Shortcuts::Action::TimelineAddTag:
-			args.sArg1 = "0";
-			args.sArg2 = "test";
-			break;
-		case Shortcuts::Action::ToggleGridCell:
-			args.sArg1 = "0";
-			args.sArg2 = "0";
-			break;
-		default:
-			args.sArg1 = "0";
-			args.sArg2 = "0";
+		case Argument::Column:
+		case Argument::Pattern:
+		case Argument::PlaylistSong:
+		case Argument::Instrument:
+		case Argument::Component:
+		case Argument::Layer:
+		case Argument::Volume:
+		case Argument::Pan:
+		case Argument::FilterCutoff:
+		case Argument::Pitch:
+		case Argument::Gain:
+			args.set( argument, "0" );
 			break;
 		}
-	}
-	// Many-arg actions (LayerPitch / LayerGain)
-	else if ( static_cast<int>( action ) > static_cast<int>( Shortcuts::Action::FirstWithManyArgs ) &&
-			  static_cast<int>( action ) < static_cast<int>( Shortcuts::Action::LastWithManyArgs ) ) {
-		// args: value, instrument, component, layer
-		args.sArg1 = "0";
-		args.sArg2 = "0";
-		args.sArg3 = "0";
-		args.sArg4 = "0";
 	}
 
 	return args;
@@ -229,10 +216,10 @@ QString EditorPathExerciser::actionName( Shortcuts::Action action )
 {
 	const auto pPref = HydrogenApp::pPreferences();
 	const auto pShortcuts = pPref->getShortcuts();
-	const auto& actionInfoMap = pShortcuts->getActionInfoMap();
-	auto it = actionInfoMap.find( action );
-	if ( it != actionInfoMap.end() ) {
-		return it->second.sDescription;
+	const auto sDescription = pShortcuts->describe(
+		action, *HydrogenApp::get_instance()->getCommonStrings() );
+	if ( !sDescription.isEmpty() ) {
+		return sDescription;
 	}
 	return QString::number( static_cast<int>( action ) );
 }
@@ -366,7 +353,8 @@ void EditorPathExerciser::exerciseNextAction()
 		}
 
 		default:
-			m_pMainForm->executeShortcut( action, args );
+			HydrogenApp::get_instance()->getShortcutHandler()->executeShortcut(
+				action, args );
 	}
 
 	++m_nIndex;

@@ -54,6 +54,19 @@ public:
 	void	updateLine();
 	void	updatePeaks();
 
+		/** Act like the widgets of the master strip. */
+		void toggleMute();
+		/** Changes the mute like a click on its button in case it differs
+		 * from @a bMuted. */
+		void setMuted( bool bMuted );
+		void stepVolume( int nSteps );
+		/** Like an edit of the fader. Values beyond its range are
+		 * clamped. */
+		void setVolume( float fVolume );
+		void stepHumanizeVelocity( int nSteps );
+		void stepHumanizeTime( int nSteps );
+		void stepSwing( int nSteps );
+
 protected:
 		/** Closes the per-property undo context (see the master-edit callbacks)
 		 * so a gesture forms a single undo step once the pointer leaves the

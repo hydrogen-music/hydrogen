@@ -46,6 +46,7 @@
 #include "../HydrogenApp.h"
 #include "../MainForm.h"
 #include "../MainToolBar/MainToolBar.h"
+#include "../ShortcutHandler.h"
 #include "../Skin.h"
 #include "../SongEditor/SongEditor.h"
 #include "../SongEditor/SongEditorPanel.h"
@@ -587,7 +588,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent)
 	new IndexedTreeItem( 0x20d, pWidgetItem, tr( "Solo Text" ) );
 	new IndexedTreeItem( 0x20e, pWidgetItem, tr( "Waveform" ) );
 	
-	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, tr( "Song Editor" ) );
+	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, pCommonStrings->getSongEditorName() );
 	new IndexedTreeItem( 0x300, pTopLevelItem, tr( "Background" ) );
 	new IndexedTreeItem( 0x301, pTopLevelItem, tr( "Alternate Row" ) );
 	new IndexedTreeItem( 0x302, pTopLevelItem, tr( "Virtual Row" ) );
@@ -602,7 +603,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent)
 	new IndexedTreeItem( 0x30b, pTopLevelItem, tr( "Stacked Mode On Next" ) );
 	new IndexedTreeItem( 0x30c, pTopLevelItem, tr( "Stacked Mode Off Next" ) );
 	
-	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, tr( "Pattern Editor" ) );
+	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, pCommonStrings->getPatternEditorName() );
 	new IndexedTreeItem( 0x400, pTopLevelItem, tr( "Background" ) );
 	new IndexedTreeItem( 0x401, pTopLevelItem, tr( "Alternate Row" ) );
 	new IndexedTreeItem( 0x402, pTopLevelItem, tr( "Selected Row" ) );
@@ -629,7 +630,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent)
 	new IndexedTreeItem( 0x414, pTopLevelItem, tr( "Selected Instrument Line" ) );
 	new IndexedTreeItem( 0x415, pTopLevelItem, tr( "Selected Instrument Line Text" ) );
 
-	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, tr( "Component Editor" ) );
+	pTopLevelItem = new IndexedTreeItem( 0x000, colorTree, pCommonStrings->getComponentEditorName() );
 	new IndexedTreeItem( 0x500, pTopLevelItem, tr( "Component Background" ) );
 	new IndexedTreeItem( 0x501, pTopLevelItem, tr( "Component Text" ) );
 	new IndexedTreeItem( 0x502, pTopLevelItem, tr( "Layer Background" ) );
@@ -2775,9 +2776,9 @@ void PreferencesDialog::initializeShortcutsTab() {
 		// (QKeySequence::keyBindings() requires a QGuiApplication)
 		// and are injected from the GUI side.
 		m_pShortcuts->createDefaultShortcuts(
-			Skin::fromQKeySequence(
+			ShortcutHandler::fromQKeySequence(
 				QKeySequence( QKeySequence::StandardKey::Undo ) ),
-			Skin::fromQKeySequence(
+			ShortcutHandler::fromQKeySequence(
 				QKeySequence( QKeySequence::StandardKey::Redo ) ) );
 		// Reset selection as it would be too expensive to check for
 		// all currently selected items that would change and we do
@@ -2796,20 +2797,25 @@ void PreferencesDialog::initializeShortcutsTab() {
 	shortcutCategoryListView->clear();
 
 	m_shortcutCategories = {
-		Shortcuts::Category::CommandNoArgs,
-		Shortcuts::Category::Command1Args,
-		Shortcuts::Category::Command2Args,
-		Shortcuts::Category::CommandManyArgs,
 		Shortcuts::Category::MainMenu,
+		Shortcuts::Category::MainToolBar,
 		Shortcuts::Category::VirtualKeyboard,
 		Shortcuts::Category::PlaylistEditor,
+		Shortcuts::Category::PatternEditor,
+		Shortcuts::Category::SongEditor,
+		Shortcuts::Category::Mixer,
+		Shortcuts::Category::ComponentEditor,
+		Shortcuts::Category::InstrumentEditor,
+		Shortcuts::Category::SoundLibrary,
+		Shortcuts::Category::SampleEditor,
 		Shortcuts::Category::All };
 
 	IndexedTreeItem* pItem;
 	for ( int ii = 0; ii < m_shortcutCategories.size(); ++ii ) {
 		pItem = new IndexedTreeItem(
 			ii, shortcutCategoryListView,
-			Shortcuts::categoryToQString( m_shortcutCategories[ ii ] ) );
+			Shortcuts::categoryToQString( m_shortcutCategories[ ii ],
+										  *pCommonStrings ) );
 	}
 	if ( pItem != nullptr ) {
 		shortcutCategoryListView->setCurrentItem( pItem );
@@ -2818,18 +2824,31 @@ void PreferencesDialog::initializeShortcutsTab() {
 
 	updateShortcutsTab();
 
-	shortcutListView->setSortingEnabled( true );
 	// Allow selection of multiple columns at once.
 	shortcutListView->setSelectionMode( QAbstractItemView::ExtendedSelection );
 
-	shortcutListView->header()->resizeSection( 0, 70 );
-	shortcutListView->header()->resizeSection( 1, 200 );
-	// shortcutListView->header()->resizeSection( 2, 120 );
+	// Set in code, as new translatable strings live in CommonStrings.
+	auto pHeaderItem = shortcutListView->headerItem();
+	pHeaderItem->setText(
+		ShortcutColumnArguments,
+		pCommonStrings->getPreferencesShortcutArguments() );
+	pHeaderItem->setToolTip(
+		ShortcutColumnArguments,
+		pCommonStrings->getPreferencesShortcutArgumentsToolTip() );
+	pHeaderItem->setTextAlignment( ShortcutColumnArguments, Qt::AlignCenter );
 
-	shortcutListView->sortByColumn( 2, Qt::AscendingOrder );
+	// The minimum of the UI file would keep the column of the arguments
+	// wide. The other columns keep their former widths.
+	auto pHeader = shortcutListView->header();
+	const int nFormerMinimum = pHeader->minimumSectionSize();
+	pHeader->setMinimumSectionSize( 40 );
+	pHeader->resizeSection( ShortcutColumnShortcut, nFormerMinimum );
+	pHeader->resizeSection( ShortcutColumnDescription, 200 );
+	pHeader->resizeSection( ShortcutColumnArguments, 40 );
 }
 
 void PreferencesDialog::updateShortcutsTab() {
+	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
 	auto actionInfoMap = m_pShortcuts->getActionInfoMap();
 
 	// For interactions like adjusting filtering this function will
@@ -2857,6 +2876,19 @@ void PreferencesDialog::updateShortcutsTab() {
 	// Reset the view and clear all selections.
 	shortcutListView->clear();
 
+	// A single category lists its actions in the order of their IDs, which
+	// follows the layout of its GUI element. Only the list of all shortcuts
+	// is grouped by category. Sorting is reset just when switching between
+	// both, so a column picked by the user survives filtering.
+	const bool bSort = m_selectedCategory == Shortcuts::Category::All;
+	if ( shortcutListView->isSortingEnabled() != bSort ) {
+		shortcutListView->setSortingEnabled( bSort );
+		if ( bSort ) {
+			shortcutListView->sortByColumn(
+				ShortcutColumnCategory, Qt::AscendingOrder );
+		}
+	}
+
 	const QString sKeyFilter = shortcutKeyFilter->text();
 	const QString sDescriptionFilter = shortcutDescriptionFilter->text();
 
@@ -2865,24 +2897,31 @@ void PreferencesDialog::updateShortcutsTab() {
 	for ( const auto& [aaction, aactionInfo] : actionInfoMap ) {
 		// Filter by selected category
 		if ( m_selectedCategory == Shortcuts::Category::All ||
-			 m_selectedCategory == aactionInfo.category ) {
+			 aactionInfo.hasCategory( m_selectedCategory ) ) {
 
 			const std::vector<KeySequence> keySequences =
 				m_pShortcuts->getKeySequences( aaction );
+			const QString sDescription =
+				m_pShortcuts->describe( aaction, *pCommonStrings );
 			for ( const auto& kkeySequence : keySequences ) {
 				QString sKeySequence = kkeySequence.toPortableText();
 
 				// Filter by line edit
 				if ( ( sDescriptionFilter.isEmpty() ||
-					   aactionInfo.sDescription.contains( sDescriptionFilter,
-														  Qt::CaseInsensitive ) ) &&
+					   sDescription.contains( sDescriptionFilter,
+											  Qt::CaseInsensitive ) ) &&
 					 ( sKeyFilter.isEmpty() ||
 					   sKeySequence.contains( sKeyFilter, Qt::CaseInsensitive ) ) ) {
 
-					QStringList labels = { sKeySequence, aactionInfo.sDescription,
-										   Shortcuts::categoryToQString( aactionInfo.category ) };
+					QStringList labels = {
+						sKeySequence, sDescription,
+						QString::number( aactionInfo.arguments.size() ),
+						Shortcuts::categoriesToQString( aactionInfo,
+														*pCommonStrings ) };
 					auto pItem = new IndexedTreeItem( static_cast<int>(aaction),
 													  shortcutListView, labels );
+					pItem->setTextAlignment( ShortcutColumnArguments,
+											 Qt::AlignCenter );
 
 					// In case the item was previously selected, we
 					// select it again

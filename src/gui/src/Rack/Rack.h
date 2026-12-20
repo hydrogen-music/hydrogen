@@ -46,6 +46,8 @@ class Rack : public QTabWidget,
 	Q_OBJECT
 
    public:
+	enum class Tab { InstrumentEditor, ComponentEditor, SoundLibrary };
+
 	/** 450 - InstrumentEditor layer view +
 	 * 24 - tab button */
 	static constexpr int m_nMinimumHeight = 450;
@@ -57,6 +59,10 @@ class Rack : public QTabWidget,
 	ComponentEditor* getComponentEditor() const;
 	InstrumentEditor* getInstrumentEditor() const;
 	SoundLibraryPanel* getSoundLibraryPanel() const;
+
+	/** Brings @a tab to the front. showInstrument() and friends, used by
+	 * the #ShotList, only enable their tab. */
+	void showTab( Tab tab );
 
    public slots:
 	/** Used by the #Shotlist*/

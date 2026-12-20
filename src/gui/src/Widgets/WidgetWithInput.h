@@ -96,6 +96,11 @@ class WidgetWithInput : public QWidget, public Modifier, public MidiLearnable {
 	void setWidgetHeight( int nWidgetHeight );
 
 	int getScrollSpeed() const;
+	/** Change of the value by a press of an arrow key. */
+	float getKeyboardStep() const;
+	/** Changes the value by @a nSteps keyboard steps, as user interaction.
+	 * The value is clamped to the range of the widget. */
+	void stepValue( int nSteps );
 	void setScrollSpeed( int nScrollSpeed ) const;
 	int getScrollSpeedFast() const;
 	void setScrollSpeedFast( int nScrollSpeedFast ) const;

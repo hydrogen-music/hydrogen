@@ -20,7 +20,7 @@
  *
  */
 
-#include <core/config.h>
+#include <core/display_version.h>
 #include "Version.h"
 
 namespace H2Core {

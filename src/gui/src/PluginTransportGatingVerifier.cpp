@@ -22,7 +22,7 @@
 #include "PluginTransportGatingVerifier.h"
 
 #include "HydrogenApp.h"
-#include "MainForm.h"
+#include "ShortcutHandler.h"
 #include "MainToolBar/MainToolBar.h"
 #include "PlaylistEditor/PlaylistEditor.h"
 
@@ -133,9 +133,9 @@ bool PluginTransportGatingVerifier::verifyPlaylistEditor()
 
 bool PluginTransportGatingVerifier::verifyShortcutGating()
 {
-	auto pMainForm = HydrogenApp::get_instance()->getMainForm();
-	if ( pMainForm == nullptr ) {
-		___ERRORLOG( "Transport gating verification: no MainForm" );
+	auto pShortcutHandler = HydrogenApp::get_instance()->getShortcutHandler();
+	if ( pShortcutHandler == nullptr ) {
+		___ERRORLOG( "Transport gating verification: no ShortcutHandler" );
 		return false;
 	}
 	const auto pHydrogen = HydrogenApp::pHydrogen();
@@ -159,11 +159,11 @@ bool PluginTransportGatingVerifier::verifyShortcutGating()
 	const auto actionLabel = []( Shortcuts::Action action ) -> QString {
 		const auto pPref = HydrogenApp::pPreferences();
 		const auto pShortcuts = pPref->getShortcuts();
-		const auto& actionInfoMap = pShortcuts->getActionInfoMap();
-		const auto it = actionInfoMap.find( action );
-		if ( it != actionInfoMap.end() ) {
+		const auto sDescription = pShortcuts->describe(
+			action, *HydrogenApp::get_instance()->getCommonStrings() );
+		if ( !sDescription.isEmpty() ) {
 			return QString( "%1 [%2]" )
-				.arg( it->second.sDescription )
+				.arg( sDescription )
 				.arg( static_cast<int>( action ) );
 		}
 		return QString::number( static_cast<int>( action ) );
@@ -201,38 +201,38 @@ bool PluginTransportGatingVerifier::verifyShortcutGating()
 	// taps are no-ops with a remote tempo source), need a valid focus
 	// QObject (PlayPauseToggleAtCursor), or only toggle deactivated
 	// features (timeline, JACK, loop) — the gate in
-	// MainForm::executeShortcut covers them all the same. Count-in
+	// ShortcutHandler::executeShortcut covers them all the same. Count-in
 	// actions get a longer pump since their effect may only surface
 	// after the count-in lead-in.
+	using Argument = Shortcuts::Argument;
 	struct GatedDispatch {
 		Shortcuts::Action action;
-		QString sArg1;
+		ShortcutArgs args;
 		int nPumpMs;
 	};
 	const std::vector<GatedDispatch> dispatches = {
-		{ Shortcuts::Action::Play, "", 300 },
-		{ Shortcuts::Action::PlayPauseToggle, "", 300 },
-		{ Shortcuts::Action::PlayStopToggle, "", 300 },
-		{ Shortcuts::Action::JumpToStart, "", 300 },
-		{ Shortcuts::Action::JumpBarForward, "", 300 },
-		{ Shortcuts::Action::JumpBarBackward, "", 300 },
-		{ Shortcuts::Action::JumpToBar, "3", 300 },
-		{ Shortcuts::Action::BPMIncreaseCoarse, "", 300 },
-		{ Shortcuts::Action::BPMDecreaseCoarse, "", 300 },
-		{ Shortcuts::Action::BPMIncreaseFine, "", 300 },
-		{ Shortcuts::Action::BPMDecreaseFine, "", 300 },
+		{ Shortcuts::Action::Play, {}, 300 },
+		{ Shortcuts::Action::PlayPauseToggle, {}, 300 },
+		{ Shortcuts::Action::PlayStopToggle, {}, 300 },
+		{ Shortcuts::Action::JumpToStart, {}, 300 },
+		{ Shortcuts::Action::JumpBarForward, {}, 300 },
+		{ Shortcuts::Action::JumpBarBackward, {}, 300 },
+		{ Shortcuts::Action::JumpToBar, { { Argument::Column, "3" } }, 300 },
+		{ Shortcuts::Action::BPMIncreaseCoarse, {}, 300 },
+		{ Shortcuts::Action::BPMDecreaseCoarse, {}, 300 },
+		{ Shortcuts::Action::BPMIncreaseFine, {}, 300 },
+		{ Shortcuts::Action::BPMDecreaseFine, {}, 300 },
 		{ Shortcuts::Action::BPM,
-		  QString::number( fInitialBpm + 10 ), 300 },
-		{ Shortcuts::Action::CountIn, "", 2000 },
-		{ Shortcuts::Action::CountInPauseToggle, "", 2000 },
-		{ Shortcuts::Action::CountInStopToggle, "", 2000 },
-		{ Shortcuts::Action::SelectAndPlayPattern, "0", 300 },
+		  { { Argument::Bpm, QString::number( fInitialBpm + 10 ) } }, 300 },
+		{ Shortcuts::Action::CountIn, {}, 2000 },
+		{ Shortcuts::Action::CountInPauseToggle, {}, 2000 },
+		{ Shortcuts::Action::CountInStopToggle, {}, 2000 },
+		{ Shortcuts::Action::SelectAndPlayPattern,
+		  { { Argument::Pattern, "0" } }, 300 },
 	};
 
 	for ( const auto& dispatch : dispatches ) {
-		ShortcutArgs args;
-		args.sArg1 = dispatch.sArg1;
-		pMainForm->executeShortcut( dispatch.action, args );
+		pShortcutHandler->executeShortcut( dispatch.action, dispatch.args );
 		if ( ! checkUnchanged( actionLabel( dispatch.action ),
 							   dispatch.nPumpMs ) ) {
 			return false;
