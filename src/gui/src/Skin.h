@@ -76,6 +76,8 @@ class Skin {
 	static constexpr int nToolButtonPressedScaling = 110;
 
 	static constexpr int nIconMargin = 2;
+	/** Edge length of the grid the SVG icons are drawn on. */
+	static constexpr int nIconGridLength = 22;
 
 	enum class Stacked { None, Off, OffNext, On, OnNext };
 

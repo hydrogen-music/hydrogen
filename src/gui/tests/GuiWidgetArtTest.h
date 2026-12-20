@@ -34,6 +34,7 @@ class GuiWidgetArtTest : public GuiTestFixture {
 	CPPUNIT_TEST( testMasterFaderKnobIsCentredOnTrack );
 	CPPUNIT_TEST( testRotaryImagesHaveWidgetSize );
 	CPPUNIT_TEST( testLedLayersCoverWidget );
+	CPPUNIT_TEST( testToolButtonIconsAreSharp );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -44,6 +45,10 @@ class GuiWidgetArtTest : public GuiTestFixture {
 	void testMasterFaderKnobIsCentredOnTrack();
 	void testRotaryImagesHaveWidgetSize();
 	void testLedLayersCoverWidget();
+	/** Tool bar icons are drawn on the 22 px grid of their art when the
+	 * button has room for it, and come in 1x and 2x, so high-DPI screens do
+	 * not scale them up. */
+	void testToolButtonIconsAreSharp();
 };
 
 #endif	// H2C_GUI_WIDGET_ART_TEST_H

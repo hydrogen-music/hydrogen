@@ -23,11 +23,13 @@
 
 #include <core/Object.h>
 
+#include "Skin.h"
 #include "Widgets/Fader.h"
 #include "Widgets/LED.h"
 #include "Widgets/Rotary.h"
 
 #include <QApplication>
+#include <QToolButton>
 #include <QSvgRenderer>
 
 #include <set>
@@ -189,6 +191,42 @@ void GuiWidgetArtTest::testLedLayersCoverWidget()
 				toString( renderer.viewBoxF() ),
 				toString( renderer.boundsOnElement( sLayer ) )
 			);
+		}
+	}
+
+	___INFOLOG( "passed" );
+}
+
+void GuiWidgetArtTest::testToolButtonIconsAreSharp()
+{
+	___INFOLOG( "" );
+
+	const QString sIcon = Skin::getSvgImagePath() + "/icons/black/drum.svg";
+	struct Case {
+		QSize buttonSize;
+		int nIconLength;
+	};
+	// The pattern editor's buttons have room for 22 px; the song editor's
+	// lower ones do not, and get the largest icon that fits.
+	for ( const auto& c : { Case{ QSize( 32, 26 ), 22 },
+							Case{ QSize( 32, 23 ), 21 } } ) {
+		QToolButton button;
+		button.setFixedSize( c.buttonSize );
+		Skin::setToolButtonIcon( &button, sIcon, Qt::gray );
+
+		const QSize iconSize( c.nIconLength, c.nIconLength );
+		CPPUNIT_ASSERT_EQUAL(
+			toString( QSizeF( iconSize ) ),
+			toString( QSizeF( button.iconSize() ) )
+		);
+		for ( const auto mode : { QIcon::Normal, QIcon::Disabled } ) {
+			const auto sizes = button.icon().availableSizes( mode );
+			for ( const int nScale : { 1, 2 } ) {
+				CPPUNIT_ASSERT_MESSAGE(
+					toString( QSizeF( iconSize * nScale ) ) + " missing",
+					sizes.contains( iconSize * nScale )
+				);
+			}
 		}
 	}
 

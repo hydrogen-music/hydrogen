@@ -30,6 +30,8 @@
 #include <QApplication>
 #include <QSvgRenderer>
 
+#include <set>
+
 void Skin::drawPlayhead( QPainter* p, int x, int y, bool bHovered ) {
 
 	const QPointF points[3] = {
@@ -362,42 +364,45 @@ void Skin::setToolButtonIcon(
 		enabledColor = Qt::black;
 	}
 
+	// The icons are drawn on a grid of nIconGridLength pixels. They are only
+	// sharp at that size or a whole multiple of it, so we do not enlarge
+	// them beyond it.
 	const auto size = pButton->size();
-	const int nIconLength =
-		std::min( size.width(), size.height() ) - Skin::nIconMargin;
-	const auto iconSize = QSize( nIconLength, nIconLength );
-	const QRect iconRect(
-		( size.width() - iconSize.width() ) / 2,
-		( size.height() - iconSize.height() ) / 2, iconSize.width(),
-		iconSize.height()
+	const int nIconLength = std::min(
+		std::min( size.width(), size.height() ) - Skin::nIconMargin,
+		Skin::nIconGridLength
 	);
+	const QSize iconSize( nIconLength, nIconLength );
 
-	auto pIconInputSvg = new QSvgRenderer();
-	if ( !pIconInputSvg->load( sIconPath ) ) {
+	QSvgRenderer svg;
+	if ( !svg.load( sIconPath ) ) {
 		___ERRORLOG( QString( "Failed to load icon [%1]" ).arg( sIconPath ) );
 		return;
 	}
 
-	QPixmap pixmapEnabled( iconRect.width(), iconRect.height() );
-	pixmapEnabled.fill( Qt::GlobalColor::transparent );
-	QPainter pixmapEnabledPainter( &pixmapEnabled );
-	pixmapEnabledPainter.setRenderHint( QPainter::Antialiasing );
-	pIconInputSvg->render( &pixmapEnabledPainter );
-	pixmapEnabledPainter.setCompositionMode( QPainter::CompositionMode_SourceIn
-	);
-	pixmapEnabledPainter.fillRect( pixmapEnabled.rect(), enabledColor );
+	auto render = [&]( const QColor& color, qreal fPixelRatio ) {
+		QPixmap pixmap( iconSize * fPixelRatio );
+		pixmap.setDevicePixelRatio( fPixelRatio );
+		pixmap.fill( Qt::GlobalColor::transparent );
+		QPainter painter( &pixmap );
+		painter.setRenderHint( QPainter::Antialiasing );
+		svg.render( &painter, QRectF( QPointF( 0, 0 ), QSizeF( iconSize ) ) );
+		painter.setCompositionMode( QPainter::CompositionMode_SourceIn );
+		painter.fillRect( QRectF( QPointF( 0, 0 ), QSizeF( iconSize ) ), color );
+		return pixmap;
+	};
 
-	QPixmap pixmapDisabled( iconRect.width(), iconRect.height() );
-	pixmapDisabled.fill( Qt::GlobalColor::transparent );
-	QPainter pixmapDisabledPainter( &pixmapDisabled );
-	pixmapDisabledPainter.setRenderHint( QPainter::Antialiasing );
-	pIconInputSvg->render( &pixmapDisabledPainter );
-	pixmapDisabledPainter.setCompositionMode( QPainter::CompositionMode_SourceIn
-	);
-	pixmapDisabledPainter.fillRect( pixmapDisabled.rect(), disabledColor );
-
-	QIcon icon( pixmapEnabled );
-	icon.addPixmap( pixmapDisabled, QIcon::Disabled );
+	// Besides the ratio of the current screen, 1x and 2x are always added,
+	// so the icon stays sharp when the window moves to another screen.
+	QIcon icon;
+	for ( const qreal fPixelRatio :
+		  std::set<qreal>{ 1, 2, pButton->devicePixelRatioF() } ) {
+		icon.addPixmap( render( enabledColor, fPixelRatio ), QIcon::Normal );
+		icon.addPixmap(
+			render( disabledColor, fPixelRatio ), QIcon::Disabled
+		);
+	}
+	pButton->setIconSize( iconSize );
 	pButton->setIcon( icon );
 }
 
