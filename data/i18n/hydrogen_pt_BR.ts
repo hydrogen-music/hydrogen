@@ -173,7 +173,7 @@
     </message>
     <message>
         <source>Samplerate: %1</source>
-        <translation>Taxa de amostragem: 1%</translation>
+        <translation>Taxa de amostragem: %1</translation>
     </message>
     <message>
         <source> s</source>
