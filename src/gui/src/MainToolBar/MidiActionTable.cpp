@@ -611,7 +611,7 @@ void MidiActionTable::updateRowContent(
 		if ( required & MidiAction::RequiresInstrument ) {
 			pActionParameterSpinBox1->m_pButton->setText( "" );
 			pActionParameterSpinBox1->m_pButton->setIcon(
-				QIcon( sIconPath + "drum.svg" )
+				QIcon( sIconPath + "instrument-editor.svg" )
 			);
 		}
 		else if ( required & MidiAction::RequiresFactor ) {

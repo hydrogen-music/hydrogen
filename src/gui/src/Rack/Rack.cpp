@@ -150,7 +150,8 @@ void Rack::updateIcons()
 	 * the bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure
 	 * to check the corresponding tab bar! */
 	addTab(
-		m_pInstrumentEditor, QIcon( sIconPath + "drum.svg" ), tr( "Param." )
+		m_pInstrumentEditor, QIcon( sIconPath + "instrument-editor.svg" ),
+		tr( "Param." )
 	);
 	/*: Descriptive text in the tab to view the instrument components at
 	 * the bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure
@@ -160,7 +161,7 @@ void Rack::updateIcons()
 		tr( "Comp." )
 	);
 	addTab(
-		m_pSoundLibraryPanel, QIcon( sIconPath + "folder.svg" ),
+		m_pSoundLibraryPanel, QIcon( sIconPath + "sound-library.svg" ),
 		HydrogenApp::get_instance()->getCommonStrings()->getSoundLibraryName()
 	);
 }
