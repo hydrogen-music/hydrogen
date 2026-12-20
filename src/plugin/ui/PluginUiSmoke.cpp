@@ -69,7 +69,43 @@
 
 #include <windows.h>
 #elif defined( __APPLE__ )
+#import <Carbon/Carbon.h>  // kVK_* virtual key codes
 #import <Cocoa/Cocoa.h>
+
+// A host app's Edit menu actions (the keyboard-shortcut probe): the
+// smoke's main menu sends them to the first object in the responder
+// chain answering them — this one, the app delegate — so the menu's
+// key equivalents are enabled just as in a real host.
+// SWELL's (REAPER's) class-name query on a foreign NSView: its
+// GetClassName() answers what this selector returns.
+@protocol H2SmokeSwellClass
+- (const char*)getSwellClass;
+@end
+
+@interface H2SmokeHostResponder : NSObject <NSApplicationDelegate>
+@property (nonatomic, assign) int nEditActions;
+@property (nonatomic, assign) int nSaveActions;
+@end
+@implementation H2SmokeHostResponder
+- (void)selectAll: (id)sender {
+	++self.nEditActions;
+}
+- (void)copy: (id)sender {
+	++self.nEditActions;
+}
+- (void)cut: (id)sender {
+	++self.nEditActions;
+}
+- (void)paste: (id)sender {
+	++self.nEditActions;
+}
+- (void)delete: (id)sender {
+	++self.nEditActions;
+}
+- (void)saveDocument: (id)sender {
+	++self.nSaveActions;
+}
+@end
 #else
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -290,6 +326,357 @@ int main( int argc, char** argv ) {
 		check( viewWindow.isValid(), "plugin-backed window invalid (UI-4)" );
 		for ( int i = 0; i < 5; ++i ) {
 			viewWindow.idle();
+		}
+
+		// The editor line's keyboard shortcuts (Cmd+A/C/X/V) and the
+		// NSPasteboard clipboard through the REAL AppKit path — the
+		// macOS twin of the X11 probe. Key-downs follow
+		// NSApplication's dispatch order: the window's view tree gets
+		// a Cmd chord as key equivalent first, then the host's main
+		// menu, and only an unclaimed chord reaches the first
+		// responder's keyDown:. The smoke installs a host-like Edit
+		// menu whose items are enabled (a host object answers their
+		// actions), so a chord the view does not claim is eaten by
+		// the "host". Key-ups go through [NSApp sendEvent:] itself,
+		// which drops them while Cmd is held — only an event monitor
+		// sees them; a lost key-up leaves C/V held in imgui, and a
+		// held V repeats the paste on the next Cmd press.
+		@autoreleasepool {
+			[NSApplication sharedApplication];
+			NSView* const pView =
+				reinterpret_cast<NSView*>( viewWindow.nativeHandle() );
+			NSPasteboard* const pPasteboard =
+				[NSPasteboard generalPasteboard];
+			// The smoke runs on a developer's desktop: the general
+			// pasteboard is theirs, so its items are restored below.
+			NSMutableArray* const pSavedItems = [NSMutableArray array];
+			for ( NSPasteboardItem* pItem in pPasteboard.pasteboardItems ) {
+				NSPasteboardItem* const pCopy =
+					[[[NSPasteboardItem alloc] init] autorelease];
+				for ( NSPasteboardType type in pItem.types ) {
+					NSData* const pData = [pItem dataForType: type];
+					if ( pData != nil ) {
+						[pCopy setData: pData forType: type];
+					}
+				}
+				[pSavedItems addObject: pCopy];
+			}
+
+			H2SmokeHostResponder* const pHost =
+				[[[H2SmokeHostResponder alloc] init] autorelease];
+			NSMenu* const pMainMenu =
+				[[[NSMenu alloc] initWithTitle: @""] autorelease];
+			NSMenuItem* const pEditItem =
+				[[[NSMenuItem alloc] init] autorelease];
+			NSMenu* const pEditMenu =
+				[[[NSMenu alloc] initWithTitle: @"Edit"] autorelease];
+			[pEditMenu addItemWithTitle: @"Select All"
+								 action: @selector( selectAll: )
+						  keyEquivalent: @"a"];
+			[pEditMenu addItemWithTitle: @"Copy"
+								 action: @selector( copy: )
+						  keyEquivalent: @"c"];
+			[pEditMenu addItemWithTitle: @"Cut"
+								 action: @selector( cut: )
+						  keyEquivalent: @"x"];
+			[pEditMenu addItemWithTitle: @"Paste"
+								 action: @selector( paste: )
+						  keyEquivalent: @"v"];
+			// REAPER binds Forward Delete (no modifier) to removing the
+			// selected FX: a function key AppKit offers as key
+			// equivalent, Cmd or not.
+			NSMenuItem* const pDeleteItem = [pEditMenu
+				addItemWithTitle: @"Delete"
+						  action: @selector( delete: )
+				   keyEquivalent: [NSString stringWithFormat: @"%C",
+											 (unichar)NSDeleteFunctionKey]];
+			pDeleteItem.keyEquivalentModifierMask = 0;
+			[pEditMenu addItemWithTitle: @"Save"
+								 action: @selector( saveDocument: )
+						  keyEquivalent: @"s"];
+			pEditItem.submenu = pEditMenu;
+			[pMainMenu addItem: pEditItem];
+			NSMenu* const pPreviousMenu = [NSApp mainMenu];
+			id<NSApplicationDelegate> const pPreviousDelegate =
+				[NSApp delegate];
+			[NSApp setMainMenu: pMainMenu];
+			[NSApp setDelegate: pHost];
+
+			// The plugin's minimum size shows the whole editor line.
+			[pParent setContentSize: NSMakeSize( 640, 400 )];
+			viewWindow.setSize( 640, 400 );
+			const auto settle = [ & ]() {
+				std::this_thread::sleep_for(
+					std::chrono::milliseconds( 40 ) );
+				viewWindow.requestFrame();
+				viewWindow.idle();
+			};
+			settle();
+			settle();
+			check( pParent.firstResponder == pView,
+				   "embedded view is not the first responder" );
+
+			float fInputX = 0.0f;
+			float fInputY = 0.0f;
+			float fInputW = 0.0f;
+			float fInputH = 0.0f;
+			check( viewWindow.editorInputRect( fInputX, fInputY, fInputW,
+											   fInputH ),
+				   "editor input rect not recorded (keyboard shortcuts)" );
+			if ( fInputW > 0.0f && fInputH > 0.0f ) {
+				const NSInteger nWindow = pParent.windowNumber;
+				// View-local top-left coordinates → window coordinates
+				// (NSView is not flipped).
+				const NSPoint clickPoint = [pView
+					convertPoint: NSMakePoint(
+									  fInputX + fInputW * 0.5f,
+									  pView.bounds.size.height
+										  - ( fInputY + fInputH * 0.5f ) )
+						  toView: nil];
+				const auto mouseEvent = [ nWindow, clickPoint ](
+											NSEventType type ) {
+					return [NSEvent
+						mouseEventWithType: type
+								  location: clickPoint
+							 modifierFlags: 0
+								 timestamp: 0
+							  windowNumber: nWindow
+								   context: nil
+							   eventNumber: 0
+								clickCount: 1
+								  pressure: type == NSEventTypeLeftMouseUp
+												? 0.0f
+												: 1.0f];
+				};
+				// SWELL hosts (REAPER) run a key bound to one of their
+				// actions unless the focused view is a text field —
+				// for a foreign NSView, one whose class name (SWELL's
+				// GetClassName(), i.e. getSwellClass) is "Edit". The
+				// view is one only while a text field is active: the
+				// host keeps its shortcuts (Space for the transport)
+				// elsewhere. The query is SWELL's GetClassName().
+				const auto swellClassName = [ pView ]() -> std::string {
+					if ( ! [pView respondsToSelector: @selector(
+											getSwellClass )] ) {
+						return std::string();
+					}
+					const char* sClass =
+						[(id<H2SmokeSwellClass>)pView getSwellClass];
+					return sClass != nullptr ? std::string( sClass )
+											 : std::string();
+				};
+				check( swellClassName().empty(),
+					   "the view posed as a host text field with no text "
+					   "field active" );
+
+				// The hover lead-in, press and release each get their
+				// own rendered frame (the X11 tab-click pattern).
+				[pView mouseMoved: mouseEvent( NSEventTypeMouseMoved )];
+				settle();
+				[pView mouseDown: mouseEvent( NSEventTypeLeftMouseDown )];
+				settle();
+				[pView mouseUp: mouseEvent( NSEventTypeLeftMouseUp )];
+				settle();
+
+				check( swellClassName() == "Edit",
+					   "the focused field is no text field to a SWELL "
+					   "host (getSwellClass)" );
+
+				// The device-dependent side bits real hardware events
+				// carry next to the class-wide flags (IOLLEvent.h).
+				const NSEventModifierFlags leftCommand =
+					NSEventModifierFlagCommand | 0x08;
+				const NSEventModifierFlags rightControl =
+					NSEventModifierFlagControl | 0x2000;
+				const auto keyEvent = [ nWindow ]( NSEventType type,
+												   unsigned short nKeyCode,
+												   NSEventModifierFlags flags,
+												   NSString* sCharacters ) {
+					return [NSEvent keyEventWithType: type
+											location: NSZeroPoint
+									   modifierFlags: flags
+										   timestamp: 0
+										windowNumber: nWindow
+											 context: nil
+										  characters: sCharacters
+						 charactersIgnoringModifiers: sCharacters
+										   isARepeat: NO
+											 keyCode: nKeyCode];
+				};
+				const auto keyDown = [ & ]( NSEvent* pEvent ) {
+					// Cmd chords and function keys (Forward Delete, the
+					// arrows, Home/End, ...) go through the key-equivalent
+					// pass.
+					if ( ( pEvent.modifierFlags
+						   & ( NSEventModifierFlagCommand
+							   | NSEventModifierFlagFunction ) ) != 0 ) {
+						if ( [pParent performKeyEquivalent: pEvent] ) {
+							return;
+						}
+						if ( [[NSApp mainMenu]
+								performKeyEquivalent: pEvent] ) {
+							return;
+						}
+					}
+					[pParent sendEvent: pEvent];
+				};
+				const auto keyUp = [ & ]( NSEvent* pEvent ) {
+					if ( ( pEvent.modifierFlags
+						   & NSEventModifierFlagCommand ) != 0 ) {
+						[NSApp sendEvent: pEvent];
+					}
+					else {
+						// NSApp forwards plain key-ups to the key
+						// window only; the smoke's parent is not key.
+						[pParent sendEvent: pEvent];
+					}
+				};
+				const auto flagsChanged = [ & ]( unsigned short nKeyCode,
+												NSEventModifierFlags flags ) {
+					[pParent sendEvent: keyEvent( NSEventTypeFlagsChanged,
+												  nKeyCode, flags, @"" )];
+					settle();
+				};
+				// A key outside the backend's map: the typed text
+				// arrives through insertText: alone.
+				const unsigned short nUnmappedKeyCode = 0x7F;
+				const auto typeText = [ & ]( const char* sText ) {
+					for ( const char* p = sText; *p != '\0'; ++p ) {
+						NSString* const sChar =
+							[NSString stringWithFormat: @"%c", *p];
+						keyDown( keyEvent( NSEventTypeKeyDown,
+										   nUnmappedKeyCode, 0, sChar ) );
+						settle();
+						keyUp( keyEvent( NSEventTypeKeyUp,
+										 nUnmappedKeyCode, 0, sChar ) );
+						settle();
+					}
+				};
+				const auto tapCommandChord = [ & ]( unsigned short nKeyCode,
+												   NSString* sCharacter ) {
+					flagsChanged( kVK_Command, leftCommand );
+					keyDown( keyEvent( NSEventTypeKeyDown, nKeyCode,
+									   leftCommand, sCharacter ) );
+					settle();
+					keyUp( keyEvent( NSEventTypeKeyUp, nKeyCode,
+									 leftCommand, sCharacter ) );
+					settle();
+					flagsChanged( kVK_Command, 0 );
+				};
+				const auto pasteboardText = [ pPasteboard ]() {
+					NSString* const sText =
+						[pPasteboard stringForType: NSPasteboardTypeString];
+					return std::string( sText != nil ? sText.UTF8String
+													 : "" );
+				};
+				const auto setPasteboardText = [ pPasteboard ](
+												   NSString* sText ) {
+					[pPasteboard clearContents];
+					[pPasteboard setString: sText
+								   forType: NSPasteboardTypeString];
+				};
+
+				// Select all + type replaces the prefilled default (the
+				// resolved editor) deterministically; Cmd+C hands the
+				// field's text to the pasteboard.
+				setPasteboardText( @"untouched" );
+				tapCommandChord( kVK_ANSI_A, @"a" );
+				typeText( "/tmp/hydrogen-editor" );
+				tapCommandChord( kVK_ANSI_C, @"c" );
+				check( pasteboardText() == "/tmp/hydrogen-editor",
+					   "Cmd+C did not copy the field's text to the "
+					   "pasteboard" );
+
+				// Cut empties the field, the typed x is all that
+				// remains, the paste inserts at the caret; the closing
+				// select-all + copy reads the field back.
+				tapCommandChord( kVK_ANSI_X, @"x" );
+				typeText( "x" );
+				tapCommandChord( kVK_ANSI_V, @"v" );
+				tapCommandChord( kVK_ANSI_A, @"a" );
+				tapCommandChord( kVK_ANSI_C, @"c" );
+				check( pasteboardText() == "x/tmp/hydrogen-editor",
+					   "the cut/paste chords did not edit the field" );
+				if ( pasteboardText() != "x/tmp/hydrogen-editor" ) {
+					std::fprintf( stderr, "PLUGIN UI SMOKE: field reads "
+										  "\"%s\"\n",
+								  pasteboardText().c_str() );
+				}
+
+				// A foreign copy (non-ASCII) is pasted over the whole
+				// field.
+				setPasteboardText( @"/Äpplications/foreign" );
+				tapCommandChord( kVK_ANSI_A, @"a" );
+				tapCommandChord( kVK_ANSI_V, @"v" );
+				tapCommandChord( kVK_ANSI_A, @"a" );
+				tapCommandChord( kVK_ANSI_C, @"c" );
+				check( pasteboardText() == "/Äpplications/foreign",
+					   "Cmd+V did not paste a foreign copy" );
+
+				// Ctrl+Cmd chords (the emoji picker's, the full
+				// screen's) released Cmd first: imgui swaps Cmd and
+				// Ctrl internally, and a Cmd flag left down made the
+				// field drop every typed character.
+				flagsChanged( kVK_Command, leftCommand );
+				flagsChanged( kVK_RightControl, leftCommand | rightControl );
+				flagsChanged( kVK_Command, rightControl );
+				flagsChanged( kVK_RightControl, 0 );
+				// Typed straight away — a Cmd tap would clear a stuck
+				// flag — over the selection the read-back above left.
+				typeText( "q" );
+				tapCommandChord( kVK_ANSI_A, @"a" );
+				tapCommandChord( kVK_ANSI_C, @"c" );
+				check( pasteboardText() == "q",
+					   "typing after a Ctrl+Cmd chord was dropped" );
+
+				// Forward Delete deletes in the field and never reaches
+				// the host's Delete item: with the caret between a and b
+				// (Left, a function key as well), only b goes.
+				const auto tapFunctionKey = [ & ]( unsigned short nKeyCode,
+												  unichar character ) {
+					NSString* const sCharacter =
+						[NSString stringWithFormat: @"%C", character];
+					keyDown( keyEvent( NSEventTypeKeyDown, nKeyCode,
+									   NSEventModifierFlagFunction,
+									   sCharacter ) );
+					settle();
+					keyUp( keyEvent( NSEventTypeKeyUp, nKeyCode,
+									 NSEventModifierFlagFunction,
+									 sCharacter ) );
+					settle();
+				};
+				tapCommandChord( kVK_ANSI_A, @"a" );
+				typeText( "ab" );
+				tapFunctionKey( kVK_LeftArrow, NSLeftArrowFunctionKey );
+				tapFunctionKey( kVK_ForwardDelete, NSDeleteFunctionKey );
+				tapCommandChord( kVK_ANSI_A, @"a" );
+				tapCommandChord( kVK_ANSI_C, @"c" );
+				check( pasteboardText() == "a",
+					   "Forward Delete did not delete in the field" );
+
+				check( pHost.nEditActions == 0,
+					   "the host's Edit menu took a key meant for the "
+					   "focused field" );
+
+				// Outside the field's shortcuts the host keeps its key
+				// equivalents.
+				flagsChanged( kVK_Command, leftCommand );
+				keyDown( keyEvent( NSEventTypeKeyDown, kVK_ANSI_S,
+								   leftCommand, @"s" ) );
+				settle();
+				keyUp( keyEvent( NSEventTypeKeyUp, kVK_ANSI_S,
+								 leftCommand, @"s" ) );
+				flagsChanged( kVK_Command, 0 );
+				check( pHost.nSaveActions == 1,
+					   "the focused field took the host's Cmd+S" );
+			}
+
+			[NSApp setMainMenu: pPreviousMenu];
+			[NSApp setDelegate: pPreviousDelegate];
+			[pPasteboard clearContents];
+			if ( pSavedItems.count > 0 ) {
+				[pPasteboard writeObjects: pSavedItems];
+			}
 		}
 	}
 	[pParent close];
@@ -1226,7 +1613,7 @@ int main( int argc, char** argv ) {
 			readClipboard( sServed );
 			check( sServed == "x/tmp/hydrogen-editor",
 				   "the cut/paste chords did not edit the field" );
-			if ( sServed != "X/tmp/hydrogen-editor" ) {
+			if ( sServed != "x/tmp/hydrogen-editor" ) {
 				std::fprintf( stderr, "PLUGIN UI SMOKE: field reads "
 									  "\"%s\"\n",
 							  sServed.c_str() );

@@ -41,6 +41,10 @@ namespace H2Core {
 // included) reads the flags, not the sides. A release keeps the flag
 // down while the other side is still held. Call right after the L/R
 // key event itself; the per-instance ImGui context must be current.
+// X11 and Win32 only: macOS gets the class-wide flags from AppKit and
+// sends them as they are — imgui swaps Cmd and Ctrl inside
+// AddKeyEvent there, so the side lookup below would read the other
+// class.
 inline void addModKeyEvent( ImGuiIO& io, ImGuiKey key, bool bPressed ) {
 	ImGuiKey mod = ImGuiKey_None;
 	ImGuiKey otherSide = ImGuiKey_None;

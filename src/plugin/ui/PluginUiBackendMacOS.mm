@@ -278,6 +278,26 @@ public:
 				backend->recordFocus( false );
 			}] retain];
 
+		// NSApplication never forwards a key-up while Cmd is held, so
+		// the key of every Cmd chord (the editor line's Cmd+C/V) stayed
+		// down in imgui — and a held V repeats the paste on the next
+		// Cmd press. A local monitor still sees those key-ups (GLFW
+		// works around the same gap); it hands them to the view when
+		// the view has the keyboard. Should AppKit ever forward them
+		// too, imgui drops the duplicate release.
+		m_keyUpMonitor = [[NSEvent
+			addLocalMonitorForEventsMatchingMask: NSEventMaskKeyUp
+			handler: ^NSEvent*( NSEvent* event ) {
+				H2PluginUiView* const view = backend->m_view;
+				if ( ( event.modifierFlags & NSEventModifierFlagCommand )
+						 != 0
+					 && view.window != nil && event.window == view.window
+					 && view.window.firstResponder == view ) {
+					[view keyUp: event];
+				}
+				return event;
+			}] retain];
+
 		m_valid = true;
 	}
 
@@ -293,6 +313,10 @@ public:
 			[[NSNotificationCenter defaultCenter]
 				removeObserver: m_appInactiveObserver];
 			[m_appInactiveObserver release];
+		}
+		if ( m_keyUpMonitor != nil ) {
+			[NSEvent removeMonitor: m_keyUpMonitor];
+			[m_keyUpMonitor release];
 		}
 		// Cut the responder's back-pointer before any AppKit teardown
 		// call. The destructor runs synchronously on the main thread —
@@ -451,9 +475,10 @@ public:
 				io.AddMouseWheelEvent( ev.wheelX, ev.wheelY );
 				break;
 			case MacInputEvent::Kind::Key:
+				// The mod flags arrive as Key events of their own
+				// (flagsChanged:) — no addModKeyEvent() here.
 				if ( ev.key != ImGuiKey_None ) {
 					io.AddKeyEvent( ev.key, ev.pressed );
-					addModKeyEvent( io, ev.key, ev.pressed );
 				}
 				break;
 			case MacInputEvent::Kind::Char:
@@ -609,6 +634,81 @@ public:
 			[m_renderPassDescriptor release];
 			m_renderPassDescriptor = nil;
 		}
+		// The caller still has the per-instance context current: the
+		// key decisions (claimsKeyEquivalent, the SWELL class name)
+		// run on AppKit's dispatch, outside any frame.
+		m_bWantTextInput = ImGui::GetIO().WantTextInput;
+	}
+
+	// imgui's WantTextInput as of the last rendered frame: a text field
+	// (the editor line) is active.
+	bool wantsTextInput() const {
+		return m_bWantTextInput;
+	}
+
+	// Whether the view takes a key away from the host's key
+	// equivalents: AppKit offers Cmd chords and function keys to the
+	// host's main menu before the view's keyDown:, so a host with an
+	// Edit menu ate the editor line's Cmd+A/C/X/V — and REAPER's menu,
+	// which binds Forward Delete to removing the FX, removed the plugin
+	// on a Delete meant for the field. Claimed only while a text field
+	// is active and only for the field's own editing keys — every other
+	// key equivalent (Cmd+S, Cmd+Q, F-keys, ...) stays the host's. For
+	// the letters the key code must agree with the character: imgui
+	// maps keys by position, so on a layout moving the letter (AZERTY's
+	// A sits on QWERTY's Q) the field would not act on the chord, and a
+	// claim would only swallow the host's shortcut there (Cmd+Q).
+	bool claimsKeyEquivalent( NSEvent* event ) const {
+		if ( ! m_bWantTextInput ) {
+			return false;
+		}
+		const NSEventModifierFlags modifiers = event.modifierFlags
+			& ( NSEventModifierFlagCommand | NSEventModifierFlagShift
+				| NSEventModifierFlagControl | NSEventModifierFlagOption );
+		// The caret and deletion keys, plain or with the selection and
+		// word/line modifiers (Shift, Option, Cmd). Control chords stay
+		// the system's and the host's (Spaces, Mission Control).
+		switch ( event.keyCode ) {
+		case kVK_ForwardDelete:
+		case kVK_Delete:
+		case kVK_LeftArrow:
+		case kVK_RightArrow:
+		case kVK_UpArrow:
+		case kVK_DownArrow:
+		case kVK_Home:
+		case kVK_End:
+		case kVK_PageUp:
+		case kVK_PageDown:
+			return ( modifiers & NSEventModifierFlagControl ) == 0;
+		default:
+			break;
+		}
+		const bool bShift = ( modifiers & NSEventModifierFlagShift ) != 0;
+		if ( ( modifiers & ~NSEventModifierFlagShift )
+			 != NSEventModifierFlagCommand ) {
+			return false;
+		}
+		NSString* const characters =
+			event.charactersIgnoringModifiers.lowercaseString;
+		if ( characters.length != 1 ) {
+			return false;
+		}
+		const unichar character = [characters characterAtIndex: 0];
+		switch ( event.keyCode ) {
+		case kVK_ANSI_A:
+			return ! bShift && character == 'a';
+		case kVK_ANSI_C:
+			return ! bShift && character == 'c';
+		case kVK_ANSI_X:
+			return ! bShift && character == 'x';
+		case kVK_ANSI_V:
+			return ! bShift && character == 'v';
+		case kVK_ANSI_Z:
+			// Undo, and redo with Shift.
+			return character == 'z';
+		default:
+			return false;
+		}
 	}
 
 private:
@@ -639,6 +739,9 @@ private:
 	H2PluginUiWindowDelegate* m_delegate = nil;
 	id m_appActiveObserver = nil;
 	id m_appInactiveObserver = nil;
+	id m_keyUpMonitor = nil;
+	// imgui's WantTextInput as of the last rendered frame.
+	bool m_bWantTextInput = false;
 	id<MTLDevice> m_device = nil;
 	id<MTLCommandQueue> m_commandQueue = nil;
 	id<CAMetalDrawable> m_drawable = nil;
@@ -833,6 +936,35 @@ private:
 	[self interpretKeyEvents: @[ event ]];
 }
 
+// SWELL's (REAPER's) class name for a foreign NSView: its
+// GetClassName() answers what this returns. REAPER's app-level
+// sendEvent: runs a key bound to one of its actions (Cmd+C/V/X,
+// Delete, Space, ...) unless the focused view is a text field: an
+// NSTextView/NSTextField, or a class named "Edit" (REAPER's own
+// custom-drawn script windows pass the same test by name). No keyboard
+// query reaches a CLAP plugin there, so while the editor line is
+// active the view names itself an Edit control; otherwise it has no
+// SWELL class and the host keeps its shortcuts.
+- (const char*)getSwellClass {
+	if ( self.backend != nullptr && self.backend->wantsTextInput() ) {
+		return "Edit";
+	}
+	return nullptr;
+}
+
+// The key-equivalent pass AppKit runs before the host's main menu: the
+// focused field's editing chords are taken here (see
+// claimsKeyEquivalent), the rest is left to the host. The key-up of a
+// claimed chord arrives through the backend's key-up monitor.
+- (BOOL)performKeyEquivalent: (NSEvent*)event {
+	if ( self.backend != nullptr && self.window.firstResponder == self
+		 && self.backend->claimsKeyEquivalent( event ) ) {
+		[self keyDown: event];
+		return YES;
+	}
+	return [super performKeyEquivalent: event];
+}
+
 - (void)keyUp: (NSEvent*)event {
 	if ( ! event.isARepeat ) {
 		self.backend->recordKey(
@@ -842,33 +974,52 @@ private:
 
 - (void)flagsChanged: (NSEvent*)event {
 	// macOS delivers modifier changes as one "flags changed" event
-	// whose keyCode says which key it was; the class-wide flag says
-	// whether that modifier class is now held (there is no per-key
-	// up/down for modifiers).
+	// whose keyCode says which key it was (there is no per-key up/down
+	// for modifiers). The class-wide flags are imgui's mod flags as
+	// they are — imgui's OSX backend sends them the same way, and they
+	// come first so the side key below lands with its flag. Deriving
+	// the flags from the sides instead (the X11/Win32 helper) breaks
+	// here: imgui swaps Cmd and Ctrl inside AddKeyEvent, so a side
+	// lookup reads the other class — a Ctrl+Cmd chord released Cmd
+	// first left the Cmd flag down and the field dropped every typed
+	// character.
+	const NSEventModifierFlags flags = event.modifierFlags;
+	self.backend->recordKey(
+		ImGuiMod_Shift, ( flags & NSEventModifierFlagShift ) != 0 );
+	self.backend->recordKey(
+		ImGuiMod_Ctrl, ( flags & NSEventModifierFlagControl ) != 0 );
+	self.backend->recordKey(
+		ImGuiMod_Alt, ( flags & NSEventModifierFlagOption ) != 0 );
+	self.backend->recordKey(
+		ImGuiMod_Super, ( flags & NSEventModifierFlagCommand ) != 0 );
+
+	// The sides from the device-dependent bits (IOLLEvent.h's
+	// NX_DEVICE*KEYMASK; imgui's OSX backend reads the same): the
+	// class-wide flag stays set while the other side is held, which
+	// left a released side down.
 	ImGuiKey key = ImGuiKey_None;
-	NSEventModifierFlags flag = 0;
+	NSEventModifierFlags sideMask = 0;
 	switch ( event.keyCode ) {
 	case kVK_Shift: key = ImGuiKey_LeftShift;
-		flag = NSEventModifierFlagShift; break;
+		sideMask = 0x0002; break;
 	case kVK_RightShift: key = ImGuiKey_RightShift;
-		flag = NSEventModifierFlagShift; break;
+		sideMask = 0x0004; break;
 	case kVK_Control: key = ImGuiKey_LeftCtrl;
-		flag = NSEventModifierFlagControl; break;
+		sideMask = 0x0001; break;
 	case kVK_RightControl: key = ImGuiKey_RightCtrl;
-		flag = NSEventModifierFlagControl; break;
+		sideMask = 0x2000; break;
 	case kVK_Option: key = ImGuiKey_LeftAlt;
-		flag = NSEventModifierFlagOption; break;
+		sideMask = 0x0020; break;
 	case kVK_RightOption: key = ImGuiKey_RightAlt;
-		flag = NSEventModifierFlagOption; break;
+		sideMask = 0x0040; break;
 	case kVK_Command: key = ImGuiKey_LeftSuper;
-		flag = NSEventModifierFlagCommand; break;
+		sideMask = 0x0008; break;
 	case kVK_RightCommand: key = ImGuiKey_RightSuper;
-		flag = NSEventModifierFlagCommand; break;
+		sideMask = 0x0010; break;
 	default: break;
 	}
 	if ( key != ImGuiKey_None ) {
-		self.backend->recordKey(
-			key, ( event.modifierFlags & flag ) != 0 );
+		self.backend->recordKey( key, ( flags & sideMask ) != 0 );
 	}
 }
 
