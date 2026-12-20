@@ -185,7 +185,7 @@
     </message>
     <message>
         <source>Samplerate: %1</source>
-        <translation>Taxa de amostragem: 1%</translation>
+        <translation>Taxa de amostragem: %1</translation>
     </message>
     <message>
         <source> s</source>
@@ -524,7 +524,7 @@ B</translation>
     <message>
         <source>Auto-Stop Note</source>
         <extracomment>Text displayed next to the checkbox to activate the auto stop note feature in the Instrument Editor. Designed to hold 14 characters but flexible.</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>Auto-parar nota</translation>
     </message>
     <message>
         <source>Apply Velocity</source>
@@ -866,7 +866,9 @@ Are you sure?</source>
         <source>Drumkit registered in the current song can not be found on disk.
 Please load an existing drumkit first.
 Current kit:</source>
-        <translation type="unfinished"></translation>
+        <translation>O drumkit registrado na canção atual não foi encontrado no disco.
+Carregue primeiro um drumkit existente.
+Kit atual:</translation>
     </message>
     <message>
         <source>system</source>
@@ -1342,11 +1344,11 @@ Sobrescrever o arquivo existente?</translation>
     </message>
     <message>
         <source>Altering the name of a drumkit would result in the creation of a new one. To do so, you need to load the drumkit (if you haven&apos;t done so already) using right click &gt; load and select Drumkits &gt; Save As in the main menu</source>
-        <translation type="unfinished"></translation>
+        <translation>Alterar o nome de um drumkit criaria um novo drumkit. Para isso, carregue o drumkit (se ainda não o tiver carregado) com clique direito &gt; Carregar e selecione Drumkits &gt; Salvar Como no menu principal</translation>
     </message>
     <message>
         <source>The current drumkit is read-only. Please use Drumkits &gt; Save As in the main menu to create a new one first.</source>
-        <translation type="unfinished"></translation>
+        <translation>O drumkit atual é somente leitura. Primeiro, use Drumkits &gt; Salvar Como no menu principal para criar um novo.</translation>
     </message>
     <message>
         <source>Instrument</source>
@@ -1370,7 +1372,7 @@ Sobrescrever o arquivo existente?</translation>
     </message>
     <message>
         <source>Specified image License String does not comply with the license selected in the combo box.</source>
-        <translation type="unfinished"></translation>
+        <translation>O Texto da Licença da imagem não corresponde à licença selecionada na caixa de combinação.</translation>
     </message>
     <message>
         <source>The name of the drumkit must not be left empty</source>
@@ -2166,7 +2168,7 @@ Deseja descartar as mudanças?
     </message>
     <message>
         <source>Save &amp;As</source>
-        <translation type="unfinished"></translation>
+        <translation>Salvar &amp;Como</translation>
     </message>
     <message>
         <source>&amp;Export</source>
@@ -2182,7 +2184,7 @@ Deseja descartar as mudanças?
     </message>
     <message>
         <source>In&amp;struments</source>
-        <translation type="unfinished"></translation>
+        <translation>In&amp;strumentos</translation>
     </message>
     <message>
         <source>Add &amp;Instrument</source>
@@ -2190,7 +2192,7 @@ Deseja descartar as mudanças?
     </message>
     <message>
         <source>Clea&amp;r All</source>
-        <translation type="unfinished"></translation>
+        <translation>Limpa&amp;r Tudo</translation>
     </message>
     <message>
         <source>Add &amp;Component</source>
@@ -2369,11 +2371,14 @@ Deveria funcionar corretamente dado que você usou o GMRockKit e que você não 
 There have been recent changes to the drumkit settings.
 The session needs to be saved before exporting will can be continued.
 </source>
-        <translation type="unfinished"></translation>
+        <translation>
+Houve mudanças recentes nas configurações do drumkit.
+A sessão precisa ser salva antes de continuar a exportação.
+</translation>
     </message>
     <message>
         <source>Drumkit [%1] used in session could not found on your system. Please install it in to make the exported song work properly.</source>
-        <translation type="unfinished"></translation>
+        <translation>O drumkit [%1] usado na sessão não foi encontrado no seu sistema. Instale-o para que a canção exportada funcione corretamente.</translation>
     </message>
     <message>
         <source>Song saved into</source>
@@ -2572,11 +2577,11 @@ The session needs to be saved before exporting will can be continued.
     </message>
     <message>
         <source>------ Ratio pan parameter ------</source>
-        <translation type="unfinished"></translation>
+        <translation>----- Parâmetro de panorâmico por razão -----</translation>
     </message>
     <message>
         <source>------ Quadratic pan parameter ------</source>
-        <translation type="unfinished"></translation>
+        <translation>----- Parâmetro de panorâmico quadrático -----</translation>
     </message>
     <message>
         <source>Relationship between the sound&apos;s apparent image position and the pan knob control</source>
@@ -2595,7 +2600,7 @@ The session needs to be saved before exporting will can be continued.
     <name>MixerSettingsDialog_UI</name>
     <message>
         <source>Select Pan Law:</source>
-        <translation type="unfinished"></translation>
+        <translation>Selecionar lei de pan:</translation>
     </message>
     <message>
         <source>&amp;Cancel</source>
@@ -3566,11 +3571,11 @@ O caminho para o script e o nome do script não devem conter espaços em branco.
     </message>
     <message>
         <source>Spin Box</source>
-        <translation type="unfinished"></translation>
+        <translation>Campo Numérico</translation>
     </message>
     <message>
         <source>Spin Box Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Texto de Campo Numérico</translation>
     </message>
     <message>
         <source>Playhead</source>
@@ -4298,7 +4303,7 @@ O caminho para o script e o nome do script não devem conter espaços em branco.
     </message>
     <message>
         <source>Add NOTE_OFF note ( %1, %2 )</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar nota NOTE_OFF ( %1, %2 )</translation>
     </message>
     <message>
         <source>Change note length</source>
@@ -5369,7 +5374,7 @@ Você gostaria de manter ou descartar os instrumentos e anotações restantes?
     </message>
     <message>
         <source>Content</source>
-        <translation type="unfinished"></translation>
+        <translation>Conteúdo</translation>
     </message>
 </context>
 <context>
