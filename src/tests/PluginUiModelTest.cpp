@@ -490,6 +490,55 @@ void PluginUiModelTest::testLandingEmbedSamplesPreference()
 	___INFOLOG( "passed" );
 }
 
+void PluginUiModelTest::testLandingSongLabel()
+{
+	___INFOLOG( "" );
+
+	const QString sHome = "/home/user";
+	const auto label = [&]( const QString& sName, const QString& sPath ) {
+		return PluginUiLandingModel::songLabel( sName, sPath, sHome );
+	};
+
+	// Below the home folder, which is abbreviated by a tilde.
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat (~/beat.h2song)" ).toStdString(),
+		label( "Beat", "/home/user/beat.h2song" ).toStdString() );
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat (~/music/beat.h2song)" ).toStdString(),
+		label( "Beat", "/home/user/music/beat.h2song" ).toStdString() );
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat (~/music/songs/beat.h2song)" ).toStdString(),
+		label( "Beat", "/home/user/music/songs/beat.h2song" ).toStdString() );
+	// Deeper folders keep the two closest to the file.
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat (~/.../2026/live/beat.h2song)" ).toStdString(),
+		label( "Beat", "/home/user/music/hydrogen/2026/live/beat.h2song" )
+			.toStdString() );
+	// A folder that merely starts like the home folder is not below it.
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat (/home/user2/beat.h2song)" ).toStdString(),
+		label( "Beat", "/home/user2/beat.h2song" ).toStdString() );
+	// Outside the home folder the root folder is kept.
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat (/mnt/.../b/c/beat.h2song)" ).toStdString(),
+		label( "Beat", "/mnt/data/a/b/c/beat.h2song" ).toStdString() );
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat (/beat.h2song)" ).toStdString(),
+		label( "Beat", "/beat.h2song" ).toStdString() );
+
+	// A song never saved has no path: its name alone.
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "Beat" ).toStdString(), label( "Beat", "" ).toStdString() );
+	// Without a name the path stands alone.
+	CPPUNIT_ASSERT_EQUAL(
+		QString( "~/beat.h2song" ).toStdString(),
+		label( "", "/home/user/beat.h2song" ).toStdString() );
+	// No song: empty, which the view shows as a dash.
+	CPPUNIT_ASSERT( label( "", "" ).isEmpty() );
+
+	___INFOLOG( "passed" );
+}
+
 void PluginUiModelTest::testHtmlToPlainText()
 {
 	___INFOLOG( "" );

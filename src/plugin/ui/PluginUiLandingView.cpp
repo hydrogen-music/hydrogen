@@ -32,6 +32,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include <QtCore/QDir>
+
 #include <core/CommonStrings.h>
 #include <plugin/HydrogenPlugin.h>
 
@@ -104,7 +106,9 @@ void PluginUiLandingView::drawContent( const PluginUiPalette& palette )
 			sMode = m_pCommonStrings->getPattern();
 		}
 		row( m_pCommonStrings->getModeLabel(), sMode );
-		row( m_pCommonStrings->getSong(), info.sSongName );
+		row( m_pCommonStrings->getSong(),
+			 PluginUiLandingModel::songLabel(
+				 info.sSongName, info.sSongPath, QDir::homePath() ) );
 		row( m_pCommonStrings->getDrumkitLabel(), info.sDrumkitName );
 
 		if ( info.mode == Song::Mode::Song ) {

@@ -33,7 +33,9 @@
 
 #include <plugin/HydrogenPlugin.h>
 
+#include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include <QtCore/QStringList>
 
 #include <algorithm>
 #include <utility>
@@ -374,6 +376,58 @@ bool PluginUiLandingModel::setPluginStateEmbedSamples( bool bEmbedSamples )
 	}
 	pPreferences->setPluginStateEmbedSamples( bEmbedSamples );
 	return true;
+}
+
+QString PluginUiLandingModel::songLabel(
+	const QString& sName, const QString& sPath, const QString& sHomePath )
+{
+	if ( sPath.isEmpty() ) {
+		return sName;
+	}
+
+	const QString sFull = QDir::fromNativeSeparators( sPath );
+	const QString sHome = QDir::fromNativeSeparators( sHomePath );
+
+	QString sAnchor;
+	QStringList parts;
+	if ( ! sHome.isEmpty() && sFull.startsWith( sHome + "/" ) ) {
+		sAnchor = "~";
+		parts = sFull.mid( sHome.size() + 1 ).split( '/', Qt::SkipEmptyParts );
+	}
+	else {
+		// Keeps leading slashes, so absolute and network paths stay
+		// recognisable.
+		int nSlashes = 0;
+		while ( nSlashes < sFull.size() && sFull.at( nSlashes ) == '/' ) {
+			++nSlashes;
+		}
+		sAnchor = sFull.left( nSlashes );
+		parts = sFull.split( '/', Qt::SkipEmptyParts );
+		if ( parts.size() > 1 ) {
+			sAnchor += parts.takeFirst();
+		}
+	}
+
+	const QString sFile = parts.isEmpty() ? QString() : parts.takeLast();
+	if ( parts.size() > 2 ) {
+		parts = QStringList{ "...", parts.at( parts.size() - 2 ),
+							 parts.last() };
+	}
+	parts.append( sFile );
+
+	QString sShortPath = parts.join( '/' );
+	if ( sAnchor == "/" || sAnchor == "//" ) {
+		sShortPath.prepend( sAnchor );
+	}
+	else if ( ! sAnchor.isEmpty() ) {
+		sShortPath.prepend( sAnchor + "/" );
+	}
+	sShortPath = QDir::toNativeSeparators( sShortPath );
+
+	if ( sName.isEmpty() ) {
+		return sShortPath;
+	}
+	return sName + " (" + sShortPath + ")";
 }
 
 } // namespace H2Core

@@ -46,6 +46,8 @@ struct EngineTelemetrySnapshot;
  */
 struct EngineInfoSnapshot {
 	QString sSongName;
+	/** File the song was loaded from or saved to; empty if it never was. */
+	QString sSongPath;
 	QString sDrumkitName;
 	Song::Mode mode = Song::Mode::None;
 	int nPatternCount = 0;
@@ -57,7 +59,7 @@ struct EngineInfoSnapshot {
 	int nPatternNoteCount = 0;
 
 	bool operator==( const EngineInfoSnapshot& other ) const {
-		return sSongName == other.sSongName &&
+		return sSongName == other.sSongName && sSongPath == other.sSongPath &&
 			sDrumkitName == other.sDrumkitName && mode == other.mode &&
 			nPatternCount == other.nPatternCount &&
 			nColumnCount == other.nColumnCount &&
