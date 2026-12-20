@@ -191,25 +191,52 @@ if(WANT_LV2)
 
     # hydrogen.ttl: generate the audio output ports for master + N buses with a
     # foreach (configure_file cannot loop). Port layout matches HydrogenLv2.cpp:
-    #   0 = MIDI in, 1/2 = master L/R, 3.. = bus i L/R.
+    #   0 = control in, 1 = MIDI in, 2/3 = master L/R, 4.. = bus i L/R.
+    # LV2 audio ports are single channels. Each L/R pair is tied together in a
+    # stereo port group so hosts can present it as one stereo output (ADR 0019).
+    set(H2_LV2_URI "https://hydrogen-music.org/lv2/hydrogen")
     set(H2_LV2_PORTS "")
-    string(APPEND H2_LV2_PORTS
-        "        a lv2:AudioPort , lv2:OutputPort ;\n"
-        "        lv2:index 2 ;\n        lv2:symbol \"master_l\" ;\n        lv2:name \"Master L\"\n    ] , [\n"
-        "        a lv2:AudioPort , lv2:OutputPort ;\n"
-        "        lv2:index 3 ;\n        lv2:symbol \"master_r\" ;\n        lv2:name \"Master R\"\n")
+    set(H2_LV2_PORT_GROUPS "")
     math(EXPR H2_LV2_LAST_BUS "${H2_PLUGIN_OUTPUT_BUSES} - 1")
+    set(_h2_lv2_outputs master)
     foreach(bus RANGE 0 ${H2_LV2_LAST_BUS})
-        math(EXPR idxL "4 + 2 * ${bus}")
-        math(EXPR idxR "${idxL} + 1")
-        math(EXPR busName "${bus} + 1")
-        string(APPEND H2_LV2_PORTS
-            "    ] , [\n"
-            "        a lv2:AudioPort , lv2:OutputPort ;\n"
-            "        lv2:index ${idxL} ;\n        lv2:symbol \"bus_${bus}_l\" ;\n        lv2:name \"Bus ${busName} L\"\n"
-            "    ] , [\n"
-            "        a lv2:AudioPort , lv2:OutputPort ;\n"
-            "        lv2:index ${idxR} ;\n        lv2:symbol \"bus_${bus}_r\" ;\n        lv2:name \"Bus ${busName} R\"\n")
+        list(APPEND _h2_lv2_outputs ${bus})
+    endforeach()
+    set(_h2_lv2_index 2)
+    foreach(output ${_h2_lv2_outputs})
+        if(output STREQUAL "master")
+            set(_symbol "master")
+            set(_name "Master")
+        else()
+            math(EXPR _busName "${output} + 1")
+            set(_symbol "bus_${output}")
+            set(_name "Bus ${_busName}")
+        endif()
+        string(APPEND H2_LV2_PORT_GROUPS
+            "\n<${H2_LV2_URI}#${_symbol}>\n"
+            "    a pg:OutputGroup , pg:StereoGroup ;\n"
+            "    lv2:symbol \"${_symbol}\" ;\n"
+            "    lv2:name \"${_name}\" .\n")
+        foreach(channel l r)
+            if(channel STREQUAL "l")
+                set(_designation "pg:left")
+                set(_channelName "L")
+            else()
+                set(_designation "pg:right")
+                set(_channelName "R")
+            endif()
+            if(NOT _h2_lv2_index EQUAL 2)
+                string(APPEND H2_LV2_PORTS "    ] , [\n")
+            endif()
+            string(APPEND H2_LV2_PORTS
+                "        a lv2:AudioPort , lv2:OutputPort ;\n"
+                "        lv2:index ${_h2_lv2_index} ;\n"
+                "        lv2:symbol \"${_symbol}_${channel}\" ;\n"
+                "        lv2:name \"${_name} ${_channelName}\" ;\n"
+                "        pg:group <${H2_LV2_URI}#${_symbol}> ;\n"
+                "        lv2:designation ${_designation}\n")
+            math(EXPR _h2_lv2_index "${_h2_lv2_index} + 1")
+        endforeach()
     endforeach()
 
     # Platform-native UI type for the out-of-process editor (ADR 0016). The UI is
@@ -270,6 +297,15 @@ if(WANT_LV2)
     endif()
     add_test( NAME lv2-smoke
         COMMAND hydrogen-lv2-smoke "$<TARGET_FILE:hydrogen-lv2>" )
+
+    # The generated hydrogen.ttl must pair the audio outputs into stereo port
+    # groups (ADR 0019), as LV2 audio ports are single channels.
+    add_executable( hydrogen-lv2-port-groups-check lv2/lv2_port_groups_check.cpp )
+    set_target_properties( hydrogen-lv2-port-groups-check PROPERTIES
+        CXX_STANDARD 17 )
+    add_test( NAME lv2-port-groups
+        COMMAND hydrogen-lv2-port-groups-check "${H2_LV2_BUNDLE}/hydrogen.ttl"
+            ${H2_PLUGIN_OUTPUT_BUSES} )
 
     # Symbol hygiene gate: the module must export exactly the two LV2
     # descriptors (same rationale as symbol-hygiene-clap).
