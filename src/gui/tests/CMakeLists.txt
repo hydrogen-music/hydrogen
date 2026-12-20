@@ -46,6 +46,7 @@ endif()
 set(GUI_TEST_SUITES
 	GuiDialogCallSitesTest
 	GuiDialogProviderTest
+	GuiPatternEditorRulerTest
 	GuiShortcutHandlerTest
 	GuiShortcutsCommandsTest
 	GuiShortcutsComponentEditorTest
