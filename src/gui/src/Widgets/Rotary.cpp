@@ -59,7 +59,7 @@ Rotary::Rotary( QWidget* parent, const Type& type, const QString& sBaseTooltip,
 
 	// Since the load function does not report success, we will check
 	// for the existence of the knob image separately.
-	QString sKnobPath( Skin::getSvgImagePath() + "/rotary.svg" ); 
+	const QString sKnobPath = knobPath();
 	QFile knobFile( sKnobPath );
 	if ( knobFile.exists() ) {
 		m_knob = new QSvgRenderer( sKnobPath, this );
@@ -68,7 +68,7 @@ Rotary::Rotary( QWidget* parent, const Type& type, const QString& sBaseTooltip,
 		ERRORLOG( QString( "Unable to load knob image [%1]" ).arg( sKnobPath ) );
 	}
 
-	QString sBackgroundPath( Skin::getSvgImagePath() + "/rotary_background.svg" ); 
+	const QString sBackgroundPath = backgroundPath();
 	QFile backgroundFile( sBackgroundPath );
 	if ( backgroundFile.exists() ) {
 		m_background = new QSvgRenderer( sBackgroundPath, this );
@@ -81,6 +81,16 @@ Rotary::Rotary( QWidget* parent, const Type& type, const QString& sBaseTooltip,
 }
 
 Rotary::~ Rotary() {
+}
+
+QString Rotary::backgroundPath()
+{
+	return Skin::getSvgImagePath() + "/rotary_background.svg";
+}
+
+QString Rotary::knobPath()
+{
+	return Skin::getSvgImagePath() + "/rotary.svg";
 }
 
 void Rotary::paintEvent( QPaintEvent* ev )

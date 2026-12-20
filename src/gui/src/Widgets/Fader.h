@@ -66,6 +66,17 @@ class Fader : public WidgetWithInput, public H2Core::Object<Fader> {
 	void setPeak_R( float peak );
 	float getPeak_R() const {	return m_fPeakValue_R;	}
 
+	Type getType() const { return m_type; }
+
+	/** Image drawn on top of the level meters. It is stretched to the size
+	 * of the widget, so it should be drawn at exactly that size. */
+	static QString backgroundPath( Type type );
+	/** Image of the knob, drawn into knobRect(). */
+	static QString knobPath( Type type );
+	/** Rectangle the knob is drawn into for @a fValue, the value normalised
+	 * to [0, 1]. */
+	QRectF knobRect( float fValue ) const;
+
 public slots:
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
 
