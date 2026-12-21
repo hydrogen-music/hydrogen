@@ -34,6 +34,7 @@ class FilesystemTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testSamplePathHandling );
 	CPPUNIT_TEST( testDrumkitPathConversion );
 	CPPUNIT_TEST( testSanitizeDrumkitPath );
+	CPPUNIT_TEST( testTmpDirWithMissingTempFolder );
 	CPPUNIT_TEST_SUITE_END();
 
    public:
@@ -48,6 +49,9 @@ class FilesystemTest : public CppUnit::TestFixture {
 	void testSamplePathHandling();
 	void testDrumkitPathConversion();
 	void testSanitizeDrumkitPath();
+	/** A temp folder that does not exist (yet) must not turn #tmpDir into
+	 * a top-level folder, which the GUI removes recursively on exit. */
+	void testTmpDirWithMissingTempFolder();
 
    private:
 	QString m_sNotExistingPath;

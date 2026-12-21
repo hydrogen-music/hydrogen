@@ -247,7 +247,8 @@ class Filesystem : public H2Core::Object<Filesystem> {
 	static QString repositoriesCacheDir();
 	/** returns system demos path */
 	static QString demosDir();
-	/** returns temp path */
+	/** returns temp path. Never a top-level folder, even if the
+	 * configured temp folder does not exist. */
 	static QString tmpDir();
 	static QString userThemesDir();
 	static QString systemThemesDir();

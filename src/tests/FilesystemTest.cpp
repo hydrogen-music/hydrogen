@@ -463,3 +463,43 @@ void FilesystemTest::testSanitizeDrumkitPath()
 
 	___INFOLOG( "passed" );
 }
+
+void FilesystemTest::testTmpDirWithMissingTempFolder()
+{
+	___INFOLOG( "" );
+
+#ifdef Q_OS_WIN
+	// Qt takes the temp folder from GetTempPath() on Windows and never
+	// hands out an empty path there.
+#else
+	const QByteArray sTmpDirVar( "TMPDIR" );
+	const QString sMissing =
+		QDir::cleanPath( Filesystem::tmpDir() + "/missing-temp-folder/nested" );
+	CPPUNIT_ASSERT( !QDir( sMissing ).exists() );
+
+	// Restores the variable even if an assertion throws.
+	struct EnvGuard {
+		QByteArray sName;
+		bool bWasSet;
+		QByteArray sValue;
+		~EnvGuard()
+		{
+			if ( bWasSet ) {
+				qputenv( sName.constData(), sValue );
+			}
+			else {
+				qunsetenv( sName.constData() );
+			}
+		}
+	} guard{ sTmpDirVar, qEnvironmentVariableIsSet( sTmpDirVar.constData() ),
+			 qgetenv( sTmpDirVar.constData() ) };
+
+	qputenv( sTmpDirVar.constData(), sMissing.toLocal8Bit() );
+	CPPUNIT_ASSERT_EQUAL(
+		QString( sMissing + "/hydrogen/" ).toStdString(),
+		Filesystem::tmpDir().toStdString()
+	);
+#endif
+
+	___INFOLOG( "passed" );
+}
