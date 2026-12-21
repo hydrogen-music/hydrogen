@@ -72,6 +72,24 @@ struct InputEvent {
 	bool focused = false;         // Focus
 };
 
+// The library (CLAP, VST3, or LV2 bundle DLL) that linked this
+// translation unit — not the host executable. Window classes are
+// keyed by (name, hInstance): with the module's own handle every
+// format's module registers the shared class name side by side in
+// one host process, where the host executable's handle would make
+// the second format's RegisterClassW fail with
+// ERROR_CLASS_ALREADY_EXISTS and leave its editor blank.
+static HMODULE uiModuleHandle() {
+	HMODULE module = nullptr;
+	GetModuleHandleExW(
+		GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
+			| GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+		reinterpret_cast<LPCWSTR>( &uiModuleHandle ), &module );
+	// Unreachable in practice — the function itself is proof the
+	// module is loaded. Keep the old host-exe behavior otherwise.
+	return module != nullptr ? module : GetModuleHandleW( nullptr );
+}
+
 class PluginUiBackendWin32 : public PluginUiBackend {
 public:
 	PluginUiBackendWin32( std::uintptr_t parentNativeHandle, int width,
@@ -81,17 +99,35 @@ public:
 			return;
 		}
 
-		// One window class per process, never unregistered: unregistering
-		// at DLL unload would break other instances still alive in the
-		// host; the OS reclaims the class at process exit anyway.
+		// One window class per module, never unregistered:
+		// unregistering at DLL unload would break other instances
+		// still alive in the host, and the OS reclaims the class at
+		// process exit anyway. Registering against the module's own
+		// handle means a host (Reaper) that loads two formats' DLLs
+		// into one process — a CLAP and a VST3 instance of this
+		// plugin, say — does not turn the second module's
+		// registration into a fatal failure and a blank editor.
 		static const wchar_t* kClassName = L"HydrogenPluginUiWindow";
 		static const bool classRegistered = [] {
 			WNDCLASSW wc = {};
 			wc.style = CS_HREDRAW | CS_VREDRAW;
 			wc.lpfnWndProc = wndProc;
-			wc.hInstance = GetModuleHandleW( nullptr );
+			wc.hInstance = uiModuleHandle();
 			wc.lpszClassName = kClassName;
-			return RegisterClassW( &wc ) != 0;
+			if ( RegisterClassW( &wc ) != 0 ) {
+				return true;
+			}
+			// A module reloaded at its old base address re-registers
+			// its own class; the existing registration already runs
+			// this same code, so reuse it. Anything else is a real
+			// failure.
+			if ( GetLastError() != ERROR_CLASS_ALREADY_EXISTS ) {
+				return false;
+			}
+			WNDCLASSW existing = {};
+			return GetClassInfoW( wc.hInstance, kClassName,
+								  &existing ) != 0
+				&& existing.lpfnWndProc == wc.lpfnWndProc;
 		}();
 		if ( ! classRegistered ) {
 			return;
@@ -106,12 +142,12 @@ public:
 		if ( m_parent != nullptr ) {
 			m_window = CreateWindowExW( 0, kClassName, L"Hydrogen",
 				WS_CHILD | WS_VISIBLE, 0, 0, width, height, m_parent,
-				nullptr, GetModuleHandleW( nullptr ), nullptr );
+				nullptr, uiModuleHandle(), nullptr );
 		} else {
 			m_window = CreateWindowExW( 0, kClassName, L"Hydrogen",
 				WS_OVERLAPPEDWINDOW | WS_VISIBLE, CW_USEDEFAULT,
 				CW_USEDEFAULT, width, height, nullptr, nullptr,
-				GetModuleHandleW( nullptr ), nullptr );
+				uiModuleHandle(), nullptr );
 		}
 		if ( m_window == nullptr ) {
 			return;
@@ -433,11 +469,17 @@ private:
 					button = 2;
 				}
 				if ( bPressed ) {
-					// Keyboard messages go to the focused window only,
-					// and clicking a child does not focus it (just a
-					// top-level window gets the focus on activation).
-					// Without this, the host keeps every key and the
-					// text fields stay dead.
+					// A generic child window never gains keyboard
+					// focus from a click on its own: DefWindowProcW
+					// does not hand it over, and the host has
+					// nothing finer to focus than this whole
+					// window. The X11 host routes focus through
+					// XEmbed and macOS makes the view the window's
+					// first responder — on Windows the window has
+					// to claim focus itself, or every key keeps
+					// going to the host's window, which reads Ctrl+C
+					// or Delete as its own shortcuts and nothing
+					// ever reaches WM_KEYDOWN below.
 					if ( GetFocus() != hwnd ) {
 						SetFocus( hwnd );
 					}
@@ -490,8 +532,12 @@ private:
 				break;
 			case WM_GETDLGCODE:
 				// Hosts running their windows through the dialog manager
-				// (IsDialogMessage) would otherwise keep arrows, Tab,
-				// Enter and characters for their own navigation.
+				// (IsDialogMessage: Reaper's FX chain, Cubase, Samplitude)
+				// would otherwise keep arrows, Tab, Enter and characters
+				// for their own navigation. It binds only while this
+				// window holds the focus. Reaper still re-takes the focus
+				// when a modifier goes down, so Ctrl chords keep running
+				// its own shortcuts there.
 				return DLGC_WANTALLKEYS | DLGC_WANTCHARS;
 			case WM_CHAR:
 				// The window is Unicode (CreateWindowExW), so WM_CHAR
