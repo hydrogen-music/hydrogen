@@ -86,6 +86,22 @@ SoundLibraryTree* tree( Type type )
 	return nullptr;
 }
 
+/** An empty tree (e.g. one not filled yet) fails the test instead of
+ * handing out a null item the caller would dereference. */
+QTreeWidgetItem* topItem( QTreeWidget* pTree, int nIndex )
+{
+	auto pItem = pTree->topLevelItem( nIndex );
+	if ( pItem == nullptr ) {
+		CPPUNIT_FAIL(
+			QString( "no top-level item %1 in a tree of %2" )
+				.arg( nIndex )
+				.arg( pTree->topLevelItemCount() )
+				.toStdString()
+		);
+	}
+	return pItem;
+}
+
 /** The trees are filled from the background initial scan of the
  * SoundLibraryDatabase, which the first tests of the suite can still
  * outrun (under Wine it takes tens of seconds). */
@@ -228,7 +244,7 @@ void GuiShortcutsSoundLibraryTest::testTreeSelectAboveAndBelow()
 		const auto sType = SoundLibraryInfo::TypeToQString( type );
 		auto pTree = tree( type );
 		pTree->collapseAll();
-		auto pTop = pTree->topLevelItem( 0 );
+		auto pTop = topItem( pTree, 0 );
 		CPPUNIT_ASSERT_MESSAGE(
 			sType.toStdString(), pTop != nullptr && pTop->childCount() >= 2
 		);
@@ -269,7 +285,7 @@ void GuiShortcutsSoundLibraryTest::testTreeSelectAboveAndBelow()
 		}
 
 		pTree->collapseAll();
-		auto pLast = pTree->topLevelItem( pTree->topLevelItemCount() - 1 );
+		auto pLast = topItem( pTree, pTree->topLevelItemCount() - 1 );
 		pTree->setCurrentItem( pLast );
 		helper()->trigger( below );
 		checkCurrent( pTree, pLast, sType + ": below the last item" );
@@ -305,7 +321,7 @@ void GuiShortcutsSoundLibraryTest::testTreeSelectionLikeClick()
 
 	// At the end, nothing changes, the selection included.
 	pTree->expandAll();
-	auto pLast = pTree->topLevelItem( pTree->topLevelItemCount() - 1 );
+	auto pLast = topItem( pTree, pTree->topLevelItemCount() - 1 );
 	while ( pTree->itemBelow( pLast ) != nullptr ) {
 		pLast = pTree->itemBelow( pLast );
 	}
@@ -330,7 +346,7 @@ void GuiShortcutsSoundLibraryTest::testTreeSelectSkipsFilteredItems()
 	auto pTree = tree( Type::Drumkit );
 	library()->showTab( Type::Drumkit );
 	pTree->collapseAll();
-	auto pFolder = pTree->topLevelItem( 0 );
+	auto pFolder = topItem( pTree, 0 );
 	CPPUNIT_ASSERT( pFolder->childCount() >= 2 );
 	auto pSecond = pFolder->child( 1 );
 
@@ -360,8 +376,8 @@ void GuiShortcutsSoundLibraryTest::testExpandAndCollapse()
 	auto pSongTree = tree( Type::Song );
 	pPatternTree->collapseAll();
 	pSongTree->collapseAll();
-	auto pFolder = pPatternTree->topLevelItem( 0 );
-	auto pSongFolder = pSongTree->topLevelItem( 0 );
+	auto pFolder = topItem( pPatternTree, 0 );
+	auto pSongFolder = topItem( pSongTree, 0 );
 	CPPUNIT_ASSERT( pFolder->childCount() > 0 );
 	pPatternTree->setCurrentItem( pFolder );
 	pSongTree->setCurrentItem( pSongFolder );
@@ -415,7 +431,7 @@ void GuiShortcutsSoundLibraryTest::testActionsFocusTree()
 		const auto sAction = QString::number( static_cast<int>( action ) );
 		auto pTree = tree( type );
 		pTree->collapseAll();
-		pTree->setCurrentItem( pTree->topLevelItem( 0 ) );
+		pTree->setCurrentItem( topItem( pTree, 0 ) );
 		library()->showTab( type );
 		pTree->clearFocus();
 		helper()->getMainForm()->setFocus();
@@ -452,7 +468,7 @@ void GuiShortcutsSoundLibraryTest::testBoundKeysReachActionsInFocusedTree()
 	library()->showTab( Type::Drumkit );
 	helper()->getHydrogenApp()->showRack( true );
 	pTree->collapseAll();
-	auto pTop = pTree->topLevelItem( 0 );
+	auto pTop = topItem( pTree, 0 );
 	pTop->setExpanded( true );
 	CPPUNIT_ASSERT( pTop->childCount() >= 2 );
 	auto pFirst = pTop->child( 0 );
@@ -487,7 +503,7 @@ void GuiShortcutsSoundLibraryTest::testBoundKeysReachActionsInFocusedTree()
 	auto pPatternTree = tree( Type::Pattern );
 	library()->showTab( Type::Pattern );
 	pPatternTree->collapseAll();
-	auto pPatternTop = pPatternTree->topLevelItem( 0 );
+	auto pPatternTop = topItem( pPatternTree, 0 );
 	pPatternTop->setExpanded( true );
 	CPPUNIT_ASSERT( pPatternTop->childCount() >= 2 );
 	auto pFolder = pPatternTop->child( 0 );
@@ -636,7 +652,7 @@ void GuiShortcutsSoundLibraryTest::testDrumkitLoad()
 	const auto pBefore = helper()->snapshotSong();
 
 	// Neither a folder nor an instrument has the entry.
-	makeCurrent( pTree, pTree->topLevelItem( 0 ) );
+	makeCurrent( pTree, topItem( pTree, 0 ) );
 	hideLibrary( Type::Pattern );
 	helper()->trigger( Action::DrumkitLoad );
 	checkShown( Type::Drumkit );
@@ -707,7 +723,7 @@ void GuiShortcutsSoundLibraryTest::testPatternAdd()
 	const int nBefore = song()->getPatternList()->size();
 	const auto pBefore = helper()->snapshotSong();
 
-	makeCurrent( pTree, pTree->topLevelItem( 0 ) );
+	makeCurrent( pTree, topItem( pTree, 0 ) );
 	helper()->trigger( Action::LibraryPatternAdd );
 	CPPUNIT_ASSERT_EQUAL( nBefore, song()->getPatternList()->size() );
 
