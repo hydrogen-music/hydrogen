@@ -38,9 +38,11 @@
 #include <lv2/state/state.h>
 #include <lv2/time/time.h>
 
+#include <plugin/lv2/Lv2MidiOutput.h>
 #include <plugin/lv2/Lv2Transport.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -169,6 +171,8 @@ int main( int argc, char** argv ) {
 	// indices from the descriptor is overkill - we connect a generous, fixed
 	// count.
 	const uint32_t nPorts = 2 + 2 + 2 * 32;
+	// The MIDI output comes last, after all audio ports (ADR 0042).
+	const uint32_t nPortMidiOut = nPorts;
 
 	// Empty atom sequences on the two input ports (no events, no transport
 	// published this block).
@@ -190,12 +194,104 @@ int main( int argc, char** argv ) {
 		d->connect_port( inst, p, audio[p].data() );
 	}
 
+	// Hosts pass the capacity of an output sequence port as its atom size,
+	// anew before every run.
+	const LV2_URID sequenceType = mapUri( nullptr, LV2_ATOM__Sequence );
+	alignas( 8 ) std::array<uint8_t, 4096> midiOutBuffer{};
+	auto* pMidiOut =
+		reinterpret_cast<LV2_Atom_Sequence*>( midiOutBuffer.data() );
+	const auto resetMidiOut = [&]() {
+		midiOutBuffer.fill( 0xAB );
+		pMidiOut->atom.size = static_cast<uint32_t>( midiOutBuffer.size() );
+		pMidiOut->atom.type = 0;
+	};
+	d->connect_port( inst, nPortMidiOut, midiOutBuffer.data() );
+
 	if ( d->activate != nullptr ) {
 		d->activate( inst );
 	}
+	bool bMidiOutOk = true;
 	for ( int b = 0; b < 8; ++b ) {
+		resetMidiOut();
 		d->run( inst, nFrames );
+		// MIDI output is off by default, so each block yields an empty, but
+		// valid sequence.
+		if ( pMidiOut->atom.type != sequenceType ||
+			 pMidiOut->atom.size != sizeof( LV2_Atom_Sequence_Body ) ||
+			 pMidiOut->body.unit != 0 ) {
+			bMidiOutOk = false;
+			std::fprintf( stderr,
+						  "LV2 MIDI OUT SMOKE: block %d left no valid empty "
+						  "sequence (type %u, size %u)\n",
+						  b, pMidiOut->atom.type, pMidiOut->atom.size );
+		}
 	}
+
+	// ── MIDI output writer (Lv2MidiOutput.h, ADR 0042) ──────────────────────
+	{
+		struct Event {
+			int nSampleOffset;
+			std::array<uint8_t, 3> data;
+		};
+		const std::vector<Event> events{ { 0, { 0x90, 36, 100 } },
+										 { 10, { 0xB1, 7, 64 } },
+										 { 255, { 0x80, 36, 0 } } };
+		H2Core::Lv2MidiOutput writer;
+		writer.mapUrids( &map );
+		const LV2_URID midiEventType = mapUri( nullptr, LV2_MIDI__MidiEvent );
+
+		const auto check = [&]( size_t nExpected, const char* sCase ) {
+			if ( pMidiOut->atom.type != sequenceType ||
+				 pMidiOut->body.unit != 0 ) {
+				bMidiOutOk = false;
+				std::fprintf( stderr, "LV2 MIDI OUT: %s: invalid sequence\n",
+							  sCase );
+				return;
+			}
+			size_t nEvent = 0;
+			LV2_ATOM_SEQUENCE_FOREACH( pMidiOut, ev ) {
+				const auto* pData = reinterpret_cast<const uint8_t*>(
+					LV2_ATOM_BODY_CONST( &ev->body ) );
+				if ( nEvent >= events.size() ||
+					 ev->body.type != midiEventType || ev->body.size != 3 ||
+					 ev->time.frames != events[nEvent].nSampleOffset ||
+					 std::memcmp( pData, events[nEvent].data.data(), 3 ) !=
+						 0 ) {
+					bMidiOutOk = false;
+					std::fprintf( stderr,
+								  "LV2 MIDI OUT: %s: event %zu mismatch\n",
+								  sCase, nEvent );
+				}
+				++nEvent;
+			}
+			if ( nEvent != nExpected ) {
+				bMidiOutOk = false;
+				std::fprintf( stderr,
+							  "LV2 MIDI OUT: %s: %zu events, expected %zu\n",
+							  sCase, nEvent, nExpected );
+			}
+		};
+
+		resetMidiOut();
+		if ( writer.write( pMidiOut, events ) != events.size() ) {
+			bMidiOutOk = false;
+			std::fprintf( stderr, "LV2 MIDI OUT: not all events written\n" );
+		}
+		check( events.size(), "all events" );
+
+		// Room for the sequence header and a single event (3 bytes of MIDI
+		// padded to 8): the rest is dropped, the sequence stays valid.
+		resetMidiOut();
+		pMidiOut->atom.size =
+			sizeof( LV2_Atom_Sequence ) + sizeof( LV2_Atom_Event ) + 8;
+		if ( writer.write( pMidiOut, events ) != 1 ) {
+			bMidiOutOk = false;
+			std::fprintf( stderr, "LV2 MIDI OUT: overflow not handled\n" );
+		}
+		check( 1, "overflow" );
+	}
+	std::printf( bMidiOutOk ? "LV2 MIDI OUT SMOKE: PASSED\n"
+							: "LV2 MIDI OUT SMOKE: FAILED\n" );
 
 	// ── Transport checks (time:Position, ADR 0013) ─────────────────────────
 	// The latch (Lv2Transport.h) is the module's transport parser, shared
@@ -466,10 +562,12 @@ int main( int argc, char** argv ) {
 		for ( uint32_t p = 2; p < nPorts; ++p ) {
 			d->connect_port( instB, p, audio[ p ].data() );
 		}
+		d->connect_port( instB, nPortMidiOut, midiOutBuffer.data() );
 		if ( d->activate != nullptr ) {
 			d->activate( instB );
 		}
 		for ( int b = 0; b < 4; ++b ) {
+			resetMidiOut();
 			d->run( instB, nFrames );
 		}
 	}
@@ -918,7 +1016,8 @@ int main( int argc, char** argv ) {
 	}
 	dlClose( h );
 
-	const bool bPassed = bOk && bUiOk && bTransportOk && bStateOk;
+	const bool bPassed =
+		bOk && bUiOk && bTransportOk && bStateOk && bMidiOutOk;
 	std::printf( bPassed ? "LV2 SMOKE: PASSED\n" : "LV2 SMOKE: FAILED\n" );
 	return bPassed ? 0 : 1;
 }

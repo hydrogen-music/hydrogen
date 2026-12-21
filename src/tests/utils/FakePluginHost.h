@@ -23,6 +23,7 @@
 #ifndef H2C_FAKE_PLUGIN_HOST_H
 #define H2C_FAKE_PLUGIN_HOST_H
 
+#include <core/IO/PluginMidiDriver.h>
 #include <core/Midi/Midi.h>
 #include <core/Midi/MidiMessage.h>
 
@@ -136,6 +137,10 @@ public:
 
     /** Events queued but not yet dispatched by a process() call. */
     const std::vector<MidiEvent>& getMidiEvents() const;
+    /** MIDI the plugin sent to the host during the most recent process()
+     * call, ordered by sample offset within that block. */
+    const std::vector<H2Core::PluginMidiDriver::HostOutputEvent>&
+    getMidiOutput() const;
 
     // ── Engine access (for tests inspecting engine-side state) ─────
     H2Core::Hydrogen* getHydrogen() const;
@@ -165,6 +170,7 @@ private:
     std::vector<float*> m_busR;
 
     std::vector<MidiEvent> m_midiEvents;
+    std::vector<H2Core::PluginMidiDriver::HostOutputEvent> m_midiOutput;
 };
 
 #endif

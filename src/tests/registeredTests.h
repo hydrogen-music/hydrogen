@@ -72,6 +72,7 @@
 #include "PluginFeatureGateTest.h"
 #include "PluginLifecycleTest.h"
 #include "PluginMidiTest.h"
+#include "ClapMidiOutputTest.h"
 #include "PluginProcessTest.h"
 #include "PluginStateTest.h"
 #include "PluginTransportTest.h"
@@ -142,6 +143,9 @@ CPPUNIT_TEST_SUITE_REGISTRATION( NetworkTest );
 #endif
 #ifdef H2CORE_HAVE_OSC
 CPPUNIT_TEST_SUITE_REGISTRATION( NsmClientTest );
+#endif
+#ifdef H2_TEST_HAVE_CLAP
+CPPUNIT_TEST_SUITE_REGISTRATION( ClapMidiOutputTest );
 #endif
 CPPUNIT_TEST_SUITE_REGISTRATION( NoteTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( ObjectRegistryTest );

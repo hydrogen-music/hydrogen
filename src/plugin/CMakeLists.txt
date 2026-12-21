@@ -191,7 +191,8 @@ if(WANT_LV2)
 
     # hydrogen.ttl: generate the audio output ports for master + N buses with a
     # foreach (configure_file cannot loop). Port layout matches HydrogenLv2.cpp:
-    #   0 = control in, 1 = MIDI in, 2/3 = master L/R, 4.. = bus i L/R.
+    #   0 = control in, 1 = MIDI in, 2/3 = master L/R, 4.. = bus i L/R,
+    #   last = MIDI out (appended so the audio port indices stay stable).
     # LV2 audio ports are single channels. Each L/R pair is tied together in a
     # stereo port group so hosts can present it as one stereo output (ADR 0019).
     set(H2_LV2_URI "https://hydrogen-music.org/lv2/hydrogen")
@@ -238,6 +239,14 @@ if(WANT_LV2)
             math(EXPR _h2_lv2_index "${_h2_lv2_index} + 1")
         endforeach()
     endforeach()
+    string(APPEND H2_LV2_PORTS
+        "    ] , [\n"
+        "        a lv2:OutputPort , atom:AtomPort ;\n"
+        "        atom:bufferType atom:Sequence ;\n"
+        "        atom:supports midi:MidiEvent ;\n"
+        "        lv2:index ${_h2_lv2_index} ;\n"
+        "        lv2:symbol \"midi_out\" ;\n"
+        "        lv2:name \"MIDI Out\"\n")
 
     # Platform-native UI type for the out-of-process editor (ADR 0016). The UI is
     # not embedded (shown via ui:showInterface), but LV2 still requires a concrete

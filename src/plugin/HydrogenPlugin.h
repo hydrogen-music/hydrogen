@@ -26,6 +26,7 @@
 #include <memory>
 #include <vector>
 
+#include <core/IO/PluginMidiDriver.h>
 #include <plugin/HostTransportLatch.h>
 
 #include <QtCore/QString>
@@ -41,7 +42,6 @@ namespace H2Core {
 class CommonStrings;
 class Hydrogen;
 class PluginAudioDriver;
-class PluginMidiDriver;
 class EngineSession;
 class EngineEventSink;
 
@@ -144,6 +144,12 @@ public:
 	void controlChange( int nParameter, int nValue, int nChannel,
 						int nSampleOffset = 0 );
 
+	/** MIDI the engine sent during the last process() call, ordered by
+	 * sample offset within that block (ADR 0042). The format shim hands it
+	 * to the host right after process(). Valid until the next process();
+	 * same threading contract as process(). */
+	const std::vector<PluginMidiDriver::HostOutputEvent>& getMidiOutput()
+		const;
 	int getBusCount() const;
 
 	/** Serialize the current song — and the plugin's own base-layer
@@ -272,6 +278,9 @@ private:
 	/** Sanitizes raw host transport readings into the contiguous clock
 	 *  the engine contract requires (ADR 0013); see HostTransportLatch. */
 	HostTransportLatch m_hostTransportLatch;
+	/** Reserved up front so collecting the output does not allocate on the
+	 * process thread. */
+	std::vector<PluginMidiDriver::HostOutputEvent> m_midiOutput;
 
 	/** Engine-side serve loop, running for the plugin's whole lifetime
 	 * (always-on drain/fan-out, ADR 0035 UI-3); owned. */

@@ -60,6 +60,14 @@ endif()
 
 set_property(TARGET tests PROPERTY CXX_STANDARD 17)
 
+# The CLAP SDK is a header-only submodule. The conversion of outgoing MIDI into
+# CLAP events (plugin/clap/ClapMidiOutput.h) is tested whenever it is present.
+if(EXISTS "${CMAKE_SOURCE_DIR}/extern/clap/include/clap/clap.h")
+    target_include_directories(tests PRIVATE
+        "${CMAKE_SOURCE_DIR}/extern/clap/include")
+    target_compile_definitions(tests PRIVATE H2_TEST_HAVE_CLAP)
+endif()
+
 if(QT_HAVE_QSSL_SOCKET)
     # registeredTests.h registers NetworkTest only for Qt builds that
     # declare QSslSocket.

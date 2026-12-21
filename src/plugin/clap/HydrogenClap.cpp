@@ -27,6 +27,7 @@
 #include <clap/clap.h>
 
 #include <plugin/HydrogenPlugin.h>
+#include <plugin/clap/ClapMidiOutput.h>
 #include <plugin/ui/PluginUiWindow.h>
 
 #include <core/Hydrogen.h>
@@ -131,18 +132,29 @@ bool CLAP_ABI audioPortsGet( const clap_plugin_t*, uint32_t index, bool is_input
 const clap_plugin_audio_ports_t kAudioPorts = { audioPortsCount, audioPortsGet };
 
 // ── note-ports extension ──────────────────────────────────────────────────
-uint32_t CLAP_ABI notePortsCount( const clap_plugin_t*, bool is_input ) {
-	return is_input ? 1 : 0;
+// One input and one output port. The output carries the MIDI the engine
+// sends (ADR 0042): notes as CLAP note events, which clap-wrapper turns into
+// VST3 note events, and control changes as raw MIDI.
+constexpr uint32_t kMidiOutPortIndex = 0;
+uint32_t CLAP_ABI notePortsCount( const clap_plugin_t*, bool ) {
+	return 1;
 }
 bool CLAP_ABI notePortsGet( const clap_plugin_t*, uint32_t index, bool is_input,
 							clap_note_port_info_t* info ) {
-	if ( ! is_input || index != 0 ) {
+	if ( index != 0 ) {
 		return false;
 	}
-	info->id = 0;
 	info->supported_dialects = CLAP_NOTE_DIALECT_CLAP | CLAP_NOTE_DIALECT_MIDI;
-	info->preferred_dialect = CLAP_NOTE_DIALECT_MIDI;
-	std::snprintf( info->name, sizeof( info->name ), "MIDI In" );
+	if ( is_input ) {
+		info->id = 0;
+		info->preferred_dialect = CLAP_NOTE_DIALECT_MIDI;
+		std::snprintf( info->name, sizeof( info->name ), "MIDI In" );
+	}
+	else {
+		info->id = 1;
+		info->preferred_dialect = CLAP_NOTE_DIALECT_CLAP;
+		std::snprintf( info->name, sizeof( info->name ), "MIDI Out" );
+	}
 	return true;
 }
 const clap_plugin_note_ports_t kNotePorts = { notePortsCount, notePortsGet };
@@ -636,6 +648,17 @@ clap_process_status CLAP_ABI pluginProcess( const clap_plugin_t* plugin,
 
 	p->engine->process( process->frames_count, pMasterL, pMasterR, busL, busR,
 						hostTransport );
+
+	if ( process->out_events != nullptr ) {
+		for ( const auto& event : p->engine->getMidiOutput() ) {
+			// A host refusing an event is out of space for this block. The
+			// remaining ones would be refused as well.
+			if ( !H2Core::pushClapMidiOutput( process->out_events,
+											  kMidiOutPortIndex, event ) ) {
+				break;
+			}
+		}
+	}
 
 	return CLAP_PROCESS_CONTINUE;
 }
