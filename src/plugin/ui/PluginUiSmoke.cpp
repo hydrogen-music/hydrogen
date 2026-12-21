@@ -1333,11 +1333,29 @@ int main( int argc, char** argv ) {
 				check( mappingView.layout().nGlobalOutputChannelIndex == 16,
 					   "global output channel 16 did not display as 16" );
 
-				// The per-instrument rows share the output list.
+				// The global output channel overrides the individual
+				// ones: the rows are read-only and show the global one,
+				// just like the input rows.
 				check( pCAC->setInstrumentMidiOutChannel(
 						   0, H2Core::Midi::Channel( 5 ), 0 ),
 					   "engine refused the instrument channel change" );
 				runFrame( [ & ]() { mappingView.draw( palette ); } );
+				check( ! mappingView.layout().bRowOutputChannelEditable,
+					   "instrument output channel editable despite the "
+					   "global output channel" );
+				check( mappingView.layout().nRowOutputChannelIndex == 16,
+					   "instrument row did not display the global output "
+					   "channel 16" );
+
+				// Without it, the rows share the output list.
+				pMapProbe = std::make_shared<
+					H2Core::MidiInstrumentMap >( pMapLive );
+				pMapProbe->setUseGlobalOutputChannel( false );
+				check( pCAC->setMidiInstrumentMap( pMapProbe ),
+					   "engine refused the map install (channel probe)" );
+				runFrame( [ & ]() { mappingView.draw( palette ); } );
+				check( mappingView.layout().bRowOutputChannelEditable,
+					   "instrument output channel not editable" );
 				check( mappingView.layout().nRowOutputChannelIndex == 5,
 					   "instrument output channel 5 did not display as 5" );
 			}

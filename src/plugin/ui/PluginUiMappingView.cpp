@@ -388,6 +388,7 @@ void PluginUiMappingView::draw( const PluginUiPalette& palette )
 	m_layout.bOutputSectionValid = false;
 	m_layout.nGlobalOutputChannelIndex = -1;
 	m_layout.nRowOutputChannelIndex = -1;
+	m_layout.bRowOutputChannelEditable = false;
 	if ( ImGui::CollapsingHeader(
 			 m_pCommonStrings->getMidiOutLabel().toUtf8().constData(),
 			 ImGuiTreeNodeFlags_DefaultOpen ) ) {
@@ -451,8 +452,10 @@ void PluginUiMappingView::draw( const PluginUiPalette& palette )
 		m_layout.nGlobalOutputChannelIndex = nGlobalOutputChannel;
 
 		// The per-instrument output rows: the instrument's outgoing
-		// note/channel. No standalone "Output" label — the section
-		// header carries it.
+		// note/channel. The global output channel overrides every
+		// individual channel, which then shows read-only — like the
+		// input rows. No standalone "Output" label — the section header
+		// carries it.
 		ImGui::PushID( "output" );
 		if ( ImGui::BeginTable( "##table", 3,
 								ImGuiTableFlags_Borders |
@@ -484,20 +487,34 @@ void PluginUiMappingView::draw( const PluginUiPalette& palette )
 					m_model.setInstrumentMidiOutNote(
 						n, Midi::noteFromIntClamp( nNote ) );
 				}
-			ImGui::TableNextColumn();
-			// The output list starts at "Off" — the raw channel is
-			// the index (no "All" shift, unlike the input rows).
-			int nChannel = static_cast<int>(
-				m_model.instrumentMidiOutChannel( n ) );
-			ImGui::SetNextItemWidth( 52.0f );
-			if ( ImGui::Combo( "##channel", &nChannel,
-							   sOutputChannelEntryPtrs, 17 ) ) {
-				m_model.setInstrumentMidiOutChannel(
-					n, Midi::channelFromInt( nChannel ) );
-			}
-			if ( n == 0 ) {
-				m_layout.nRowOutputChannelIndex = nChannel;
-			}
+				ImGui::TableNextColumn();
+				// The output list starts at "Off" — the raw channel is
+				// the index (no "All" shift, unlike the input rows).
+				int nChannel = 0;
+				if ( ! bUseGlobalOutput ) {
+					nChannel = static_cast<int>(
+						m_model.instrumentMidiOutChannel( n ) );
+					ImGui::SetNextItemWidth( 52.0f );
+					if ( ImGui::Combo( "##channel", &nChannel,
+									   sOutputChannelEntryPtrs, 17 ) ) {
+						m_model.setInstrumentMidiOutChannel(
+							n, Midi::channelFromInt( nChannel ) );
+					}
+				}
+				else {
+					const auto channel = pMap->getGlobalOutputChannel();
+					nChannel = static_cast<int>( channel );
+					const auto sChannel =
+						m_pCommonStrings->getChannelDisplayName( channel )
+							.toUtf8();
+					ImGui::TextUnformatted( sChannel.constData(),
+											sChannel.constData() +
+												sChannel.size() );
+				}
+				if ( n == 0 ) {
+					m_layout.nRowOutputChannelIndex = nChannel;
+					m_layout.bRowOutputChannelEditable = ! bUseGlobalOutput;
+				}
 				ImGui::PopID();
 			}
 			ImGui::EndTable();
