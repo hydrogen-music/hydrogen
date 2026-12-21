@@ -1861,6 +1861,19 @@ void Hydrogen::setCachedMidiDriverInfo( const MidiDriverInfo& info ) {
 	m_cachedMidiDriverInfo = info;
 }
 
+void Hydrogen::setFullyOperational( bool bFullyOperational )
+{
+	const bool bWasFullyOperational =
+		m_bIsFullyOperational.exchange( bFullyOperational );
+	if ( bFullyOperational && !bWasFullyOperational ) {
+		// Not only when the initial scan is done: it pushes its event
+		// before it stops counting as running, so that check could miss a
+		// dropped one. A spare refresh during the scan is cheap and its own
+		// event follows.
+		m_pEventQueue->pushEvent( Event::Type::SoundLibraryChanged, 0 );
+	}
+}
+
 bool Hydrogen::isUnderSessionManagement() const
 {
 	// In editor mode the mirror has no NsmClient; return the IPC-cached
@@ -2475,7 +2488,7 @@ QString Hydrogen::toQString( const QString& sPrefix, bool bShort ) const {
 			.append( QString( "%1%2m_ProcessMode: %3\n" ).arg( sPrefix ).arg( s )
 					 .arg( ProcessModeToQString( m_ProcessMode ) ) )
 			.append( QString( "%1%2m_bIsFullyOperational: %3\n" ).arg( sPrefix ).arg( s )
-					 .arg( m_bIsFullyOperational ) )
+					 .arg( m_bIsFullyOperational.load() ) )
 			.append( QString( "%1%2m_instrumentDeathRow:\n" ).arg( sPrefix ).arg( s ) );
 		for ( const auto& ii : m_instrumentDeathRow ) {
 			if ( ii != nullptr ) {
@@ -2563,7 +2576,7 @@ QString Hydrogen::toQString( const QString& sPrefix, bool bShort ) const {
 			.append( QString( ", m_ProcessMode: %1" ).
 					 arg( ProcessModeToQString( m_ProcessMode ) ) )
 			.append( QString( ", m_bIsFullyOperational: %1" )
-					 .arg( m_bIsFullyOperational ) )
+					 .arg( m_bIsFullyOperational.load() ) )
 			.append( QString( ", m_instrumentDeathRow: [" ) );
 		for ( const auto& ii : m_instrumentDeathRow ) {
 			if ( ii != nullptr ) {

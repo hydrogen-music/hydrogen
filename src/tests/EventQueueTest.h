@@ -34,6 +34,7 @@ class EventQueueTest : public CppUnit::TestCase {
 	CPPUNIT_TEST( testIndependentInstances );
 	CPPUNIT_TEST( testMidiNoteVectorThreadedAccess );
 	CPPUNIT_TEST( testErrorEventSurvivesPreOperationalPhase );
+	CPPUNIT_TEST( testSoundLibraryChangeSurvivesPreOperationalPhase );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -51,6 +52,10 @@ public:
 	void testIndependentInstances();
 	void testMidiNoteVectorThreadedAccess();
 	void testErrorEventSurvivesPreOperationalPhase();
+	/** The background sound library scan can finish before the GUI marks
+	 * the engine fully operational. Its dropped change event must not
+	 * leave the sound library views out of date. */
+	void testSoundLibraryChangeSurvivesPreOperationalPhase();
 
 };
 

@@ -24,6 +24,7 @@
 #include "TestHelper.h"
 
 #include <core/Hydrogen.h>
+#include <core/SoundLibrary/SoundLibraryDatabase.h>
 
 #include <thread>
 
@@ -322,6 +323,49 @@ void EventQueueTest::testErrorEventSurvivesPreOperationalPhase() {
 	CPPUNIT_ASSERT( pEvent != nullptr );
 	CPPUNIT_ASSERT( pEvent->getType() == Event::Type::Error );
 	CPPUNIT_ASSERT( pEvent->getValue() == Hydrogen::NSM_CANNOT_OPEN_SESSION );
+	if ( bWasFullyOperational ) {
+		// Becoming fully operational again re-announces the sound library.
+		pEvent = pEventQueue->popEvent();
+		CPPUNIT_ASSERT( pEvent != nullptr );
+		CPPUNIT_ASSERT( pEvent->getType() == Event::Type::SoundLibraryChanged );
+	}
+	CPPUNIT_ASSERT( pEventQueue->popEvent() == nullptr );
+
+	___INFOLOG( "passed" );
+}
+
+void EventQueueTest::testSoundLibraryChangeSurvivesPreOperationalPhase() {
+	___INFOLOG( "" );
+	auto pHydrogen = pTestHydrogen();
+	auto pEventQueue = pTestEventQueue();
+
+	while ( pEventQueue->popEvent() != nullptr ) {
+	}
+
+	// Restores the state even if an assertion throws.
+	struct OperationalGuard {
+		Hydrogen* pHydrogen;
+		bool bWasFullyOperational;
+		~OperationalGuard()
+		{
+			pHydrogen->setFullyOperational( bWasFullyOperational );
+		}
+	} guard{ pHydrogen, pHydrogen->isFullyOperational() };
+
+	// The startup order of the GUI: the scan publishes its result while
+	// the engine is not fully operational yet, so its event is dropped.
+	pHydrogen->setFullyOperational( false );
+	pHydrogen->getSoundLibraryDatabase()->update();
+	CPPUNIT_ASSERT( pEventQueue->popEvent() == nullptr );
+
+	pHydrogen->setFullyOperational( true );
+	auto pEvent = pEventQueue->popEvent();
+	CPPUNIT_ASSERT( pEvent != nullptr );
+	CPPUNIT_ASSERT( pEvent->getType() == Event::Type::SoundLibraryChanged );
+	CPPUNIT_ASSERT( pEventQueue->popEvent() == nullptr );
+
+	// Only becoming fully operational announces it, not staying so.
+	pHydrogen->setFullyOperational( true );
 	CPPUNIT_ASSERT( pEventQueue->popEvent() == nullptr );
 
 	___INFOLOG( "passed" );
