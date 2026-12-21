@@ -65,6 +65,13 @@ public:
 			bool bUseIntSteps, float fMin = 0.0, float fMax = 1.0 );
 	~Rotary();
 
+	/** Image drawn at the full size of the widget, below the knob. */
+	static QString backgroundPath();
+	/** Image holding the knob in its element "layer2". The bounds of that
+	 * element are stretched to the knob's square, so they have to be square
+	 * themselves. */
+	static QString knobPath();
+
 public slots:
 	void onPreferencesChanged( const H2Core::Preferences::Changes& changes );
 

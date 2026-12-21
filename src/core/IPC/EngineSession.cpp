@@ -459,6 +459,7 @@ std::optional<EngineInfoSnapshot> EngineSession::buildInfoSnapshot(
 	const auto pSong = pEngine->getSong();
 	if ( pSong != nullptr ) {
 		info.sSongName = pSong->getName();
+		info.sSongPath = pSong->getPath();
 		const auto pDrumkit = pSong->getDrumkit();
 		if ( pDrumkit != nullptr ) {
 			info.sDrumkitName = pDrumkit->getName();

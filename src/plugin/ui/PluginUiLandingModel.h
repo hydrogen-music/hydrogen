@@ -124,6 +124,12 @@ public:
 	 * whitespace collapsed per white-space mode. Pinned case-by-case
 	 * by the reference battery in PluginUiModelTest. */
 	static QString htmlToPlainText( const QString& sHtml );
+	/** The info section's song row: @a sName followed by its file in
+	 * brackets, since most users keep the default name and know a song by
+	 * its file. @a sHomePath is abbreviated by "~", and of deeper folders
+	 * only the root one and the two closest to the file are kept. */
+	static QString songLabel(
+		const QString& sName, const QString& sPath, const QString& sHomePath );
 	/** The editor binary that would be launched right now: the
 	 * explicit override if set, else the resolved default. Empty
 	 * without a plugin. */

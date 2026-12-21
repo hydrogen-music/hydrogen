@@ -33,13 +33,7 @@ LED::LED( QWidget *pParent, const QSize& size )
 
 	// Since the load function does not report success, we will check
 	// for the existence of the background image separately.
-	QString sPath;
-	float fAspectRatio = static_cast<float>( size.width() ) / static_cast<float>( size.height() );
-	if ( fAspectRatio < 1 ) {
-		sPath = QString( Skin::getSvgImagePath() + "/led_5_13.svg" );
-	} else {
-		sPath = QString( Skin::getSvgImagePath() + "/led_11_9.svg" );
-	}
+	const QString sPath = backgroundPath( size );
 
 	QFile file( sPath );
 	if ( file.exists() ) {
@@ -53,6 +47,14 @@ LED::LED( QWidget *pParent, const QSize& size )
 }
 
 LED::~LED() {
+}
+
+QString LED::backgroundPath( const QSize& size )
+{
+	if ( size.width() < size.height() ) {
+		return Skin::getSvgImagePath() + "/led_5_13.svg";
+	}
+	return Skin::getSvgImagePath() + "/led_11_9.svg";
 }
 
 void LED::setActivated( bool bActivated ) {

@@ -60,16 +60,11 @@ PatternEditorRuler::PatternEditorRuler( QWidget* parent )
 
 	m_fGridWidth = pPref->getPatternEditorGridWidth();
 
-	m_nRulerWidth = PatternEditor::nMargin + m_fGridWidth * 4 * 4 *
-		H2Core::nTicksPerQuarter;
+	// Set by updateRulerWidth() below, which also creates the background
+	// in the right size.
+	m_nRulerWidth = 0;
 	m_nRulerHeight = 25;
-
-	resize( m_nRulerWidth, m_nRulerHeight );
-
-	qreal pixelRatio = devicePixelRatio();
-	m_pBackgroundPixmap = new QPixmap( m_nRulerWidth * pixelRatio,
-									   m_nRulerHeight * pixelRatio );
-	m_pBackgroundPixmap->setDevicePixelRatio( pixelRatio );
+	m_pBackgroundPixmap = new QPixmap();
 
 	m_pTimer = new QTimer(this);
 	connect(m_pTimer, &QTimer::timeout, [=]() {
@@ -79,8 +74,10 @@ PatternEditorRuler::PatternEditorRuler( QWidget* parent )
 		}
 	});
 
-	// Will set the active width and calls createBackground.
+	// At startup the song is already loaded, so the ruler has to cover its
+	// patterns right away.
 	updateActiveRange();
+	updateRulerWidth();
 	invalidateBackground();
 	update();
 
@@ -90,7 +87,9 @@ PatternEditorRuler::PatternEditorRuler( QWidget* parent )
 
 
 PatternEditorRuler::~PatternEditorRuler() {
-	//infoLog( "DESTROY");
+	if ( auto pH2App = HydrogenApp::get_instance() ) {
+		pH2App->removeEventListener( this );
+	}
 	if ( m_pBackgroundPixmap ) {
 		delete m_pBackgroundPixmap;
 	}
@@ -267,6 +266,9 @@ void PatternEditorRuler::updateEditor( bool bRedrawAll )
 		return;
 	}
 
+	// Both depend on the playing patterns, so the ruler never falls short of
+	// its active range.
+	updateRulerWidth();
 	const bool bActiveRangeUpdated = updateActiveRange();
 
 	updatePosition();

@@ -955,7 +955,36 @@ QString Filesystem::demosDir()
 }
 QString Filesystem::tmpDir()
 {
-	return QDir::tempPath() + "/" + TMP;
+	QString sBase = QDir::tempPath();
+	if ( sBase.isEmpty() ) {
+		// Some Qt versions (e.g. 6.4) resolve the temp folder to its
+		// canonical path, which is empty for a folder that does not exist
+		// (yet). The result would be "/hydrogen/", which the GUI removes
+		// recursively on exit. Like other versions (e.g. 6.12), use the
+		// configured folder as it is: bootstrap() creates it.
+#ifdef Q_OS_WIN
+		const char* vars[] = { "TMP", "TEMP" };
+#else
+		const char* vars[] = { "TMPDIR" };
+#endif
+		for ( const auto& szVar : vars ) {
+			const QString sValue =
+				QDir::cleanPath( qEnvironmentVariable( szVar ) );
+			if ( !sValue.isEmpty() && QDir::isAbsolutePath( sValue ) ) {
+				sBase = sValue;
+				break;
+			}
+		}
+		if ( sBase.isEmpty() ) {
+			// Qt's own defaults when no usable variable is set.
+#ifdef Q_OS_WIN
+			sBase = "C:/tmp";
+#else
+			sBase = "/tmp";
+#endif
+		}
+	}
+	return sBase + "/" + TMP;
 }
 QString Filesystem::tmpFilePath( const QString& sBase )
 {

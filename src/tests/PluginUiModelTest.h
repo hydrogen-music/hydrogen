@@ -37,6 +37,7 @@ class PluginUiModelTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testLandingEditorExecutablePersistence );
 	CPPUNIT_TEST( testLandingEmbedSamplesPreference );
 	CPPUNIT_TEST( testHtmlToPlainText );
+	CPPUNIT_TEST( testLandingSongLabel );
 	CPPUNIT_TEST( testLandingInfoSnapshot );
 	CPPUNIT_TEST( testMixerMeterPoll );
 	CPPUNIT_TEST( testEngineSinkAdapter );
@@ -102,6 +103,9 @@ public:
 	 * case-by-case by a reference battery whose expected outputs the
 	 * QtGui template itself produced. */
 	void testHtmlToPlainText();
+	/** The info section's song row: most songs keep their default name,
+	 * so the file and a shortened path follow it in brackets. */
+	void testLandingSongLabel();
 	/** TU4.1: the landing view's info section — pipeline-fed data
 	 * (ADR 0035 UI-3): the model caches the engine session's info
 	 * snapshots (never reading the engine itself), serves the latest

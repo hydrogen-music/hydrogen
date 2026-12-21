@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fader cap of the master fader -->
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:cc="http://creativecommons.org/ns#"
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     width="11" height="29" viewBox="0 0 11 29">
+  <metadata>
+    <rdf:RDF>
+      <cc:Work rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+        <cc:license rdf:resource="http://creativecommons.org/publicdomain/zero/1.0/"/>
+      </cc:Work>
+      <cc:License rdf:about="http://creativecommons.org/publicdomain/zero/1.0/">
+        <cc:permits rdf:resource="http://creativecommons.org/ns#Reproduction"/>
+        <cc:permits rdf:resource="http://creativecommons.org/ns#Distribution"/>
+        <cc:permits rdf:resource="http://creativecommons.org/ns#DerivativeWorks"/>
+      </cc:License>
+    </rdf:RDF>
+  </metadata>
+  <rect x="0.5" y="0.5" width="10" height="28" rx="2" fill="#d3d6dd" stroke="#1d1f23"/>
+  <rect x="3" y="5" width="5" height="1" fill="#8b909a"/>
+  <rect x="3" y="8" width="5" height="1" fill="#8b909a"/>
+  <rect x="3" y="20" width="5" height="1" fill="#8b909a"/>
+  <rect x="3" y="23" width="5" height="1" fill="#8b909a"/>
+  <rect x="2" y="14" width="7" height="1" fill="#000000"/>
+</svg>

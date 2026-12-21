@@ -76,18 +76,8 @@ Fader::Fader(
 	}
 
 	// Background image
-	QString sBackgroundPath;
-	QString sKnobPath;
-	if ( type == Type::Master ) {
-		sBackgroundPath = Skin::getSvgImagePath() + "/fader_master.svg";
-		sKnobPath = Skin::getSvgImagePath() + "/fader_knob.svg";
-	} else if ( type == Type::Horizonal ) {
-		sBackgroundPath = Skin::getSvgImagePath() + "/fader_vertical.svg";
-		sKnobPath = Skin::getSvgImagePath() + "/fader_knob_vertical.svg";
-	} else {
-		sBackgroundPath = Skin::getSvgImagePath() + "/fader.svg";
-		sKnobPath = Skin::getSvgImagePath() + "/fader_knob.svg";
-	}
+	const QString sBackgroundPath = backgroundPath( type );
+	const QString sKnobPath = knobPath( type );
 		
 	QFile fileBackground( sBackgroundPath );
 	if ( fileBackground.exists() ) {
@@ -114,6 +104,57 @@ Fader::Fader(
 }
 
 Fader::~Fader() {
+}
+
+QString Fader::backgroundPath( Type type )
+{
+	switch ( type ) {
+		case Type::Master:
+			return Skin::getSvgImagePath() + "/fader_master.svg";
+		case Type::Horizonal:
+			return Skin::getSvgImagePath() + "/fader_vertical.svg";
+		case Type::Vertical:
+			break;
+	}
+	return Skin::getSvgImagePath() + "/fader.svg";
+}
+
+QString Fader::knobPath( Type type )
+{
+	switch ( type ) {
+		case Type::Master:
+			return Skin::getSvgImagePath() + "/fader_knob_master.svg";
+		case Type::Horizonal:
+			return Skin::getSvgImagePath() + "/fader_knob_vertical.svg";
+		case Type::Vertical:
+			break;
+	}
+	return Skin::getSvgImagePath() + "/fader_knob.svg";
+}
+
+QRectF Fader::knobRect( float fValue ) const
+{
+	// The knob travels with a margin of 1 px to both ends of the widget.
+	const float fWidth = width();
+	const float fHeight = height();
+
+	if ( m_type == Type::Horizonal ) {
+		const float fKnobWidth = 29;
+		const float fKnobHeight = 15;
+		return QRectF(
+			1 + ( fWidth - 2 - fKnobWidth ) * fValue, 4, fKnobWidth,
+			fKnobHeight
+		);
+	}
+
+	const float fKnobHeight = 29;
+	const float fKnobY = 1 + ( fHeight - 2 - fKnobHeight ) * ( 1 - fValue );
+	if ( m_type == Type::Master ) {
+		// Centred on the track at x 27-30, which lies between the highlight
+		// strips drawn in paintEvent().
+		return QRectF( 23, fKnobY, 11, fKnobHeight );
+	}
+	return QRectF( 4, fKnobY, 15, fKnobHeight );
 }
 
 void Fader::onPreferencesChanged( const H2Core::Preferences::Changes& changes )
@@ -310,36 +351,9 @@ void Fader::paintEvent( QPaintEvent *ev)
 	}
 	
 	if ( m_bIsActive && m_bWithoutKnob == false ) {
-		float fVal = ( m_fValue - m_fMin ) / ( m_fMax - m_fMin );
-		float fKnobHeight, fKnobWidth, fKnobX, fKnobY;
-
-		if ( m_type == Type::Horizonal ) {
-			fKnobHeight = 15;
-			fKnobWidth = 29;
-			fKnobX = nWidth - 1 -
-					 ( ( nWidth - fKnobWidth ) * ( 1 - fVal ) ) -
-					 fKnobWidth;
-			fKnobY = 4;
-		}
-		else {
-			fKnobHeight = 29;
-
-			if ( m_type == Type::Master ) {
-				fKnobWidth = 19;
-				fKnobY = nHeight - 1 -
-						 ( ( nHeight - fKnobHeight ) * fVal ) - fKnobHeight;
-				fKnobX = 21;
-			}
-			else {
-				fKnobWidth = 15;
-				fKnobY = nHeight - 1 -
-						 ( ( nHeight - fKnobHeight ) * fVal ) - fKnobHeight;
-				fKnobX = 4;
-			}
-		}
-
+		const float fVal = ( m_fValue - m_fMin ) / ( m_fMax - m_fMin );
 		if ( m_pKnob != nullptr ) {
-			m_pKnob->render( &painter, QRectF( fKnobX, fKnobY, fKnobWidth, fKnobHeight) );
+			m_pKnob->render( &painter, knobRect( fVal ) );
 		}
 	}
 }

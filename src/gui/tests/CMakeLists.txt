@@ -46,6 +46,7 @@ endif()
 set(GUI_TEST_SUITES
 	GuiDialogCallSitesTest
 	GuiDialogProviderTest
+	GuiPatternEditorRulerTest
 	GuiShortcutHandlerTest
 	GuiShortcutsCommandsTest
 	GuiShortcutsComponentEditorTest
@@ -63,6 +64,7 @@ set(GUI_TEST_SUITES
 	GuiShortcutsSongEditorTest
 	GuiShortcutsVirtualKeyboardTest
 	GuiSmokeTest
+	GuiWidgetArtTest
 )
 foreach(_suite ${GUI_TEST_SUITES})
 	set(_home ${CMAKE_BINARY_DIR}/gui-tests-home/${_suite})

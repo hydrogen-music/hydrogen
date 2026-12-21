@@ -27,6 +27,7 @@
 
 #include "GuiDialogCallSitesTest.h"
 #include "GuiDialogProviderTest.h"
+#include "GuiPatternEditorRulerTest.h"
 #include "GuiShortcutHandlerTest.h"
 #include "GuiShortcutsCommandsTest.h"
 #include "GuiShortcutsComponentEditorTest.h"
@@ -44,6 +45,7 @@
 #include "GuiShortcutsSongEditorTest.h"
 #include "GuiShortcutsVirtualKeyboardTest.h"
 #include "GuiSmokeTest.h"
+#include "GuiWidgetArtTest.h"
 
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiDialogCallSitesTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiDialogProviderTest );
@@ -64,5 +66,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsPlaylistEditorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsSongEditorTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiShortcutsVirtualKeyboardTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( GuiSmokeTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( GuiPatternEditorRulerTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( GuiWidgetArtTest );
 
 #endif	// H2C_GUI_REGISTERED_TESTS_H

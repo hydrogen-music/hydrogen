@@ -36,6 +36,7 @@
 #include <core/Preferences/Preferences.h>
 #include <core/Sampler/Interpolation.h>
 
+#include <atomic>
 #include <cassert>
 #include <chrono>
 #include <deque>
@@ -489,6 +490,9 @@ public:
 
 	/** Whether Hydrogen is starting up or tearing down. */
 	bool isFullyOperational() const;
+	/** Becoming fully operational pushes a
+	 * #Event::Type::SoundLibraryChanged: the background initial scan may
+	 * have finished while events were still dropped. */
 	void setFullyOperational( bool bFullyOperational );
 
 	/**\param state Specifies whether the Qt5 GUI is active. Sets
@@ -793,8 +797,11 @@ private:
 
 	/** Whether Hydrogen is starting up or tearing down. This variable must only
 	 * be set to false in case the entire startup was completed, e.g. the GUI
-	 * has a properly sized window frame. */
-	bool m_bIsFullyOperational;
+	 * has a properly sized window frame.
+	 *
+	 * Atomic since the background sound library scan reads it while
+	 * pushing its events. */
+	std::atomic<bool> m_bIsFullyOperational;
 
 	/** Helper class for time-specific methods. */
 	std::shared_ptr<TimeHelper> m_pTimeHelper;
@@ -932,9 +939,6 @@ inline void Hydrogen::setProcessMode( const H2Core::ProcessMode& state ) {
 }
 inline bool Hydrogen::isFullyOperational() const {
 	return m_bIsFullyOperational;
-}
-inline void Hydrogen::setFullyOperational( bool bFullyOperational ) {
-	m_bIsFullyOperational = bFullyOperational;
 }
 inline int Hydrogen::getSelectedPatternNumber() const
 {

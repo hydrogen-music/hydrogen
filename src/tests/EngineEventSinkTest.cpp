@@ -455,6 +455,8 @@ void EngineEventSinkTest::testInfoSnapshotFanout() {
 	// The snapshot mirrors the song's own lists (the timeline fixture:
 	// ten patterns across six columns) and the idle transport.
 	CPPUNIT_ASSERT( info.sSongName == pSong->getName() );
+	CPPUNIT_ASSERT( ! pSong->getPath().isEmpty() );
+	CPPUNIT_ASSERT( info.sSongPath == pSong->getPath() );
 	if ( pSong->getDrumkit() != nullptr ) {
 		CPPUNIT_ASSERT( info.sDrumkitName ==
 						pSong->getDrumkit()->getName() );

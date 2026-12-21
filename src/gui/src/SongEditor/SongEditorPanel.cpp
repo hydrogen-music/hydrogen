@@ -1447,7 +1447,7 @@ void SongEditorPanel::updateIcons() {
 		m_pTagButton, sIconPath + "tag.svg", colorTimelineToolBarDisabled
 	);
 	Skin::setToolButtonIcon(
-		m_pTempoMarkerButton, sIconPath + "metronome.svg",
+		m_pTempoMarkerButton, sIconPath + "tempo-marker.svg",
 		colorTimelineToolBarDisabled
 	);
 

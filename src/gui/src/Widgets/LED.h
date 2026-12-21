@@ -49,6 +49,11 @@ public:
 	bool getActivated() const;
 	void setActivated( bool bActivated );
 
+	/** Image of an LED of @a size. Its elements "layer1" (off) and "layer2"
+	 * (on) are each stretched to the full widget, so their bounds have to
+	 * cover the whole image. */
+	static QString backgroundPath( const QSize& size );
+
 protected:
 	QSvgRenderer* m_background;
 

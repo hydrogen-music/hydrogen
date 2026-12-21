@@ -52,6 +52,10 @@ class GuiShortcutsSoundLibraryTest : public GuiTestFixture {
 	CPPUNIT_TEST_SUITE_END();
 
    public:
+	/** No test may outrun the background initial scan of the
+	 * SoundLibraryDatabase filling the trees. */
+	void setUp() override;
+
 	/** Each tree is shown and its visible items are walked, whatever their
 	 * level. The actions stop at both ends. */
 	void testTreeSelectAboveAndBelow();
