@@ -45,6 +45,7 @@
 #include <optional>
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QTranslator>
@@ -498,32 +499,36 @@ void PluginUiModelTest::testLandingSongLabel()
 	const auto label = [&]( const QString& sName, const QString& sPath ) {
 		return PluginUiLandingModel::songLabel( sName, sPath, sHome );
 	};
+	// The label shows the path with the platform's own separators.
+	const auto native = []( const QString& sLabel ) {
+		return QDir::toNativeSeparators( sLabel ).toStdString();
+	};
 
 	// Below the home folder, which is abbreviated by a tilde.
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "Beat (~/beat.h2song)" ).toStdString(),
+		native( "Beat (~/beat.h2song)" ),
 		label( "Beat", "/home/user/beat.h2song" ).toStdString() );
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "Beat (~/music/beat.h2song)" ).toStdString(),
+		native( "Beat (~/music/beat.h2song)" ),
 		label( "Beat", "/home/user/music/beat.h2song" ).toStdString() );
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "Beat (~/music/songs/beat.h2song)" ).toStdString(),
+		native( "Beat (~/music/songs/beat.h2song)" ),
 		label( "Beat", "/home/user/music/songs/beat.h2song" ).toStdString() );
 	// Deeper folders keep the two closest to the file.
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "Beat (~/.../2026/live/beat.h2song)" ).toStdString(),
+		native( "Beat (~/.../2026/live/beat.h2song)" ),
 		label( "Beat", "/home/user/music/hydrogen/2026/live/beat.h2song" )
 			.toStdString() );
 	// A folder that merely starts like the home folder is not below it.
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "Beat (/home/user2/beat.h2song)" ).toStdString(),
+		native( "Beat (/home/user2/beat.h2song)" ),
 		label( "Beat", "/home/user2/beat.h2song" ).toStdString() );
 	// Outside the home folder the root folder is kept.
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "Beat (/mnt/.../b/c/beat.h2song)" ).toStdString(),
+		native( "Beat (/mnt/.../b/c/beat.h2song)" ),
 		label( "Beat", "/mnt/data/a/b/c/beat.h2song" ).toStdString() );
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "Beat (/beat.h2song)" ).toStdString(),
+		native( "Beat (/beat.h2song)" ),
 		label( "Beat", "/beat.h2song" ).toStdString() );
 
 	// A song never saved has no path: its name alone.
@@ -531,10 +536,28 @@ void PluginUiModelTest::testLandingSongLabel()
 		QString( "Beat" ).toStdString(), label( "Beat", "" ).toStdString() );
 	// Without a name the path stands alone.
 	CPPUNIT_ASSERT_EQUAL(
-		QString( "~/beat.h2song" ).toStdString(),
+		native( "~/beat.h2song" ),
 		label( "", "/home/user/beat.h2song" ).toStdString() );
 	// No song: empty, which the view shows as a dash.
 	CPPUNIT_ASSERT( label( "", "" ).isEmpty() );
+
+#ifdef Q_OS_WIN
+	// Native Windows paths: backslashes, drive letters, and UNC shares.
+	const auto winLabel = []( const QString& sPath ) {
+		return PluginUiLandingModel::songLabel(
+				   "Beat", sPath, "C:\\Users\\user" )
+			.toStdString();
+	};
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "Beat (~\\music\\beat.h2song)" ),
+		winLabel( "C:\\Users\\user\\music\\beat.h2song" ) );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "Beat (D:\\...\\c\\d\\beat.h2song)" ),
+		winLabel( "D:\\a\\b\\c\\d\\beat.h2song" ) );
+	CPPUNIT_ASSERT_EQUAL(
+		std::string( "Beat (\\\\server\\...\\b\\c\\beat.h2song)" ),
+		winLabel( "\\\\server\\share\\a\\b\\c\\beat.h2song" ) );
+#endif
 
 	___INFOLOG( "passed" );
 }
