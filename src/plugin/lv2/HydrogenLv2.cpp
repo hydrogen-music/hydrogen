@@ -460,6 +460,13 @@ int uiIdle( LV2UI_Handle handle ) {
 			return 1;
 		}
 	}
+	// Reconcile the editor process on the host's pump (ADR 0016): a
+	// host never runs a Qt event loop, so this — the one callback the
+	// host keeps firing — is where a crashed editor is respawned
+	// (bounded) and a closed one is noticed, without waiting for the
+	// next Open-editor click. The return value is irrelevant here; the
+	// call itself is the reconciliation.
+	ui->engine->isEditorProcessRunning();
 	return 0;
 }
 

@@ -48,6 +48,8 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QTemporaryDir>
+#include <QtCore/QThread>
 #include <QTranslator>
 
 #include "TestHelper.h"
@@ -281,12 +283,45 @@ void PluginUiModelTest::testLandingDialogDirectories()
 	CPPUNIT_ASSERT( model.patternDialogDefaultPath() ==
 		Filesystem::userPatternsDir() );
 
+	// The editor browser's default path: the current executable's
+	// folder when that is a readable directory (an override next to
+	// a custom build), else the home directory. The automatic
+	// resolution depends on the build tree (PATH fallback vs. an
+	// executable next to the test binary), so pin the contract, not a
+	// specific folder.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+	const QFileInfo defaultEditorInfo( model.editorExecutable() );
+	CPPUNIT_ASSERT( ! model.editorExecutable().isEmpty() );
+	if ( defaultEditorInfo.isAbsolute() &&
+		 Filesystem::dirReadable( defaultEditorInfo.absolutePath(),
+								  /*bSilent=*/true ) ) {
+		CPPUNIT_ASSERT( model.editorDialogDefaultPath() ==
+			defaultEditorInfo.absolutePath() );
+	} else {
+		CPPUNIT_ASSERT( model.editorDialogDefaultPath() ==
+			QDir::homePath() );
+	}
+	// An override pointing into a readable folder opens there...
+	const QString sExistingDir = QFileInfo(
+		H2TEST_FILE( "pattern/pattern.h2pattern" ) ).absolutePath();
+	CPPUNIT_ASSERT( model.setEditorExecutable(
+		sExistingDir + "/fake-editor" ) );
+	CPPUNIT_ASSERT( model.editorDialogDefaultPath() == sExistingDir );
+	// ...and one pointing nowhere falls back to home.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "/nonexistent/hydrogen" ) );
+	CPPUNIT_ASSERT( model.editorDialogDefaultPath() == QDir::homePath() );
+	// The preference is process-wide: restore the automatic
+	// resolution for the tests that follow.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+
 	// Without a plugin the accessors answer the stock user dirs.
 	PluginUiLandingModel orphanModel( nullptr );
 	CPPUNIT_ASSERT( orphanModel.songDialogDefaultPath() ==
 		Filesystem::userSongsDir() );
 	CPPUNIT_ASSERT( orphanModel.patternDialogDefaultPath() ==
 		Filesystem::userPatternsDir() );
+	CPPUNIT_ASSERT( orphanModel.editorDialogDefaultPath() ==
+		QDir::homePath() );
 
 	___INFOLOG( "passed" );
 }
@@ -439,6 +474,196 @@ void PluginUiModelTest::testLandingEditorExecutablePersistence()
 	// Clearing the override persists as well (automatic resolution again).
 	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
 	CPPUNIT_ASSERT( pPreferences->getPluginEditorBinary().isEmpty() );
+
+	___INFOLOG( "passed" );
+}
+
+namespace {
+/** Line count of the marker file the fake editor appends to — one
+ * line per editor run observed. */
+int markerLineCount( const QString& sPath )
+{
+	QFile file( sPath );
+	if ( ! file.exists() ) {
+		return 0;
+	}
+	if ( ! file.open( QIODevice::ReadOnly | QIODevice::Text ) ) {
+		return -1;
+	}
+	int nLines = 0;
+	while ( ! file.atEnd() ) {
+		if ( ! file.readLine().trimmed().isEmpty() ) {
+			++nLines;
+		}
+	}
+	return nLines;
+}
+
+/** Bounded wait until the marker file holds at least @a nExpected
+ * lines. Deliberately without any Qt event pumping: the condition
+ * under test is exactly a host that never runs an event loop. */
+bool waitForMarkerLines( const QString& sPath, int nExpected, int nTimeoutMs )
+{
+	for ( int nElapsed = 0; nElapsed < nTimeoutMs; nElapsed += 10 ) {
+		if ( markerLineCount( sPath ) >= nExpected ) {
+			return true;
+		}
+		QThread::msleep( 10 );
+	}
+	return markerLineCount( sPath ) >= nExpected;
+}
+
+/** A launchable stand-in editor: appends one line to @a sMarker per
+ * run and exits at once — the exact shape of an editor the user
+ * closed (or that exited before showing a window). Returns the
+ * script's path. */
+QString makeFakeEditor( const QString& sDir, const QString& sMarker )
+{
+#if defined( _WIN32 )
+	// A batch file counts as executable for QFileInfo on Windows, and
+	// CreateProcess runs it through cmd.exe.
+	const QString sScript = QDir( sDir ).filePath( "fake-editor.bat" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "@echo x>>\"" + QDir::toNativeSeparators( sMarker ) + "\"\r\n" )
+			.toUtf8() ) > 0 );
+	file.close();
+#else
+	const QString sScript = QDir( sDir ).filePath( "fake-editor" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "#!/bin/sh\nprintf 'x\\n' >> \"" + sMarker + "\"\n" ).toUtf8() )
+		> 0 );
+	file.close();
+	QFile::setPermissions( sScript, QFile::permissions( sScript ) |
+								  QFileDevice::ExeOwner | QFileDevice::ExeUser );
+#endif
+	return sScript;
+}
+
+/** A stand-in editor that crashes: appends one line to @a sMarker per
+ * run, then dies the way QProcess reports as CrashExit — by signal on
+ * Unix, with an NTSTATUS-range exit code on Windows (Qt's Windows
+ * backend maps exit codes in [0x80000000, 0xD0000000) onto
+ * CrashExit; -1073741819 is 0xC0000005, STATUS_ACCESS_VIOLATION).
+ * Returns the script's path. */
+QString makeCrashingEditor( const QString& sDir, const QString& sMarker )
+{
+#if defined( _WIN32 )
+	const QString sScript = QDir( sDir ).filePath( "crashing-editor.bat" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "@echo x>>\"" + QDir::toNativeSeparators( sMarker )
+		  + "\"\r\n@exit -1073741819\r\n" ).toUtf8() ) > 0 );
+	file.close();
+#else
+	const QString sScript = QDir( sDir ).filePath( "crashing-editor" );
+	QFile file( sScript );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+	CPPUNIT_ASSERT( file.write(
+		( "#!/bin/sh\nprintf 'x\\n' >> \"" + sMarker + "\"\nkill -9 $$\n" )
+			.toUtf8() ) > 0 );
+	file.close();
+	QFile::setPermissions( sScript, QFile::permissions( sScript ) |
+								  QFileDevice::ExeOwner | QFileDevice::ExeUser );
+#endif
+	return sScript;
+}
+} // namespace
+
+void PluginUiModelTest::testLandingEditorReopenAfterProcessExit()
+{
+	___INFOLOG( "" );
+
+	const unsigned nSampleRate = 44100;
+	const unsigned nBlock = 512;
+	HydrogenPlugin plugin( nSampleRate, nBlock, 2 );
+	plugin.activate( nSampleRate, nBlock );
+	PluginUiLandingModel model( &plugin );
+
+	QTemporaryDir tmp;
+	CPPUNIT_ASSERT( tmp.isValid() );
+	const QString sMarker = QDir( tmp.path() ).filePath( "editor-runs" );
+	const QString sScript = makeFakeEditor( tmp.path(), sMarker );
+
+	// First open: the stand-in runs once (the marker gains its first
+	// line) — the launch itself works without an event loop, the
+	// fork/exec in QProcess::start() is synchronous.
+	CPPUNIT_ASSERT( model.setEditorExecutable( sScript ) );
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 1, 2000 ) );
+
+	// The stand-in has exited by now. A plugin host never runs a Qt
+	// event loop, so QProcess's exit signals never dispatch on their
+	// own — polling must notice the ended process.
+	QThread::msleep( 300 );
+	CPPUNIT_ASSERT( ! plugin.isEditorProcessRunning() );
+	CPPUNIT_ASSERT( ! plugin.isEditorOpen() );
+
+	// The reported bug: after the editor process ended, a retry —
+	// with any binary, PATH form or absolute path — must actually
+	// spawn again instead of silently reporting success.
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 2, 2000 ) );
+
+	// Leave the override clean for the tests that follow.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+	plugin.closeEditor();
+
+	___INFOLOG( "passed" );
+}
+
+void PluginUiModelTest::testLandingEditorCrashRespawnViaPoll()
+{
+	___INFOLOG( "" );
+
+	const unsigned nSampleRate = 44100;
+	const unsigned nBlock = 512;
+	HydrogenPlugin plugin( nSampleRate, nBlock, 2 );
+	plugin.activate( nSampleRate, nBlock );
+	PluginUiLandingModel model( &plugin );
+
+	QTemporaryDir tmp;
+	CPPUNIT_ASSERT( tmp.isValid() );
+	const QString sMarker = QDir( tmp.path() ).filePath( "editor-crashes" );
+	const QString sScript = makeCrashingEditor( tmp.path(), sMarker );
+
+	// The user opens the editor; the stand-in records its run and
+	// dies by signal — a crash, not a clean close.
+	CPPUNIT_ASSERT( model.setEditorExecutable( sScript ) );
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 1, 2000 ) );
+
+	// The idle path (LV2 ui:idleInterface / CLAP timer-support) has
+	// no event loop either: it reconciles by polling, one crash per
+	// tick. ADR 0016 bounds the auto-respawn — one user launch plus
+	// three respawns leaves four recorded runs.
+	for ( int ii = 0; ii < 250 && markerLineCount( sMarker ) < 4; ++ii ) {
+		plugin.isEditorProcessRunning();
+		QThread::msleep( 20 );
+	}
+	CPPUNIT_ASSERT_EQUAL( 4, markerLineCount( sMarker ) );
+
+	// The bound held: no fifth run, the editor is reported closed,
+	// and no process is left behind.
+	QThread::msleep( 200 );
+	plugin.isEditorProcessRunning();
+	CPPUNIT_ASSERT_EQUAL( 4, markerLineCount( sMarker ) );
+	CPPUNIT_ASSERT( ! plugin.isEditorOpen() );
+	CPPUNIT_ASSERT( ! plugin.isEditorProcessRunning() );
+
+	// ADR 0016's recovery: the user's next open gets a fresh respawn
+	// budget — a persistently crashing editor does not brick the
+	// plugin.
+	CPPUNIT_ASSERT( model.openEditor( /*bLaunchProcess=*/true ) );
+	CPPUNIT_ASSERT( waitForMarkerLines( sMarker, 5, 2000 ) );
+
+	// Leave the override clean for the tests that follow.
+	CPPUNIT_ASSERT( model.setEditorExecutable( "" ) );
+	plugin.closeEditor();
 
 	___INFOLOG( "passed" );
 }

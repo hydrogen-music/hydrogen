@@ -140,15 +140,20 @@ if(WANT_CLAP)
 
     # 8c smoke: run clap-validator on the built .clap if it is available (built
     # from extern/clap-validator or installed on PATH). This is the CI
-    # conformance step from the implementation plan.
-    find_program( CLAP_VALIDATOR clap-validator
-        PATHS ${CMAKE_SOURCE_DIR}/extern/clap-validator/target/release )
-    if(CLAP_VALIDATOR)
-        add_test( NAME clap-validate
-            COMMAND ${CLAP_VALIDATOR} validate "$<TARGET_FILE:hydrogen-clap>" )
-        message(STATUS "  + clap-validator smoke test enabled (${CLAP_VALIDATOR})")
-    else()
-        message(STATUS "  - clap-validator not found; conformance test skipped")
+    # conformance step from the implementation plan. Native builds only: the
+    # validator is a host-platform binary that dlopens the plugin, so in a
+    # cross build (MXE) it would read the Windows PE and fail on the ELF
+    # header - never green, masking real failures in the suite.
+    if(UNIX)
+        find_program( CLAP_VALIDATOR clap-validator
+            PATHS ${CMAKE_SOURCE_DIR}/extern/clap-validator/target/release )
+        if(CLAP_VALIDATOR)
+            add_test( NAME clap-validate
+                COMMAND ${CLAP_VALIDATOR} validate "$<TARGET_FILE:hydrogen-clap>" )
+            message(STATUS "  + clap-validator smoke test enabled (${CLAP_VALIDATOR})")
+        else()
+            message(STATUS "  - clap-validator not found; conformance test skipped")
+        endif()
     endif()
 
     # Symbol hygiene gate: the module must export exactly the CLAP entry.
@@ -298,19 +303,23 @@ if(WANT_LV2)
     # (hydrogen.ttl.in documents it). The '*Symbols' pair needs no whitelist
     # anymore: the lv2/hydrogen-lv2.map version script exports only the two
     # descriptors, which is exactly what those checks want to see.
-    find_program( LV2LINT lv2lint
-        PATHS ${CMAKE_SOURCE_DIR}/extern/lv2lint/build )
-    if(LV2LINT)
-        add_test( NAME lv2lint
-            COMMAND ${LV2LINT} -I "${H2_LV2_BUNDLE}"
-                -t "UI*Widget" -t "Plugin Run"
-                "https://hydrogen-music.org/lv2/hydrogen" )
-        get_filename_component( H2_LV2_BUNDLE_DIR "${H2_LV2_BUNDLE}" DIRECTORY )
-        set_tests_properties( lv2lint PROPERTIES
-            ENVIRONMENT "LV2_PATH=${H2_LV2_BUNDLE_DIR}:/usr/lib/lv2:/usr/lib64/lv2:/usr/local/lib/lv2:/usr/share/lv2:/usr/local/share/lv2" )
-        message(STATUS "  + lv2lint conformance test enabled (${LV2LINT})")
-    else()
-        message(STATUS "  - lv2lint not found; using in-process LV2 smoke only")
+    # Native builds only, like clap-validate above: the Linux lv2lint reads
+    # the plugin binary, which a cross build (MXE) ships as a Windows PE.
+    if(UNIX)
+        find_program( LV2LINT lv2lint
+            PATHS ${CMAKE_SOURCE_DIR}/extern/lv2lint/build )
+        if(LV2LINT)
+            add_test( NAME lv2lint
+                COMMAND ${LV2LINT} -I "${H2_LV2_BUNDLE}"
+                    -t "UI*Widget" -t "Plugin Run"
+                    "https://hydrogen-music.org/lv2/hydrogen" )
+            get_filename_component( H2_LV2_BUNDLE_DIR "${H2_LV2_BUNDLE}" DIRECTORY )
+            set_tests_properties( lv2lint PROPERTIES
+                ENVIRONMENT "LV2_PATH=${H2_LV2_BUNDLE_DIR}:/usr/lib/lv2:/usr/lib64/lv2:/usr/local/lib/lv2:/usr/share/lv2:/usr/local/share/lv2" )
+            message(STATUS "  + lv2lint conformance test enabled (${LV2LINT})")
+        else()
+            message(STATUS "  - lv2lint not found; using in-process LV2 smoke only")
+        endif()
     endif()
 endif()
 

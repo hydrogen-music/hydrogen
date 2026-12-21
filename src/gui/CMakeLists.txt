@@ -87,41 +87,36 @@ if(WIN32)
 endif()
 set_property(TARGET hydrogen PROPERTY CXX_STANDARD 17)
 if(APPLE)
-    add_custom_command(
-        TARGET hydrogen
-        POST_BUILD
-        COMMAND plutil -replace NSPrincipalClass -string NSApplication hydrogen.app/Contents/Info.plist
-    )
-    add_custom_command(
-        TARGET hydrogen
-        POST_BUILD
-        COMMAND plutil -replace NSHighResolutionCapable -bool true hydrogen.app/Contents/Info.plist
-    )
-    add_custom_command(
-        TARGET hydrogen
-        POST_BUILD
-        COMMAND
-            plutil -extract CFBundleDocumentTypes json
-                   -o /dev/null
-                   hydrogen.app/Contents/Info.plist >/dev/null
-            || plutil -insert CFBundleDocumentTypes
-                      -json
-                         \"` cat ${CMAKE_SOURCE_DIR}/macos/CFBundleDocumentTypes.json `\"
-                       hydrogen.app/Contents/Info.plist )
-
-    add_file_dependencies(hydrogen ${CMAKE_SOURCE_DIR}/macos/CFBundleDocumentTypes.json)
-
+    # The keys CMake's bundle template lacks are patched into Info.plist on
+    # every build, not as POST_BUILD steps of hydrogen: CMake rewrites the
+    # bundle's Info.plist from its template whenever the project is
+    # (re)generated, and POST_BUILD only runs when hydrogen relinks — a
+    # reconfigure without an app relink (just macos-universal after a
+    # plugin-only change) shipped the plain template, which macos-check
+    # rejects. Every command is idempotent.
+    set(_h2_info_plist hydrogen.app/Contents/Info.plist)
+    set(_h2_info_plist_commands
+        COMMAND plutil -replace NSPrincipalClass -string NSApplication
+                       ${_h2_info_plist}
+        COMMAND plutil -replace NSHighResolutionCapable -bool true
+                       ${_h2_info_plist}
+        COMMAND plutil -replace CFBundleDocumentTypes
+                       -json
+                          \"` cat ${CMAKE_SOURCE_DIR}/macos/CFBundleDocumentTypes.json `\"
+                       ${_h2_info_plist} )
     # Without it, macOS releases older than the deployment target refuse to
     # start the app with a generic "damaged or incomplete" error.
     if(CMAKE_OSX_DEPLOYMENT_TARGET)
-        add_custom_command(
-            TARGET hydrogen
-            POST_BUILD
+        list(APPEND _h2_info_plist_commands
             COMMAND plutil -replace LSMinimumSystemVersion
                            -string "${CMAKE_OSX_DEPLOYMENT_TARGET}"
-                           hydrogen.app/Contents/Info.plist
-        )
+                           ${_h2_info_plist} )
     endif()
+    add_custom_target(hydrogen-info-plist ALL
+        ${_h2_info_plist_commands}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+        COMMENT "Completing hydrogen.app's Info.plist" )
+    add_dependencies(hydrogen-info-plist hydrogen)
 
 endif()
 

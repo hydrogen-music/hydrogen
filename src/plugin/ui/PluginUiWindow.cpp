@@ -69,6 +69,11 @@ public:
 		io.LogFilename = nullptr;
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
+		// The platform clipboard (the editor line's copy/paste): X11
+		// and macOS install their handlers here; Win32 keeps the
+		// defaults imgui installs itself.
+		m_pBackend->installClipboardHandlers();
+
 		ImGuiStyle& style = ImGui::GetStyle();
 		// The Qt GUI's metrics, unscaled — before the DPI scaling below.
 		// Colors follow per frame (idle()), so a theme change shows
@@ -439,6 +444,23 @@ void PluginUiWindow::mouseState( float& x, float& y, int& nButtons ) const {
 		y = -1.0f;
 		nButtons = 0;
 	}
+}
+
+bool PluginUiWindow::editorInputRect( float& x, float& y, float& width,
+									  float& height ) const {
+	if ( m_pImpl == nullptr || m_pImpl->m_pLandingView == nullptr ) {
+		return false;
+	}
+	const PluginUiLandingLayout& layout =
+		m_pImpl->m_pLandingView->layout();
+	if ( ! layout.bValid ) {
+		return false;
+	}
+	x = layout.editorInputMin.x;
+	y = layout.editorInputMin.y;
+	width = layout.editorInputMax.x - layout.editorInputMin.x;
+	height = layout.editorInputMax.y - layout.editorInputMin.y;
+	return true;
 }
 
 void PluginUiWindow::getSize( int& width, int& height ) const {

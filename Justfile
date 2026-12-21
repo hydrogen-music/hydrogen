@@ -211,7 +211,16 @@ linux-test:
     # The `-o` file captures the (verbose) logger output for post-mortem
     # inspection; the CppUnit summary itself is printed to stdout.
     "{{LINUX_BUILD_DIR}}/src/tests/tests" -VIpc -o "{{LINUX_BUILD_DIR}}/test.log"
-    cd "{{LINUX_BUILD_DIR}}" && ctest --output-on-failure
+    # The LV2 UI smoke test maps real windows when a desktop display is
+    # present (its show/embed contract needs one). With Xvfb available the
+    # suite runs against an invisible X server instead; without it those
+    # windows end up on the user's desktop.
+    if command -v xvfb-run > /dev/null 2>&1; then
+        cd "{{LINUX_BUILD_DIR}}" && xvfb-run -a ctest --output-on-failure
+    else
+        echo "xvfb-run not found - the LV2 UI smoke test will open windows on the current display"
+        cd "{{LINUX_BUILD_DIR}}" && ctest --output-on-failure
+    fi
 
 # Install into LINUX_PREFIX and deploy bundles to ~/.clap, ~/.lv2, ~/.vst3.
 linux-install:

@@ -198,10 +198,12 @@ public:
 	 * itself is stopped by the destructor. */
 	void closeEditor();
 	bool isEditorOpen() const { return m_bEditorOpen; }
-	/** Whether the editor *process* is currently alive. Polled (no event loop
-	 * needed), so a host idle callback can detect the user closing the window
-	 * (e.g. the LV2 ui:idleInterface). False when no process was launched. */
-	bool isEditorProcessRunning() const;
+	/** Whether the editor *process* is currently alive. Reconciles the
+	 * process state first (see #pollEditorProcess), so a host idle
+	 * callback can detect the user closing the window (e.g. the LV2
+	 * ui:idleInterface) without running a Qt event loop. False when no
+	 * process was launched. */
+	bool isEditorProcessRunning();
 	/** The IPC endpoint the editor attaches to (empty only while the
 	 * session could not bind). */
 	const QString& getEditorEndpoint() const { return m_sEditorEndpoint; }
@@ -260,6 +262,14 @@ private:
 	 * the failure synchronously; QProcess would only surface it
 	 * asynchronously (FailedToStart via the event loop). */
 	bool launchEditorProcess();
+	/** Reconcile the editor process state with the OS without a Qt
+	 * event loop — a plugin host never runs one, so QProcess's exit
+	 * signals never dispatch on their own. The zero-timeout waits
+	 * drain the process synchronously and deliver the connected
+	 * handlers (FailedToStart → closed; finished →
+	 * #onEditorProcessFinished) inside the call. Also releases a
+	 * process retired by a respawn (#m_pRetiredEditorProcess). */
+	void pollEditorProcess();
 	/** Process-exit handler. Respawns only on a crash (bounded); a clean exit
 	 * (the user closed the editor window) leaves it closed. */
 	void onEditorProcessFinished( bool bCrashed );
@@ -282,6 +292,12 @@ private:
 	EngineEventSink* m_pEventSink = nullptr;
 	/** The spawned editor process; owned (null when not launched). */
 	std::unique_ptr<QProcess> m_pEditorProcess;
+	/** The process replaced by a respawn, kept alive until no signal
+	 * emission of it can be on the stack (the respawn runs inside its
+	 * finished emission, and destroying a QObject during its own
+	 * emission is not allowed). Released by the next #pollEditorProcess
+	 * or closeEditor(). */
+	std::unique_ptr<QProcess> m_pRetiredEditorProcess;
 	QString m_sEditorEndpoint;
 	QString m_sEditorSearchDir;
 	bool m_bEditorOpen = false;

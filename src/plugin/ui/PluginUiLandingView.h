@@ -26,7 +26,11 @@
 #ifndef H2C_PLUGIN_UI_LANDING_VIEW_H
 #define H2C_PLUGIN_UI_LANDING_VIEW_H
 
+// ImGuiFileDialog.h defines IMGUI_DEFINE_MATH_OPERATORS before its
+// own imgui.h inclusion — it must stay first, or imgui.h lands without
+// the math operators and any later imgui_internal.h errors out.
 #include <ImGuiFileDialog.h>
+#include <imgui.h>
 
 #include <array>
 #include <memory>
@@ -38,6 +42,15 @@ namespace H2Core {
 class CommonStrings;
 class HydrogenPlugin;
 struct PluginUiPalette;
+
+/** The last drawn frame's editor-line geometry — the smoke clicks the
+ *  field through the native window to focus it for the
+ *  keyboard-shortcut probes. */
+struct PluginUiLandingLayout {
+	bool bValid = false;
+	ImVec2 editorInputMin = ImVec2( 0.0f, 0.0f );
+	ImVec2 editorInputMax = ImVec2( 0.0f, 0.0f );
+};
 
 class PluginUiLandingView
 {
@@ -51,6 +64,17 @@ public:
 	/** The view's model — the window polls it (info diff) to decide
 	 *  frame requests. */
 	PluginUiLandingModel& model() { return m_model; }
+
+	/** The editor browser's IGFD filter. The regex form — not the
+	 *  asterisk-based ".*" — matches against the whole filename, so
+	 *  extensionless executables (the compiled hydrogen) are listed
+	 *  too; the smoke's filter probe asserts exactly that. */
+	static constexpr const char* editorBrowserFilter() {
+		return "((.*))";
+	}
+
+	/** The last drawn frame's recorded geometry (smoke probes). */
+	const PluginUiLandingLayout& layout() const { return m_layout; }
 
 private:
 	/** The view's flowing content — everything above the status
@@ -69,6 +93,7 @@ private:
 	// The editor executable line edit's content (UTF-8), prefilled with
 	// the resolved default at startup.
 	std::array<char, 4096> m_sEditorExecutableBuffer{};
+	PluginUiLandingLayout m_layout;
 };
 
 } // namespace H2Core

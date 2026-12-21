@@ -34,6 +34,59 @@
 
 namespace H2Core {
 
+// The mod flags (ImGuiMod_Ctrl/Shift/Alt/Super) are separate key data
+// in imgui: its own backends send them alongside the L/R key events —
+// they are NOT derived from them — and every Ctrl/Shift/Alt/Super
+// chord (the editor line's select-all/copy/cut/paste shortcuts
+// included) reads the flags, not the sides. A release keeps the flag
+// down while the other side is still held. Call right after the L/R
+// key event itself; the per-instance ImGui context must be current.
+// X11 and Win32 only: macOS gets the class-wide flags from AppKit and
+// sends them as they are — imgui swaps Cmd and Ctrl inside
+// AddKeyEvent there, so the side lookup below would read the other
+// class.
+inline void addModKeyEvent( ImGuiIO& io, ImGuiKey key, bool bPressed ) {
+	ImGuiKey mod = ImGuiKey_None;
+	ImGuiKey otherSide = ImGuiKey_None;
+	switch ( key ) {
+	case ImGuiKey_LeftCtrl:
+		mod = ImGuiMod_Ctrl;
+		otherSide = ImGuiKey_RightCtrl;
+		break;
+	case ImGuiKey_RightCtrl:
+		mod = ImGuiMod_Ctrl;
+		otherSide = ImGuiKey_LeftCtrl;
+		break;
+	case ImGuiKey_LeftShift:
+		mod = ImGuiMod_Shift;
+		otherSide = ImGuiKey_RightShift;
+		break;
+	case ImGuiKey_RightShift:
+		mod = ImGuiMod_Shift;
+		otherSide = ImGuiKey_LeftShift;
+		break;
+	case ImGuiKey_LeftAlt:
+		mod = ImGuiMod_Alt;
+		otherSide = ImGuiKey_RightAlt;
+		break;
+	case ImGuiKey_RightAlt:
+		mod = ImGuiMod_Alt;
+		otherSide = ImGuiKey_LeftAlt;
+		break;
+	case ImGuiKey_LeftSuper:
+		mod = ImGuiMod_Super;
+		otherSide = ImGuiKey_RightSuper;
+		break;
+	case ImGuiKey_RightSuper:
+		mod = ImGuiMod_Super;
+		otherSide = ImGuiKey_LeftSuper;
+		break;
+	default:
+		return;
+	}
+	io.AddKeyEvent( mod, bPressed || ImGui::IsKeyDown( otherSide ) );
+}
+
 class PluginUiBackend {
 public:
 	virtual ~PluginUiBackend() = default;
@@ -70,6 +123,13 @@ public:
 	// platform: the caller guarantees the per-instance ImGui context is
 	// current.
 	virtual void pumpEvents() = 0;
+
+	// Installs the platform clipboard handlers into the current ImGui
+	// context's IO (the editor line's copy/paste). The base default is
+	// a no-op: imgui's own Win32 defaults already cover that platform,
+	// and a backend without clipboard support keeps the no-op stubs.
+	// The caller guarantees the per-instance context is current.
+	virtual void installClipboardHandlers() {}
 
 	// True when native events asked for a frame since the last take —
 	// input, resize, exposure/visibility on the window. Consumed by the

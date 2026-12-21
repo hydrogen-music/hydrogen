@@ -1371,7 +1371,13 @@ void SoundLibraryTree::addNodes(
 	// Determine the base directory all artifacts are arranged beneath. Qt
 	// reports relative paths using '/' on every platform, so the resulting
 	// relative paths can be split on '/' safely.
-	QDir baseDir( sBasePath );
+	// The base is canonicalized the same way as entityPath() below: with a
+	// drive-less absolute path (e.g. one baked in by a cross build) Qt can
+	// not relate it to the canonical entity paths and would nest every
+	// artifact below a bogus drive folder.
+	QDir baseDir( sBasePath.isEmpty()
+					  ? sBasePath
+					  : QFileInfo( sBasePath ).absoluteFilePath() );
 	auto allWithin = [&]( const QDir& dir ) {
 		for ( const auto& ppInfo : infos ) {
 			const QString sRel = dir.relativeFilePath( entityPath( ppInfo ) );

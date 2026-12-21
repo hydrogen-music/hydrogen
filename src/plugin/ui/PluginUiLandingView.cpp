@@ -197,6 +197,29 @@ void PluginUiLandingView::drawContent( const PluginUiPalette& palette )
 						  .constData(),
 					  m_sEditorExecutableBuffer.data(),
 					  m_sEditorExecutableBuffer.size() );
+	// The smoke's keyboard probes click this field to focus it.
+	m_layout.editorInputMin = ImGui::GetItemRectMin();
+	m_layout.editorInputMax = ImGui::GetItemRectMax();
+	m_layout.bValid = true;
+	ImGui::SameLine();
+	{
+		PluginUiStyle::ScopedPushButton pushButton( palette );
+		if ( ImGui::Button( m_pCommonStrings->getButtonBrowsePlain().toUtf8()
+								.constData() ) ) {
+			IGFD::FileDialogConfig config;
+			config.path = m_model.editorDialogDefaultPath().toStdString();
+			config.countSelectionMax = 1;
+			// The regex form matches the whole filename: an
+			// asterisk-based ".*" would filter by extension and hide
+			// extensionless executables — the compiled hydrogen
+			// itself. The editor can be any executable, a script, an
+			// AppImage.
+			m_fileDialog.OpenDialog(
+				"editor",
+				m_pCommonStrings->getEditorFileDialogTitle().toStdString(),
+				editorBrowserFilter(), config );
+		}
+	}
 	ImGui::SameLine();
 	{
 		PluginUiStyle::ScopedPushButton pushButton( palette );
@@ -245,6 +268,21 @@ void PluginUiLandingView::drawContent( const PluginUiPalette& palette )
 		if ( m_fileDialog.IsOk() ) {
 			m_model.loadPattern(
 				QString::fromStdString( m_fileDialog.GetFilePathName() ) );
+		}
+		m_fileDialog.Close();
+	}
+	if ( m_fileDialog.Display( "editor", ImGuiWindowFlags_NoCollapse, minSize ) ) {
+		if ( m_fileDialog.IsOk() ) {
+			// The pick fills the line edit only — "Open editor" stays
+			// the commit point, consistent with typed edits.
+			const QByteArray sPicked(
+				m_fileDialog.GetFilePathName().c_str() );
+			const int nCopy = std::min( static_cast<int>( sPicked.size() ),
+										static_cast<int>(
+											m_sEditorExecutableBuffer.size() ) - 1 );
+			std::memcpy( m_sEditorExecutableBuffer.data(),
+						 sPicked.constData(), nCopy );
+			m_sEditorExecutableBuffer[ nCopy ] = '\0';
 		}
 		m_fileDialog.Close();
 	}

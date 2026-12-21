@@ -429,7 +429,7 @@
     </message>
     <message>
         <source>Random</source>
-        <extracomment>Text displayed below the rotary to adjust the random part of the instrument pitch in the Instrument Editor. Designed to hold six characters but flexible.</extracomment>
+        <extracomment>Text displayed below the rotary to adjust the random part of the instrument pitch in the Instrument Editor, designed to hold six characters but flexible. Also the sample selection algorithm of the same name in the Component Editor.</extracomment>
         <translation>Slumpmässig</translation>
     </message>
     <message>
@@ -1949,7 +1949,7 @@ Ställ in systemets språkinställning på UTF-8!</translation>
     </message>
     <message>
         <source>Mixer</source>
-        <extracomment>Tab of the embedded plugin UI showing per-instrument mixer * strips.</extracomment>
+        <extracomment>Tab of the embedded plugin UI showing per-instrument mixer * strips. Also a category in Preferences &gt; Shortcuts.</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2113,12 +2113,314 @@ Ställ in systemets språkinställning på UTF-8!</translation>
     <message>
         <source>L</source>
         <extracomment>Text displayed at the left margin of the pan knob in the mixer marking the left end of the pan scale. Its size is designed to hold a single character.</extracomment>
-        <translation type="unfinished">L</translation>
+        <translation>L</translation>
     </message>
     <message>
         <source>R</source>
         <extracomment>Text displayed at the right margin of the pan knob in the mixer marking the right end of the pan scale. Its size is designed to hold a single character.</extracomment>
-        <translation type="unfinished">R</translation>
+        <translation>R</translation>
+    </message>
+    <message>
+        <source>Args</source>
+        <extracomment>Header of the narrow column in the Preferences dialog &gt; Shortcuts * tab showing how many arguments a shortcut asks for. Keep it short.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Number of arguments asked for when the shortcut is used</source>
+        <extracomment>Tool tip of the header of the column in the Preferences dialog &gt; * Shortcuts tab showing how many arguments a shortcut asks for.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Align notes to grid</source>
+        <extracomment>Pattern Editor popup menu entry aligning the selected notes to the * current grid. Also shown in the undo history afterwards.</extracomment>
+        <translation>Justera noterna efter rutnätet</translation>
+    </message>
+    <message>
+        <source>Randomize velocity</source>
+        <extracomment>Pattern Editor popup menu entry randomizing the velocity of the * selected notes. Also shown in the undo history afterwards.</extracomment>
+        <translation>Slumpmässig anslagshastighet</translation>
+    </message>
+    <message>
+        <source>Fill/Clear cells</source>
+        <extracomment>Song Editor pattern list popup menu entry opening a dialog to fill or * clear a range of cells in the row of the pattern. Also used as the * description of the corresponding keyboard shortcut.</extracomment>
+        <translation>Fyll/rensa celler</translation>
+    </message>
+    <message>
+        <source>Select cells</source>
+        <extracomment>Song Editor pattern list popup menu entry selecting all cells in the * row of the pattern. Also used as the description of the * corresponding keyboard shortcut.</extracomment>
+        <translation>Välj celler</translation>
+    </message>
+    <message>
+        <source>Select pattern below</source>
+        <extracomment>Description of the keyboard shortcut selecting the pattern in the row * below the selected one in the Song Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select pattern above</source>
+        <extracomment>Description of the keyboard shortcut selecting the pattern in the row * above the selected one in the Song Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select row below</source>
+        <extracomment>Description of the keyboard shortcut selecting the row below the * selected one in the Pattern Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select row above</source>
+        <extracomment>Description of the keyboard shortcut selecting the row above the * selected one in the Pattern Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select pitch above</source>
+        <extracomment>Description of the keyboard shortcut moving the cursor of the piano * roll to the next higher pitch.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select pitch below</source>
+        <extracomment>Description of the keyboard shortcut moving the cursor of the piano * roll to the next lower pitch.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select next component</source>
+        <extracomment>Description of the keyboard shortcut making the component below the * current one in the Component Editor the current one.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select previous component</source>
+        <extracomment>Description of the keyboard shortcut making the component above the * current one in the Component Editor the current one.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select next layer</source>
+        <extracomment>Description of the keyboard shortcut selecting the next layer of the * current component in the Component Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select previous layer</source>
+        <extracomment>Description of the keyboard shortcut selecting the previous layer of * the current component in the Component Editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show/hide layers</source>
+        <extracomment>Tooltip of the button expanding or collapsing a component in the * Component Editor and description of the corresponding keyboard * shortcut.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pattern Mode</source>
+        <extracomment>Main toolbar button activating pattern mode - tooltip, undo history * entry and shortcut description.</extracomment>
+        <translation>Mönster Läge</translation>
+    </message>
+    <message>
+        <source>Song Mode</source>
+        <extracomment>Main toolbar button activating song mode - tooltip, undo history entry * and shortcut description.</extracomment>
+        <translation>Sång Läge</translation>
+    </message>
+    <message>
+        <source>Recalculate Rubberband modified samples if bpm will change</source>
+        <extracomment>Main toolbar button toggling the Rubber Band batch mode - tooltip and * shortcut description.</extracomment>
+        <translation>Beräkna om Rubberband-ändrade samplingar om BPM ändras</translation>
+    </message>
+    <message>
+        <source>Connect to/disconnect from headless engine</source>
+        <extracomment>Shortcut description of the IPC connection button in the main * toolbar.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BeatCounter note length</source>
+        <extracomment>Shortcut description of the buttons changing the type of note tapped * in the BeatCounter of the main toolbar.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BeatCounter number of taps</source>
+        <extracomment>Shortcut description of the buttons changing the number of taps * averaged in the BeatCounter of the main toolbar.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adjust sample start frame</source>
+        <extracomment>Tool tip of the start frame spin box in the sample editor and * shortcut description moving the start marker.</extracomment>
+        <translation>Justera samplingens startram</translation>
+    </message>
+    <message>
+        <source>Adjust sample loop begin frame</source>
+        <extracomment>Tool tip of the loop frame spin box in the sample editor and * shortcut description moving the loop marker.</extracomment>
+        <translation>Justera loopens startram</translation>
+    </message>
+    <message>
+        <source>Adjust sample and loop end frame</source>
+        <extracomment>Tool tip of the end frame spin box in the sample editor and shortcut * description moving the end marker.</extracomment>
+        <translation>Justera samplingens och loopens slutram</translation>
+    </message>
+    <message>
+        <source>Set loop count</source>
+        <extracomment>Shortcut description changing the loop count in the sample * editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set loop mode</source>
+        <extracomment>Shortcut description changing the loop mode (forward, reverse, * pingpong) in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set sample length</source>
+        <extracomment>Shortcut description changing the length in beats Rubber Band * stretches the sample to in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set sample pitch</source>
+        <extracomment>Shortcut description changing the pitch Rubber Band shifts the * sample by in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set crispness</source>
+        <extracomment>Shortcut description changing the Rubber Band crispness in the * sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toggle envelope type</source>
+        <extracomment>Shortcut description switching between the volume and panorama * envelope shown in the sample editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play original sample</source>
+        <extracomment>Shortcut description playing the unmodified sample in the sample * editor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit tag</source>
+        <extracomment>Tool tip of the button opening the tag dialog of the song editor at * the column of the cursor.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit tempo marker</source>
+        <extracomment>Shown in the undo history and as tool tip of the button opening the * tempo marker dialog of the song editor at the column of the * cursor.</extracomment>
+        <translation>Redigera tempomarkör</translation>
+    </message>
+    <message>
+        <source>Clear pattern sequence</source>
+        <extracomment>Tool tip of the button in the song editor removing all patterns from * the song.</extracomment>
+        <translation>Rensa mönstersekvens</translation>
+    </message>
+    <message>
+        <source>Selected pattern mode</source>
+        <extracomment>Tool tip of the button in the song editor letting pattern mode play * only the selected pattern. Shown in the undo history as well.</extracomment>
+        <translation>Valt mönsterläge</translation>
+    </message>
+    <message>
+        <source>Stacked pattern mode</source>
+        <extracomment>Tool tip of the button in the song editor letting pattern mode play * several patterns at once. Shown in the undo history as well.</extracomment>
+        <translation>Staplat mönsterläge</translation>
+    </message>
+    <message>
+        <source>Toggle pattern editor lock</source>
+        <extracomment>Shown in the undo history when locking or unlocking the pattern * editor in song mode.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Zooma in</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Zooma ut</translation>
+    </message>
+    <message>
+        <source>Hear new notes</source>
+        <extracomment>Tool tip of the button in the pattern editor playing notes as they * are added.</extracomment>
+        <translation>Hör nya noter</translation>
+    </message>
+    <message>
+        <source>Quantize keyboard/midi events to grid</source>
+        <extracomment>Tool tip of the button in the pattern editor aligning notes recorded * from keyboard or MIDI to the grid.</extracomment>
+        <translation>Kvantisera tangentbords-/MIDI-händelser till rutnätet</translation>
+    </message>
+    <message>
+        <source>Select grid resolution</source>
+        <extracomment>Tool tip of the combo box in the pattern editor setting the * resolution of the grid.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select note properties</source>
+        <extracomment>Tool tip of the combo box in the pattern editor choosing the note * property shown below the notes.</extracomment>
+        <translation>Välj notegenskaper</translation>
+    </message>
+    <message>
+        <source>Pattern size numerator</source>
+        <extracomment>Tool tip of the spin box in the pattern editor setting the number of * beats of the pattern, as in the 3 of 3/4.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pattern size denominator</source>
+        <extracomment>Tool tip of the spin box in the pattern editor setting the length of * a beat of the pattern, as in the 4 of 3/4.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play sample</source>
+        <extracomment>Plays the sample of the instrument of a mixer strip, like a left * click on its play button.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop all samples</source>
+        <extracomment>Stops all samples of the instrument of a mixer strip, like a right * click on its play button.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show instrument peaks</source>
+        <extracomment>Tool tip of the button in the mixer showing the peaks of all * instruments.</extracomment>
+        <translation>Visa instrumenttoppar</translation>
+    </message>
+    <message>
+        <source>Mixer Settings</source>
+        <extracomment>Title of the dialog with the settings of the mixer and tool tip of * the button opening it.</extracomment>
+        <translation>Mixerinställningar</translation>
+    </message>
+    <message>
+        <source>Expand item</source>
+        <extracomment>Shortcut expanding / collapsing the current item of the tree shown * in the library, like a folder or a drumkit.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collapse item</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan library</source>
+        <extracomment>Tool tip of the button in the library searching the disk for new * drumkits, patterns, and songs.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pattern Editor</source>
+        <extracomment>Name of an editor of the main window. Also a category in * Preferences &gt; Shortcuts.</extracomment>
+        <translation>Mönsterredigerare</translation>
+    </message>
+    <message>
+        <source>Song Editor</source>
+        <extracomment>Name of an editor of the main window. Also a category in * Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Component Editor</source>
+        <extracomment>Name of the editor of an instrument&apos;s components and their * layers. Also a category in Preferences &gt; Shortcuts.</extracomment>
+        <translation>Komponentredigerare</translation>
+    </message>
+    <message>
+        <source>Instrument Editor</source>
+        <extracomment>Name of the editor of an instrument&apos;s general parameters. Also a * category in Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Main Toolbar</source>
+        <extracomment>Name of the toolbar at the top of the main window holding the * transport controls. Also a category in Preferences &gt; Shortcuts.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <extracomment>Descriptive text in the tab to view the sound library at the * bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure * to check the corresponding tab bar! Also a category in Preferences &gt; * Shortcuts.</extracomment>
+        <translation>Bibliotek</translation>
+    </message>
+    <message>
+        <source>Sample Editor</source>
+        <extracomment>Name of the dialog editing the sample of an instrument layer. Also a * category in Preferences &gt; Shortcuts.</extracomment>
+        <translation>Samplingsredigerare</translation>
     </message>
 </context>
 <context>
@@ -2140,11 +2442,6 @@ Ställ in systemets språkinställning på UTF-8!</translation>
         <source>Round Robin</source>
         <extracomment>Sample selection algorithm available in the instrument editor</extracomment>
         <translation>Roterande turordning</translation>
-    </message>
-    <message>
-        <source>Random</source>
-        <extracomment>Sample selection algorithm available in the instrument editor</extracomment>
-        <translation>Slumpmässig</translation>
     </message>
     <message>
         <source>Mute component</source>
@@ -2568,10 +2865,6 @@ Skriva över den befintliga filen?</translation>
 </context>
 <context>
     <name>HydrogenApp</name>
-    <message>
-        <source>Song Editor</source>
-        <translation>Sång Editor</translation>
-    </message>
     <message>
         <source>Instrument + Pattern</source>
         <translation>Instrument + mönster</translation>
@@ -3109,14 +3402,6 @@ Den bör fungera utmärkt om du använder GMRockKit och inte använder trioler.
         <translation>Loopa sång</translation>
     </message>
     <message>
-        <source>Pattern Mode</source>
-        <translation>Mönster Läge</translation>
-    </message>
-    <message>
-        <source>Song Mode</source>
-        <translation>Sång Läge</translation>
-    </message>
-    <message>
         <source>Playing.</source>
         <translation>Spelar.</translation>
     </message>
@@ -3159,10 +3444,6 @@ Den bör fungera utmärkt om du använder GMRockKit och inte använder trioler.
     <message>
         <source>Record midi events = Off</source>
         <translation>Spela in MIDI-händelser = Av</translation>
-    </message>
-    <message>
-        <source>Recalculate Rubberband modified samples if bpm will change</source>
-        <translation>Beräkna om Rubberband-ändrade samplingar om BPM ändras</translation>
     </message>
     <message>
         <source>Recalculate all samples using Rubberband ON</source>
@@ -3449,20 +3730,12 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</translation>
 <context>
     <name>Mixer</name>
     <message>
-        <source>Show instrument peaks</source>
-        <translation>Visa instrumenttoppar</translation>
-    </message>
-    <message>
         <source>Show instrument peaks = On</source>
         <translation>Visa instrumenttoppar = på</translation>
     </message>
     <message>
         <source>Show instrument peaks = Off</source>
         <translation>Visa instrumenttoppar = av</translation>
-    </message>
-    <message>
-        <source>Mixer Settings</source>
-        <translation>Mixerinställningar</translation>
     </message>
 </context>
 <context>
@@ -3480,10 +3753,6 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</translation>
 </context>
 <context>
     <name>MixerSettingsDialog</name>
-    <message>
-        <source>Mixer Settings</source>
-        <translation>Mixerinställningar</translation>
-    </message>
     <message>
         <source>------ Linear pan parameter ------</source>
         <translation>------ Linjär panoreringparameter ------</translation>
@@ -3610,22 +3879,6 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</translation>
         <translation>Ange notens anslagshastighet</translation>
     </message>
     <message>
-        <source>A&amp;lign to grid</source>
-        <translation>J&amp;ustera efter rutnätet</translation>
-    </message>
-    <message>
-        <source>Randomize velocity</source>
-        <translation>Slumpmässig anslagshastighet</translation>
-    </message>
-    <message>
-        <source>Align notes to grid</source>
-        <translation>Justera noterna efter rutnätet</translation>
-    </message>
-    <message>
-        <source>Random velocity</source>
-        <translation>Slumpmässig anslagshastighet</translation>
-    </message>
-    <message>
         <source>Cannot paste multi-pattern selection</source>
         <translation>Det går inte att klistra in en markering från flera mönster</translation>
     </message>
@@ -3703,28 +3956,12 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</translation>
 <context>
     <name>PatternEditorPanel</name>
     <message>
-        <source>Hear new notes</source>
-        <translation>Hör nya noter</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Zooma in</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Zooma ut</translation>
-    </message>
-    <message>
         <source>Hear new notes = On</source>
         <translation>Hör nya noter = På</translation>
     </message>
     <message>
         <source>Hear new notes = Off</source>
         <translation>Hör nya noter = Av</translation>
-    </message>
-    <message>
-        <source>Quantize keyboard/midi events to grid</source>
-        <translation>Kvantisera tangentbords-/MIDI-händelser till rutnätet</translation>
     </message>
     <message>
         <source>No pattern selected</source>
@@ -3737,10 +3974,6 @@ START, STOP, CONTINUE, SONG_POSITION, SONG_SELECT</translation>
     <message>
         <source>Quantize incoming keyboard/midi events = Off</source>
         <translation>Kvantisera inkommande tangentbords-/MIDI-händelser = av</translation>
-    </message>
-    <message>
-        <source>Select note properties</source>
-        <translation>Välj notegenskaper</translation>
     </message>
     <message>
         <source>quarter</source>
@@ -4198,10 +4431,6 @@ Starta om drivrutinen?</translation>
         <translation>Markör</translation>
     </message>
     <message>
-        <source>Song Editor</source>
-        <translation>Låtredigerare</translation>
-    </message>
-    <message>
         <source>Background</source>
         <translation>Bakgrund</translation>
     </message>
@@ -4244,10 +4473,6 @@ Starta om drivrutinen?</translation>
     <message>
         <source>Stacked Mode Off Next</source>
         <translation>Staplat läge av nästa</translation>
-    </message>
-    <message>
-        <source>Pattern Editor</source>
-        <translation>Mönsterredigerare</translation>
     </message>
     <message>
         <source>Octave Row</source>
@@ -4373,10 +4598,6 @@ Starta om drivrutinen?</translation>
     <message>
         <source>Solo Text</source>
         <translation>Solotext</translation>
-    </message>
-    <message>
-        <source>Component Editor</source>
-        <translation>Komponentredigerare</translation>
     </message>
     <message>
         <source>Component Background</source>
@@ -4906,10 +5127,6 @@ Starta om drivrutinen?</translation>
         <translation>Flytta punkt</translation>
     </message>
     <message>
-        <source>Edit tempo marker</source>
-        <translation>Redigera tempomarkör</translation>
-    </message>
-    <message>
         <source>Delete tempo marker</source>
         <translation>Ta bort tempomarkör</translation>
     </message>
@@ -4978,11 +5195,6 @@ Starta om drivrutinen?</translation>
         <extracomment>Descriptive text in the tab to view the instrument components at * the bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure * to check the corresponding tab bar!</extracomment>
         <translation>Komp.</translation>
     </message>
-    <message>
-        <source>Library</source>
-        <extracomment>Descriptive text in the tab to view the sound library at the * bottom-right part of Hydrogen. Designed to hold 5 characters. Be sure to * check the corresponding tab bar!</extracomment>
-        <translation>Bibliotek</translation>
-    </message>
 </context>
 <context>
     <name>Reporter</name>
@@ -5018,16 +5230,8 @@ Starta om drivrutinen?</translation>
         <translation>Start</translation>
     </message>
     <message>
-        <source>Adjust sample start frame</source>
-        <translation>Justera samplingens startram</translation>
-    </message>
-    <message>
         <source>Loop</source>
         <translation>Loop</translation>
-    </message>
-    <message>
-        <source>Adjust sample loop begin frame</source>
-        <translation>Justera loopens startram</translation>
     </message>
     <message>
         <source>mode</source>
@@ -5060,10 +5264,6 @@ Starta om drivrutinen?</translation>
     <message>
         <source>End</source>
         <translation>Slut</translation>
-    </message>
-    <message>
-        <source>Adjust sample and loop end frame</source>
-        <translation>Justera samplingens och loopens slutram</translation>
     </message>
     <message>
         <source>&amp;Close</source>
@@ -5491,14 +5691,6 @@ Starta om drivrutinen?</translation>
         <translation>Växla helskärmsläge</translation>
     </message>
     <message>
-        <source>Use instrument mode for MIDI input</source>
-        <translation>Använd instrumentläge för MIDI-inmatning</translation>
-    </message>
-    <message>
-        <source>Use drumkit mode for MIDI input</source>
-        <translation>Använd trumkitläge för MIDI-inmatning</translation>
-    </message>
-    <message>
         <source>Show preferences dialog</source>
         <translation>Visa inställningsdialogruta</translation>
     </message>
@@ -5695,22 +5887,6 @@ Starta om drivrutinen?</translation>
         <translation>Skapa skript för spellistan</translation>
     </message>
     <message>
-        <source>Commands (0 args)</source>
-        <translation>Kommandon (0 argument)</translation>
-    </message>
-    <message>
-        <source>Commands (1 arg)</source>
-        <translation>Kommandon (1 argument)</translation>
-    </message>
-    <message>
-        <source>Commands (2 args)</source>
-        <translation>Kommandon (2 argument)</translation>
-    </message>
-    <message>
-        <source>Commands (many args)</source>
-        <translation>Kommandon (flera argument)</translation>
-    </message>
-    <message>
         <source>Main Window</source>
         <translation>Huvudfönster</translation>
     </message>
@@ -5729,10 +5905,6 @@ Starta om drivrutinen?</translation>
     <message>
         <source>Save current drumkit to Sound Library</source>
         <translation>Spara aktuellt trumkit till ljudbiblioteket</translation>
-    </message>
-    <message>
-        <source>Save current drumkit to NSM session folder</source>
-        <translation>Spara aktuellt trumkit till NSM-sessionsmappen</translation>
     </message>
     <message>
         <source>Switch to next drumkit of soundlibrary</source>
@@ -5817,14 +5989,6 @@ Starta om drivrutinen?</translation>
 <context>
     <name>SongEditorPanel</name>
     <message>
-        <source>Song Editor</source>
-        <translation>Låtredigerare</translation>
-    </message>
-    <message>
-        <source>Clear pattern sequence</source>
-        <translation>Rensa mönstersekvens</translation>
-    </message>
-    <message>
         <source>Create new pattern</source>
         <translation>Skapa nytt mönster</translation>
     </message>
@@ -5835,16 +5999,8 @@ Are you sure?</source>
 Är du säker?</translation>
     </message>
     <message>
-        <source>stacked pattern mode</source>
-        <translation>staplat mönsterläge</translation>
-    </message>
-    <message>
         <source>Adjust parameter values in time</source>
         <translation>Justera parametervärden över tid</translation>
-    </message>
-    <message>
-        <source>selected pattern mode</source>
-        <translation>valt mönsterläge</translation>
     </message>
     <message>
         <source>Playback volume set to</source>
@@ -5919,14 +6075,6 @@ Are you sure?</source>
     <message>
         <source>Fill/remove range of pattern</source>
         <translation>Fyll/töm intervall i mönstret</translation>
-    </message>
-    <message>
-        <source>Fill/Clear cells</source>
-        <translation>Fyll/rensa celler</translation>
-    </message>
-    <message>
-        <source>Select cells</source>
-        <translation>Välj celler</translation>
     </message>
 </context>
 <context>

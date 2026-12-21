@@ -536,6 +536,10 @@ CommonStrings::CommonStrings(){
 	 character after the '&' symbol can be used as a hotkey and the '&' symbol
 	 itself will not be displayed. */
 	m_sButtonBrowse = tr( "&Browse..." );
+	/*: Text displayed on the Browse button in UIs that render the
+	 ampersand literally and thus cannot support the hotkey of
+	 "Browse..." (the embedded plugin UI). */
+	m_sButtonBrowsePlain = tr( "Browse..." );
 	m_sUnsavedChanges = tr( "Unsaved changes left. These changes will be lost. \nAre you sure?" );
 	m_sSavingChanges = tr( "Do you want to save the changes?" );
 
@@ -1353,6 +1357,9 @@ CommonStrings::CommonStrings(){
 	/*: Title of the directory browser for drumkits in the embedded
 	 *  plugin UI. */
 	m_sDrumkitFileDialogTitle = tr( "Choose a drumkit folder" );
+	/*: Title of the file browser for the editor executable in the
+	 *  embedded plugin UI. */
+	m_sEditorFileDialogTitle = tr( "Choose an editor executable" );
 	/*: Section header above the MIDI settings in the embedded plugin
 	 *  UI. */
 	m_sMidiConfigurationHeader = tr( "MIDI configuration" );

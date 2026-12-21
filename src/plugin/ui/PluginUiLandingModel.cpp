@@ -341,6 +341,27 @@ bool PluginUiLandingModel::setEditorExecutable( const QString& sPath )
 	return true;
 }
 
+QString PluginUiLandingModel::editorDialogDefaultPath() const
+{
+	// The browser opens where the current executable lives — an
+	// override next to a custom build, the install prefix next to the
+	// default — but only when that directory is actually readable:
+	// the PATH fallback names a bare executable and an override may
+	// point anywhere. Otherwise the home directory.
+	const QString sExecutable = editorExecutable();
+	if ( ! sExecutable.isEmpty() ) {
+		const QFileInfo info( sExecutable );
+		// A stale override is routine, not error-worthy — hence the
+		// silent check.
+		if ( info.isAbsolute() &&
+			 Filesystem::dirReadable( info.absolutePath(),
+									  /*bSilent=*/true ) ) {
+			return info.absolutePath();
+		}
+	}
+	return QDir::homePath();
+}
+
 bool PluginUiLandingModel::openEditor( bool bLaunchProcess )
 {
 	m_failedAction = FailedAction::OpenEditor;

@@ -135,9 +135,15 @@ public:
 	 * without a plugin. */
 	QString editorExecutable() const;
 	/** Overrides the editor binary outright (highest precedence); an
-	 * empty @a sPath restores the default resolution. False without a
-	 * plugin. */
+	 *  empty @a sPath restores the default resolution. False without a
+	 *  plugin. */
 	bool setEditorExecutable( const QString& sPath );
+	/** Where the editor browser opens by default: the current
+	 *  executable's folder when that is a readable directory (an
+	 *  override next to a custom build), else the home directory —
+	 *  the PATH fallback names a bare executable and an override may
+	 *  point anywhere (also the answer without a plugin). */
+	QString editorDialogDefaultPath() const;
 	/** Opens the external editor — the landing view's button owns this
 	 *  (UI-5 retires the hosts' direct `show` path). */
 	bool openEditor( bool bLaunchProcess = true );
