@@ -43,6 +43,9 @@ class PluginTransportTest : public CppUnit::TestFixture {
 	CPPUNIT_TEST( testHostJitterDoesNotRelocate );
 	CPPUNIT_TEST( testHostSeekRelocatesOnce );
 	CPPUNIT_TEST( testTransportlessHostLeavesEngineAlone );
+	CPPUNIT_TEST( testHostSeekWhilePlayingRevisitsLookahead );
+	CPPUNIT_TEST( testHostTempoRampPlaysSeamlessly );
+	CPPUNIT_TEST( testHostTempoChangeWhileParkedDoesNotRelocate );
 	CPPUNIT_TEST_SUITE_END();
 
 public:
@@ -58,6 +61,17 @@ public:
 	void testHostJitterDoesNotRelocate();
 	void testHostSeekRelocatesOnce();
 	void testTransportlessHostLeavesEngineAlone();
+	/** A host seeking while notes play is a relocation: the notes already
+	 * queued by the lookahead are dropped and the ones at the new position
+	 * are queued and played afresh. */
+	void testHostSeekWhilePlayingRevisitsLookahead();
+	/** A host ramping its tempo while rolling contiguously is no relocation:
+	 * the playhead follows the tempo, and every note is queued and played
+	 * exactly once. */
+	void testHostTempoRampPlaysSeamlessly();
+	/** Changing the tempo of a parked host transport is no relocation
+	 * either: the playhead stays where the host is. */
+	void testHostTempoChangeWhileParkedDoesNotRelocate();
 };
 
 #endif

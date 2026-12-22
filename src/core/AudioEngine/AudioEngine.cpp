@@ -601,8 +601,17 @@ void AudioEngine::followHostTransport() {
 	// a seek, or a loop wrap (frame jumps backwards) - is honoured by jumping to
 	// the host frame. locateToFrame() reuses the existing frame<->tick math,
 	// resyncs the queuing position, and emits the Relocation event.
+	//
+	// Tempo changes do not count as divergence. On a tempo change
+	// calculateTransportOffsetOnBpmChange() moves the playhead's frame to
+	// the one the current tick has at the new tempo and records the shift in
+	// the tempo offset. Without it, the playhead frame is the host's
+	// continuous one (like in JackDriver::updateTransport()). A tempo ramp
+	// counted as relocation would recompute the tick from the host frame at
+	// the current tempo only, making the playhead jump.
 	if ( getState() == State::Playing || getState() == State::Ready ) {
-		if ( host.nFrame != m_pPlayhead->getFrame() ) {
+		if ( host.nFrame !=
+			 m_pPlayhead->getFrame() - m_pPlayhead->getFrameOffsetTempo() ) {
 			locateToFrame( host.nFrame );
 		}
 	}

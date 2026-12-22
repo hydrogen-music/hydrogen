@@ -32,6 +32,7 @@ PluginMidiDriver::PluginMidiDriver( Hydrogen* pHydrogen )
 		, MidiOutput( pHydrogen )
 		, MidiBaseDriver( pHydrogen )
 		, m_bActive( false ) {
+	m_hostOutputEvents.reserve( nMaxHostOutputEvents );
 }
 
 PluginMidiDriver::~PluginMidiDriver() {
@@ -45,6 +46,7 @@ void PluginMidiDriver::open() {
 void PluginMidiDriver::close() {
 	m_bActive = false;
 	clearHostEvents();
+	clearHostOutputEvents();
 }
 
 std::vector<QString> PluginMidiDriver::getExternalPortList( const PortType& ) {
@@ -82,6 +84,93 @@ void PluginMidiDriver::dispatchHostEvents() {
 	}
 
 	m_hostEvents.clear();
+}
+
+void PluginMidiDriver::enqueueOutputMessage( const MidiMessage& msg ) {
+	if ( !m_bActive ) {
+		return;
+	}
+	sendOutputMessageSync( msg );
+}
+
+void PluginMidiDriver::takeHostOutputEvents(
+	uint32_t nFrames, std::vector<HostOutputEvent>& rEvents ) {
+	rEvents.clear();
+	{
+		std::scoped_lock lock{ m_hostOutputMutex };
+		// Events beyond this block stay queued, moved closer by one block.
+		auto it = m_hostOutputEvents.begin();
+		for ( auto& event : m_hostOutputEvents ) {
+			if ( static_cast<int64_t>( event.nSampleOffset ) <
+				 static_cast<int64_t>( nFrames ) ) {
+				rEvents.push_back( event );
+			}
+			else {
+				event.nSampleOffset -= static_cast<int>( nFrames );
+				*it = event;
+				++it;
+			}
+		}
+		m_hostOutputEvents.erase( it, m_hostOutputEvents.end() );
+	}
+
+	for ( auto& event : rEvents ) {
+		event.nSampleOffset = std::max( event.nSampleOffset, 0 );
+	}
+	// Hosts require events in time order. Ties keep their sending order (e.g.
+	// a Note-Off sent right before a Note-On of the same note).
+	std::stable_sort( rEvents.begin(), rEvents.end(),
+					  []( const HostOutputEvent& a, const HostOutputEvent& b ) {
+						  return a.nSampleOffset < b.nSampleOffset;
+					  } );
+}
+
+void PluginMidiDriver::clearHostOutputEvents() {
+	std::scoped_lock lock{ m_hostOutputMutex };
+	m_hostOutputEvents.clear();
+}
+
+void PluginMidiDriver::sendControlChangeMessage( const MidiMessage& msg ) {
+	pushHostOutputEvent( msg, 0xB0 );
+}
+
+void PluginMidiDriver::sendNoteOffMessage( const MidiMessage& msg ) {
+	pushHostOutputEvent( msg, 0x80 );
+}
+
+void PluginMidiDriver::sendNoteOnMessage( const MidiMessage& msg ) {
+	pushHostOutputEvent( msg, 0x90 );
+}
+
+void PluginMidiDriver::sendSystemRealTimeMessage( const MidiMessage& ) {
+	// The host owns transport and clock (ADR 0026).
+}
+
+void PluginMidiDriver::pushHostOutputEvent( const MidiMessage& msg,
+											uint8_t nStatus ) {
+	const int nChannel = static_cast<int>( msg.getChannel() );
+	if ( nChannel < static_cast<int>( Midi::ChannelMinimum ) ||
+		 nChannel > static_cast<int>( Midi::ChannelMaximum ) ) {
+		// Off, all, or invalid: there is no single channel to send on.
+		return;
+	}
+
+	const auto toDataByte = []( int nValue ) {
+		return static_cast<uint8_t>( std::clamp( nValue, 0, 127 ) );
+	};
+	const HostOutputEvent event{
+		msg.getFrameOffset(),
+		{ static_cast<uint8_t>( nStatus | ( nChannel - 1 ) ),
+		  toDataByte( static_cast<int>( msg.getData1() ) ),
+		  toDataByte( static_cast<int>( msg.getData2() ) ) } };
+
+	std::scoped_lock lock{ m_hostOutputMutex };
+	if ( m_hostOutputEvents.size() >= nMaxHostOutputEvents ) {
+		// The host did not process for a while. Dropping is preferable to
+		// unbounded growth (and allocations on the process thread).
+		return;
+	}
+	m_hostOutputEvents.push_back( event );
 }
 
 void PluginMidiDriver::clearHostEvents() {

@@ -121,6 +121,10 @@ possible later enhancement.
 * On CLAP/VST3 the plugin renames buses to the instrument names when the kit or
   mapping changes (rescan / `kIoTitlesChanged`); on LV2 names are fixed generic
   labels at build time.
+* LV2 audio ports are single channels, so the generated `.ttl` ties each L/R
+  pair into a `pg:StereoGroup` (port-groups extension) with `pg:left` /
+  `pg:right` designations and marks Master as `pg:mainOutput`. Hosts that
+  read port groups then show 1 + N stereo outputs instead of 2 + 2N mono ones.
 * The sampler's existing dual-write (per-track + master) path is reused; the
   plugin supplies bus buffers where the JACK driver supplied track buffers.
 

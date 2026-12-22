@@ -3,6 +3,7 @@
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix midi: <http://lv2plug.in/ns/ext/midi#> .
+@prefix pg:   <http://lv2plug.in/ns/ext/port-groups#> .
 @prefix state: <http://lv2plug.in/ns/ext/state#> .
 @prefix time: <http://lv2plug.in/ns/ext/time#> .
 @prefix ui:   <http://lv2plug.in/ns/extensions/ui#> .
@@ -28,6 +29,8 @@
         ]
     ] ;
     lv2:requiredFeature urid:map ;
+    # Master carries the full mix; the buses are the per-instrument outputs.
+    pg:mainOutput <https://hydrogen-music.org/lv2/hydrogen#master> ;
     # The state interface (the .h2project blob as one atom:Chunk property).
     # lv2lint requires the ttl to declare every interface the binary serves
     # from extension_data().
@@ -53,6 +56,8 @@
 @H2_LV2_PORTS@
     ] .
 
+# Stereo groups pairing the L/R audio outputs above (ADR 0019).
+@H2_LV2_PORT_GROUPS@
 # Basic UI (ADR 0016 + ADR 0035 + proposal 0006 UI-5). Two modes over one
 # window seam: with a ui:parent feature the UI embeds a child window on the
 # host parent (ADR 0035's on-contract embedding); without one showInterface

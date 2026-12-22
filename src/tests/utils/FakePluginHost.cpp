@@ -218,6 +218,12 @@ int FakePluginHost::process(unsigned nFrames) {
 	int nResult =
 		H2Core::AudioEngine::audioEngine_process( nFrames, m_pHydrogen );
 
+	// Collect the MIDI the engine sent during this block, as a host does once
+	// the block is rendered.
+	if ( m_pMidiDriver != nullptr ) {
+		m_pMidiDriver->takeHostOutputEvents( nFrames, m_midiOutput );
+	}
+
 	// The host clock advances only while rolling, exactly like a real host.
 	if ( m_bPlaying ) {
 		m_nFramePosition += static_cast<long long>( nFrames );
@@ -299,6 +305,11 @@ void FakePluginHost::addControlChange(int nSampleOffset, int nParameter,
 
 const std::vector<FakePluginHost::MidiEvent>& FakePluginHost::getMidiEvents() const {
 	return m_midiEvents;
+}
+
+const std::vector<H2Core::PluginMidiDriver::HostOutputEvent>&
+FakePluginHost::getMidiOutput() const {
+	return m_midiOutput;
 }
 
 H2Core::Hydrogen* FakePluginHost::getHydrogen() const {

@@ -215,6 +215,8 @@ HydrogenPlugin::HydrogenPlugin( double fSampleRate, unsigned nMaxBlockSize,
 	, m_pMidiDriver( nullptr )
 	, m_nBuses( nBuses )
 {
+	m_midiOutput.reserve( PluginMidiDriver::nMaxHostOutputEvents );
+
 	// The mains bootstrap Base and Filesystem before creating Hydrogen; a
 	// plugin host runs no main of ours, so the first instance in the
 	// process does it instead. Without this the engine runs on empty
@@ -411,6 +413,9 @@ void HydrogenPlugin::process( uint32_t nFrames, float* pMasterL, float* pMasterR
 							  const std::vector<float*>& busOut_L,
 							  const std::vector<float*>& busOut_R,
 							  const HostTransportReading& hostTransport ) {
+	// Never hand a previous block's MIDI to the host a second time.
+	m_midiOutput.clear();
+
 	if ( m_pHydrogen == nullptr || m_pAudioDriver == nullptr ) {
 		___ERRORLOG( "Invalid setup" );
 		return;
@@ -456,6 +461,10 @@ void HydrogenPlugin::process( uint32_t nFrames, float* pMasterL, float* pMasterR
 	}
 
 	AudioEngine::audioEngine_process( nFrames, m_pHydrogen );
+
+	if ( m_pMidiDriver != nullptr ) {
+		m_pMidiDriver->takeHostOutputEvents( nFrames, m_midiOutput );
+	}
 }
 
 void HydrogenPlugin::noteOn( int nKey, int nVelocity, int nChannel,
@@ -500,6 +509,11 @@ void HydrogenPlugin::controlChange( int nParameter, int nValue, int nChannel,
 					 Midi::parameterFromIntClamp( nValue ),
 					 static_cast<Midi::Channel>( nChannel ) ),
 		nSampleOffset );
+}
+
+const std::vector<PluginMidiDriver::HostOutputEvent>&
+HydrogenPlugin::getMidiOutput() const {
+	return m_midiOutput;
 }
 
 int HydrogenPlugin::getBusCount() const {

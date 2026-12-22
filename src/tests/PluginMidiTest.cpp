@@ -23,6 +23,10 @@
 
 #include "utils/FakePluginHost.h"
 
+#include <core/Basics/Drumkit.h>
+#include <core/Basics/Instrument.h>
+#include <core/Basics/InstrumentList.h>
+#include <core/Basics/Song.h>
 #include <core/Hydrogen.h>
 #include <core/IO/MidiInput.h>
 #include <core/IO/PluginMidiDriver.h>
@@ -34,7 +38,10 @@
 #include <core/Midi/MidiMessage.h>
 #include <core/Object.h>
 #include <core/Preferences/Preferences.h>
+#include <plugin/HydrogenPlugin.h>
 
+#include <atomic>
+#include <thread>
 #include <vector>
 
 using namespace H2Core;
@@ -191,6 +198,255 @@ void PluginMidiTest::testQueueDrainedAfterProcess() {
 
 	CPPUNIT_ASSERT_EQUAL( (size_t)0, pDriver->getHostEventCount() );
 	CPPUNIT_ASSERT( host.getMidiEvents().empty() );
+
+	___INFOLOG( "passed" );
+}
+
+namespace {
+using HostOutputEvent = PluginMidiDriver::HostOutputEvent;
+
+MidiMessage outputMessage( MidiMessage::Type type, int nData1, int nData2,
+						   int nChannel, int nFrameOffset )
+{
+	MidiMessage msg( type, Midi::parameterFromIntClamp( nData1 ),
+					 Midi::parameterFromIntClamp( nData2 ),
+					 static_cast<Midi::Channel>( nChannel ) );
+	msg.setFrameOffset( nFrameOffset );
+	return msg;
+}
+
+void checkEvent( const HostOutputEvent& event, int nOffset, int nStatus,
+				 int nData1, int nData2 )
+{
+	CPPUNIT_ASSERT_EQUAL( nOffset, event.nSampleOffset );
+	CPPUNIT_ASSERT_EQUAL( nStatus, static_cast<int>( event.data[0] ) );
+	CPPUNIT_ASSERT_EQUAL( nData1, static_cast<int>( event.data[1] ) );
+	CPPUNIT_ASSERT_EQUAL( nData2, static_cast<int>( event.data[2] ) );
+}
+}  // namespace
+
+void PluginMidiTest::testOutputReachesHostInOffsetOrder() {
+	___INFOLOG( "" );
+
+	FakePluginHost host( 44100, 256 );
+	auto* pDriver = host.getMidiDriver();
+	host.getHydrogen()->getPreferences()->setMidiSendNoteOff(
+		Preferences::MidiSendNoteOff::Always );
+	pDriver->clearHandledOutput();
+
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::NoteOn, 40, 100, 3, 120 ) );
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::NoteOff, 40, 0, 3, 200 ) );
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::ControlChange, 7, 64, 16, 30 ) );
+
+	// Sent right away, so the MIDI monitor of the GUI shows them as well.
+	CPPUNIT_ASSERT_EQUAL( (size_t)3, pDriver->getHandledOutputs().size() );
+
+	host.process( 256 );
+
+	const auto& output = host.getMidiOutput();
+	CPPUNIT_ASSERT_EQUAL( (size_t)3, output.size() );
+	checkEvent( output[0], 30, 0xBF, 7, 64 );
+	checkEvent( output[1], 120, 0x92, 40, 100 );
+	checkEvent( output[2], 200, 0x82, 40, 0 );
+
+	host.process( 256 );
+	CPPUNIT_ASSERT( host.getMidiOutput().empty() );
+
+	___INFOLOG( "passed" );
+}
+
+void PluginMidiTest::testOutputBeyondBlockCarriesOver() {
+	___INFOLOG( "" );
+
+	FakePluginHost host( 44100, 256 );
+	auto* pDriver = host.getMidiDriver();
+
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::NoteOn, 41, 90, 1, 300 ) );
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::NoteOn, 42, 90, 1, 10 ) );
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::NoteOn, 43, 90, 1, -5 ) );
+
+	host.process( 256 );
+	CPPUNIT_ASSERT_EQUAL( (size_t)2, host.getMidiOutput().size() );
+	checkEvent( host.getMidiOutput()[0], 0, 0x90, 43, 90 );
+	checkEvent( host.getMidiOutput()[1], 10, 0x90, 42, 90 );
+
+	host.process( 256 );
+	CPPUNIT_ASSERT_EQUAL( (size_t)1, host.getMidiOutput().size() );
+	checkEvent( host.getMidiOutput()[0], 44, 0x90, 41, 90 );
+
+	___INFOLOG( "passed" );
+}
+
+void PluginMidiTest::testOutputDropsUnsupportedMessages() {
+	___INFOLOG( "" );
+
+	FakePluginHost host( 44100, 256 );
+	auto* pDriver = host.getMidiDriver();
+
+	for ( const auto type :
+		  { MidiMessage::Type::Start, MidiMessage::Type::Continue,
+			MidiMessage::Type::Stop, MidiMessage::Type::TimingClock } ) {
+		pDriver->enqueueOutputMessage( outputMessage( type, 0, 0, 1, 0 ) );
+	}
+	for ( const auto channel :
+		  { Midi::ChannelOff, Midi::ChannelAll, Midi::ChannelInvalid } ) {
+		pDriver->enqueueOutputMessage( outputMessage(
+			MidiMessage::Type::NoteOn, 40, 100, static_cast<int>( channel ),
+			0 ) );
+	}
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::NoteOn, 40, 100, 10, 5 ) );
+
+	host.process( 256 );
+
+	CPPUNIT_ASSERT_EQUAL( (size_t)1, host.getMidiOutput().size() );
+	checkEvent( host.getMidiOutput()[0], 5, 0x99, 40, 100 );
+
+	___INFOLOG( "passed" );
+}
+
+void PluginMidiTest::testOutputQueueIsBounded() {
+	___INFOLOG( "" );
+
+	FakePluginHost host( 44100, 256 );
+	auto* pDriver = host.getMidiDriver();
+
+	const size_t nSent = PluginMidiDriver::nMaxHostOutputEvents + 10;
+	for ( size_t ii = 0; ii < nSent; ++ii ) {
+		pDriver->enqueueOutputMessage( outputMessage(
+			MidiMessage::Type::ControlChange, 1, ii % 128, 1, 0 ) );
+	}
+
+	host.process( 256 );
+	CPPUNIT_ASSERT_EQUAL( PluginMidiDriver::nMaxHostOutputEvents,
+						  host.getMidiOutput().size() );
+
+	// Once taken, there is room again.
+	pDriver->enqueueOutputMessage(
+		outputMessage( MidiMessage::Type::ControlChange, 1, 1, 1, 0 ) );
+	host.process( 256 );
+	CPPUNIT_ASSERT_EQUAL( (size_t)1, host.getMidiOutput().size() );
+
+	___INFOLOG( "passed" );
+}
+
+void PluginMidiTest::testOutputFromOtherThreads() {
+	___INFOLOG( "" );
+
+	FakePluginHost host( 44100, 256 );
+	auto* pDriver = host.getMidiDriver();
+
+	const int nSent = 500;
+	std::atomic<bool> bDone( false );
+	std::thread sender( [&]() {
+		for ( int ii = 0; ii < nSent; ++ii ) {
+			pDriver->enqueueOutputMessage( outputMessage(
+				MidiMessage::Type::ControlChange, 2, ii % 128, 1, 0 ) );
+		}
+		bDone = true;
+	} );
+
+	size_t nReceived = 0;
+	while ( !bDone ) {
+		host.process( 256 );
+		nReceived += host.getMidiOutput().size();
+	}
+	sender.join();
+	host.process( 256 );
+	nReceived += host.getMidiOutput().size();
+
+	CPPUNIT_ASSERT_EQUAL( static_cast<size_t>( nSent ), nReceived );
+
+	___INFOLOG( "passed" );
+}
+
+void PluginMidiTest::testPlayedNoteIsSentToHost() {
+	___INFOLOG( "" );
+
+	FakePluginHost host( 44100, 256 );
+	auto pHydrogen = host.getHydrogen();
+
+	auto pMap = pHydrogen->getPreferences()->getMidiInstrumentMap();
+	pMap->setInput( MidiInstrumentMap::Input::Order );
+	pMap->setUseGlobalInputChannel( true );
+	pMap->setGlobalInputChannel( Midi::ChannelDefault );
+	pMap->setOutput( MidiInstrumentMap::Output::Constant );
+
+	auto pInstrument =
+		pHydrogen->getSong()->getDrumkit()->getInstruments()->get( 0 );
+	CPPUNIT_ASSERT( pInstrument != nullptr );
+	pInstrument->setMidiOutChannel( static_cast<Midi::Channel>( 5 ) );
+	pInstrument->setMidiOutNote( Midi::noteFromIntClamp( 45 ) );
+
+	host.addNoteOn( 0, static_cast<int>( Midi::NoteOffset ), 100 );
+
+	// The note may start in a later block, depending on the lookahead.
+	bool bFound = false;
+	for ( int nBlock = 0; nBlock < 8 && !bFound; ++nBlock ) {
+		host.process( 256 );
+		for ( const auto& event : host.getMidiOutput() ) {
+			if ( event.data[0] == 0x94 && event.data[1] == 45 ) {
+				CPPUNIT_ASSERT( event.data[2] > 0 );
+				CPPUNIT_ASSERT( event.nSampleOffset >= 0 &&
+								event.nSampleOffset < 256 );
+				bFound = true;
+			}
+		}
+	}
+	CPPUNIT_ASSERT( bFound );
+
+	___INFOLOG( "passed" );
+}
+
+void PluginMidiTest::testPluginExposesMidiOutputPerBlock() {
+	___INFOLOG( "" );
+
+	const unsigned nFrames = 256;
+	HydrogenPlugin plugin( 44100, nFrames, 0 );
+	auto pHydrogen = plugin.getHydrogen();
+	pHydrogen->getPreferences()->getMidiInstrumentMap()->setOutput(
+		MidiInstrumentMap::Output::Constant );
+	auto pInstrument =
+		pHydrogen->getSong()->getDrumkit()->getInstruments()->get( 0 );
+	CPPUNIT_ASSERT( pInstrument != nullptr );
+	pInstrument->setMidiOutChannel( static_cast<Midi::Channel>( 2 ) );
+	pInstrument->setMidiOutNote( Midi::noteFromIntClamp( 50 ) );
+
+	std::vector<float> masterL( nFrames, 0.0f ), masterR( nFrames, 0.0f );
+	const std::vector<float*> noBuses;
+	const auto process = [&]() {
+		plugin.process( nFrames, masterL.data(), masterR.data(), noBuses,
+						noBuses, HostTransportReading{} );
+	};
+
+	CPPUNIT_ASSERT( plugin.getMidiOutput().empty() );
+
+	// The plugin's default input mapping triggers the first instrument with
+	// the lowest note of the default channel.
+	auto pMap = pHydrogen->getPreferences()->getMidiInstrumentMap();
+	pMap->setInput( MidiInstrumentMap::Input::Order );
+	pMap->setUseGlobalInputChannel( true );
+	pMap->setGlobalInputChannel( Midi::ChannelDefault );
+	plugin.noteOn( static_cast<int>( Midi::NoteOffset ), 100,
+				   static_cast<int>( Midi::ChannelDefault ) );
+
+	int nBlocksWithNote = 0;
+	for ( int nBlock = 0; nBlock < 8; ++nBlock ) {
+		process();
+		for ( const auto& event : plugin.getMidiOutput() ) {
+			if ( event.data[0] == 0x91 && event.data[1] == 50 ) {
+				++nBlocksWithNote;
+			}
+		}
+	}
+	// Delivered in exactly one block, not repeated afterwards.
+	CPPUNIT_ASSERT_EQUAL( 1, nBlocksWithNote );
 
 	___INFOLOG( "passed" );
 }

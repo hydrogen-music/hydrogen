@@ -26,6 +26,7 @@
 //   2, 3        : master out    L, R
 //   4, 5        : bus 0 out      L, R
 //   ...         : bus i out      L, R   (for i in 0 .. H2_PLUGIN_OUTPUT_BUSES-1)
+//   last        : MIDI out      (atom sequence output, ADR 0042)
 
 #include <lv2/core/lv2.h>
 #include <lv2/atom/atom.h>
@@ -37,6 +38,7 @@
 #include <lv2/state/state.h>
 
 #include <plugin/HydrogenPlugin.h>
+#include <plugin/lv2/Lv2MidiOutput.h>
 #include <plugin/lv2/Lv2Transport.h>
 #include <plugin/ui/PluginUiWindow.h>
 
@@ -70,6 +72,8 @@ constexpr uint32_t kPortMidiIn = 1;
 constexpr uint32_t kPortMasterL = 2;
 constexpr uint32_t kPortMasterR = 3;
 constexpr uint32_t kPortBusBase = 4; // bus i: base + 2*i (L), +1 (R)
+// Appended after all audio ports so their indices stay as they were.
+constexpr uint32_t kPortMidiOut = kPortBusBase + 2 * kNumBuses;
 
 int toH2Channel( int nMidiChannel ) { return nMidiChannel + 1; }
 
@@ -82,6 +86,7 @@ struct H2Lv2 {
 	H2Core::Lv2TransportLatch transport;
 
 	LV2_URID midiEventType = 0;
+	H2Core::Lv2MidiOutput midiOutput;
 
 	// State interface (LV2 state extension): the property key and the
 	// atom:Chunk value type, mapped once at instantiate.
@@ -90,6 +95,7 @@ struct H2Lv2 {
 
 	const LV2_Atom_Sequence* controlIn = nullptr;
 	const LV2_Atom_Sequence* midiIn = nullptr;
+	LV2_Atom_Sequence* midiOut = nullptr;
 	float* masterL = nullptr;
 	float* masterR = nullptr;
 	std::vector<float*> busL;
@@ -118,6 +124,7 @@ LV2_Handle instantiate( const LV2_Descriptor*, double sample_rate,
 	p->stateKey = map->map( map->handle, H2_LV2_URI "#state" );
 	p->chunkType = map->map( map->handle, LV2_ATOM__Chunk );
 	p->transport.mapUrids( map );
+	p->midiOutput.mapUrids( map );
 	p->busL.assign( kNumBuses, nullptr );
 	p->busR.assign( kNumBuses, nullptr );
 	p->engine = new ( std::nothrow )
@@ -144,6 +151,8 @@ void connect_port( LV2_Handle instance, uint32_t port, void* data ) {
 		p->masterL = static_cast<float*>( data );
 	} else if ( port == kPortMasterR ) {
 		p->masterR = static_cast<float*>( data );
+	} else if ( port == kPortMidiOut ) {
+		p->midiOut = static_cast<LV2_Atom_Sequence*>( data );
 	} else if ( port >= kPortBusBase ) {
 		const uint32_t rel = port - kPortBusBase;
 		const uint32_t bus = rel / 2;
@@ -168,6 +177,10 @@ void run( LV2_Handle instance, uint32_t sample_count ) {
 	auto* p = static_cast<H2Lv2*>( instance );
 	if ( p->engine == nullptr || p->masterL == nullptr ||
 		 p->masterR == nullptr ) {
+		// The host expects a valid sequence on the output port regardless.
+		p->midiOutput.write(
+			p->midiOut,
+			std::vector<H2Core::PluginMidiDriver::HostOutputEvent>() );
 		return;
 	}
 
@@ -206,6 +219,7 @@ void run( LV2_Handle instance, uint32_t sample_count ) {
 		p->transport.fBpm, p->transport.nFrame };
 	p->engine->process( sample_count, p->masterL, p->masterR, p->busL, p->busR,
 						hostTransport );
+	p->midiOutput.write( p->midiOut, p->engine->getMidiOutput() );
 	p->transport.advance( sample_count );
 }
 

@@ -69,9 +69,14 @@ struct PluginUiMappingLayout
 	 *  starts at "Off" (index = channel). -1 when not drawn. */
 	int nGlobalInputChannelIndex = -1;
 	int nGlobalOutputChannelIndex = -1;
-	/** The first instrument row's output channel combo index (the
-	 *  output list); -1 when no row drew. */
+	/** The first instrument row's displayed output channel as an index
+	 *  of the output list (the effective channel: the global one while
+	 *  it is enabled); -1 when no row drew. */
 	int nRowOutputChannelIndex = -1;
+	/** Whether the first instrument row's output channel is editable. The
+	 *  global output channel overrides all individual ones and makes
+	 *  them read-only, just like the global input channel. */
+	bool bRowOutputChannelEditable = false;
 };
 
 class PluginUiMappingView

@@ -76,7 +76,10 @@ class MidiBaseDriver : public Object<MidiBaseDriver>,
 	void clearHandledOutput();
 
 	void enqueueInputMessage( const MidiMessage& msg );
-	void enqueueOutputMessage( const MidiMessage& msg );
+	/** Hands @a msg to the output worker thread, which sends it. Drivers
+	 * that have to deliver messages within the current process cycle send
+	 * them synchronously instead. */
+	virtual void enqueueOutputMessage( const MidiMessage& msg );
 
 	std::vector<std::shared_ptr<MidiInput::HandledInput> > getHandledInputs();
 	std::vector<std::shared_ptr<MidiOutput::HandledOutput> > getHandledOutputs(
@@ -135,6 +138,14 @@ class MidiBaseDriver : public Object<MidiBaseDriver>,
 	std::shared_ptr<MidiInput::HandledInput> handleInputMessageSync(
 		const MidiMessage& msg ) {
 		return handleMessage( msg );
+	}
+	/** Send one output message synchronously on the calling thread, including
+	 * the handled-output backlog and MidiOutput event. The output counterpart
+	 * of handleInputMessageSync(): the host-driven PluginMidiDriver must hand
+	 * messages created during rendering to the host within the same block. */
+	std::shared_ptr<MidiOutput::HandledOutput> sendOutputMessageSync(
+		const MidiMessage& msg ) {
+		return sendMessage( msg );
 	}
 
    private:
