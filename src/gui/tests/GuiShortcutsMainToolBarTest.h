@@ -51,6 +51,7 @@ class GuiShortcutsMainToolBarTest : public GuiTestFixture {
 	CPPUNIT_TEST( testJumpBar );
 	CPPUNIT_TEST( testJumpBarInPatternMode );
 	CPPUNIT_TEST( testBpmSteps );
+	CPPUNIT_TEST( testBpmStepWithPendingTempo );
 	CPPUNIT_TEST( testBpm );
 	CPPUNIT_TEST( testBpmWithTimeline );
 	CPPUNIT_TEST( testTapTempo );
@@ -115,6 +116,9 @@ class GuiShortcutsMainToolBarTest : public GuiTestFixture {
 	void testJumpBarInPatternMode();
 	/** Through the BPM spin box. Consecutive presses are one undo step. */
 	void testBpmSteps();
+	/** A step starts from the new tempo, even if the audio engine did not
+	 * pick it up yet. */
+	void testBpmStepWithPendingTempo();
 	void testBpm();
 	/** Ignored while the spin box is deactivated by the Timeline. The spin
 	 * box keeps showing the tempo of the Timeline. */
