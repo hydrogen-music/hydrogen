@@ -29,7 +29,9 @@
 #include <core/Basics/Song.h>
 #include <core/CommonStrings.h>
 #include <core/CoreActionController.h>
+#include <core/EventQueue.h>
 #include <core/Hydrogen.h>
+#include <core/IO/SoftwareDriver.h>
 #include <core/Logger.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Preferences/Shortcuts.h>
@@ -804,6 +806,38 @@ void GuiShortcutsMainToolBarTest::testBpmSteps()
 	// Consecutive presses are a single step, closed as undo would do it.
 	endUndoContext();
 	helper()->checkUndoRedo( 1, pBefore, helper()->snapshotSong() );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMainToolBarTest::testBpmStepWithPendingTempo()
+{
+	___INFOLOG( "" );
+	auto pHydrogen = helper()->getHydrogen();
+	auto pDriver = std::dynamic_pointer_cast<SoftwareDriver>(
+		pHydrogen->getAudioEngine()->getAudioDriver()
+	);
+	CPPUNIT_ASSERT( pDriver != nullptr );
+	auto pSpinBox = toolBar()->findChild<BpmSpinBox*>();
+	CPPUNIT_ASSERT( pSpinBox != nullptr );
+	const float fInitial = song()->getBpm();
+
+	// Without process cycles the playhead keeps the former tempo.
+	pDriver->deactivate();
+	const auto restart = []( SoftwareDriver* p ) { p->connect(); };
+	std::unique_ptr<SoftwareDriver, decltype( restart )> pRestart(
+		pDriver.get(), restart
+	);
+
+	helper()->trigger( Action::BPMIncreaseCoarse );
+	assertFloat( fInitial + 0.1, song()->getBpm(), "tempo after first step" );
+
+	// A tempo change of an earlier process cycle arrives only now.
+	pHydrogen->getEventQueue()->pushEvent( Event::Type::TempoChanged, 0 );
+	helper()->waitForEvents();
+	assertFloat( fInitial + 0.1, pSpinBox->value(), "tempo shown" );
+
+	helper()->trigger( Action::BPMIncreaseCoarse );
+	assertFloat( fInitial + 0.2, song()->getBpm(), "tempo after second step" );
 	___INFOLOG( "passed" );
 }
 

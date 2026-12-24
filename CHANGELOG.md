@@ -327,6 +327,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Changing the tempo in quick succession in the main toolbar no longer
+  drops steps.
 - `MASTER_VOLUME_RELATIVE` and `STRIP_VOLUME_RELATIVE` keep the volume within
   its valid range instead of increasing or decreasing it without bounds.
 - "Open Log File" in the Debug menu opens the log file on all platforms.

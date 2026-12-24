@@ -1082,8 +1082,13 @@ void MainToolBar::updateBpmSpinBox()
 	m_pBpmSpinBox->setIsActive(
 		pHydrogen->getTempoSource( true ) == H2Core::Hydrogen::Tempo::Song
 	);
+	// The playhead picks up a new tempo only in the next process cycle. Showing
+	// the former one would make the next step start from it.
+	const auto pAudioEngine = pHydrogen->getAudioEngine();
 	m_pBpmSpinBox->setValue(
-		pHydrogen->getAudioEngine()->getPlayhead()->getBpm(),
+		pHydrogen->getTempoSource( true ) == H2Core::Hydrogen::Tempo::Song
+			? pAudioEngine->getNextBpm()
+			: pAudioEngine->getPlayhead()->getBpm(),
 		H2Core::Event::Trigger::Suppress
 	);
 
