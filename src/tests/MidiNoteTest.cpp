@@ -23,12 +23,19 @@
 #include <cppunit/extensions/HelperMacros.h>
 
 #include <core/Hydrogen.h>
+#include <core/AudioEngine/AudioEngine.h>
+#include <core/Basics/Adsr.h>
 #include <core/Basics/Instrument.h>
+#include <core/Basics/InstrumentComponent.h>
+#include <core/Basics/InstrumentLayer.h>
 #include <core/Basics/InstrumentList.h>
 #include <core/Basics/Note.h>
+#include <core/Basics/Sample.h>
 #include <core/Basics/Song.h>
 
 #include <core/IO/MidiCommon.h>
+#include <core/Preferences/Preferences.h>
+#include <core/Sampler/Sampler.h>
 
 #include <QFileInfo>
 
@@ -46,6 +53,7 @@ class MidiNoteTest : public CppUnit::TestCase {
 	CPPUNIT_TEST( testDefaultValues );
 	CPPUNIT_TEST( testLoadLegacySong );
 	CPPUNIT_TEST( testLoadNewSong );
+	CPPUNIT_TEST( testInstrumentModeNoteOff );
 	CPPUNIT_TEST_SUITE_END();
 
 	public:
@@ -107,6 +115,104 @@ class MidiNoteTest : public CppUnit::TestCase {
 		ASSERT_INSTRUMENT_MIDI_NOTE( "Crash",      49, instruments->get(2) );
 		ASSERT_INSTRUMENT_MIDI_NOTE( "Ride Rock",  59, instruments->get(3) );
 	___INFOLOG( "passed" );
+	}
+
+	void testInstrumentModeNoteOff()
+	{
+		auto pHydrogen = Hydrogen::get_instance();
+		auto pAudioEngine = pHydrogen->getAudioEngine();
+		auto pSampler = pAudioEngine->getSampler();
+		auto pPreferences = Preferences::get_instance();
+
+		// Restore shared state and remove test voices even if an assertion fails.
+		struct RestoreState {
+			Hydrogen* pHydrogen;
+			Preferences* pPreferences;
+			std::shared_ptr<Song> pSong;
+			int nInstrument;
+			int nPattern;
+			bool bPlaySelectedInstrument;
+			bool bRecordEvents;
+
+			~RestoreState() {
+				auto pAudioEngine = pHydrogen->getAudioEngine();
+				pAudioEngine->lock( RIGHT_HERE );
+				pAudioEngine->getSampler()->stopPlayingNotes();
+				pAudioEngine->unlock();
+				pPreferences->__playselectedinstrument = bPlaySelectedInstrument;
+				pPreferences->setRecordEvents( bRecordEvents );
+				pHydrogen->setSong( pSong );
+				pHydrogen->setSelectedInstrumentNumber( nInstrument, false );
+				pHydrogen->setSelectedPatternNumber( nPattern );
+			}
+		} restore{ pHydrogen, pPreferences, pHydrogen->getSong(),
+				   pHydrogen->getSelectedInstrumentNumber(),
+				   pHydrogen->getSelectedPatternNumber(),
+				   pPreferences->__playselectedinstrument,
+				   pPreferences->getRecordEvents() };
+
+		// Give each instrument a sample and the same name to test object identity.
+		auto pSong = Song::getEmptySong();
+		auto pInstruments = std::make_shared<InstrumentList>();
+		for ( int i = 0; i < 3; ++i ) {
+			auto pInstrument = std::make_shared<Instrument>( i, "Same name" );
+			auto pComponent = std::make_shared<InstrumentComponent>( 0 );
+			auto pSample = std::make_shared<Sample>( "/test-midi-note.wav" );
+			pComponent->set_layer( std::make_shared<InstrumentLayer>( pSample ), 0 );
+			pInstrument->get_components()->push_back( pComponent );
+			pInstruments->add( pInstrument );
+		}
+		pSong->setInstrumentList( pInstruments );
+		pHydrogen->setSong( pSong );
+		pPreferences->__playselectedinstrument = true;
+		pPreferences->setRecordEvents( false );
+
+		// Insert directly into the sampler so no note remains in the MIDI queue.
+		auto addVoice = [pAudioEngine, pSampler]( std::shared_ptr<Instrument> pInstrument,
+												 int nPitch ) {
+			auto pNote = new Note( pInstrument );
+			pNote->set_midi_info( Note::C, Note::P8, nPitch );
+			auto pAdsr = pNote->get_adsr();
+			pAudioEngine->lock( RIGHT_HERE );
+			pSampler->noteOn( pNote );
+			pAudioEngine->unlock();
+			return pAdsr;
+		};
+		// Keep separate envelopes for two matching voices and two non-matches.
+		auto pFirst = addVoice( pInstruments->get( 0 ), 60 );
+		auto pSecond = addVoice( pInstruments->get( 0 ), 60 );
+		auto pDifferentPitch = addVoice( pInstruments->get( 0 ), 61 );
+		auto pOtherInstrument = addVoice( pInstruments->get( 1 ), 60 );
+
+		// A note-off for an absent pitch leaves all voices active.
+		pHydrogen->setSelectedInstrumentNumber( 0, false );
+		CPPUNIT_ASSERT( pHydrogen->addRealtimeNote( 0, 0, true, 62 ) );
+		CPPUNIT_ASSERT( pFirst->getState() == ADSR::State::Attack );
+		CPPUNIT_ASSERT( pSecond->getState() == ADSR::State::Attack );
+		CPPUNIT_ASSERT( pDifferentPitch->getState() == ADSR::State::Attack );
+		CPPUNIT_ASSERT( pOtherInstrument->getState() == ADSR::State::Attack );
+
+		// An instrument with no voices cannot release another instrument's voices.
+		pHydrogen->setSelectedInstrumentNumber( 2, false );
+		CPPUNIT_ASSERT( pHydrogen->addRealtimeNote( 0, 0, true, 60 ) );
+		CPPUNIT_ASSERT( pFirst->getState() == ADSR::State::Attack );
+		CPPUNIT_ASSERT( pSecond->getState() == ADSR::State::Attack );
+		CPPUNIT_ASSERT( pDifferentPitch->getState() == ADSR::State::Attack );
+		CPPUNIT_ASSERT( pOtherInstrument->getState() == ADSR::State::Attack );
+
+		// Both matching voices release; the other pitch and instrument do not.
+		pHydrogen->setSelectedInstrumentNumber( 0, false );
+		CPPUNIT_ASSERT( pHydrogen->addRealtimeNote( 0, 0, true, 60 ) );
+		CPPUNIT_ASSERT( pFirst->getState() == ADSR::State::Release );
+		CPPUNIT_ASSERT( pSecond->getState() == ADSR::State::Release );
+		CPPUNIT_ASSERT( pDifferentPitch->getState() == ADSR::State::Attack );
+		CPPUNIT_ASSERT( pOtherInstrument->getState() == ADSR::State::Attack );
+
+		// Changing the selection directs the next note-off to that instrument.
+		pHydrogen->setSelectedInstrumentNumber( 1, false );
+		CPPUNIT_ASSERT( pHydrogen->addRealtimeNote( 0, 0, true, 60 ) );
+		CPPUNIT_ASSERT( pOtherInstrument->getState() == ADSR::State::Release );
+		CPPUNIT_ASSERT( pDifferentPitch->getState() == ADSR::State::Attack );
 	}
 
 private:

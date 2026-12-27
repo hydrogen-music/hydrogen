@@ -67,9 +67,13 @@ scope.
    successfully; a temporary sampler-level check verified multiple matching
    voices, distinct instruments with the same name and ID, different pitches,
    and absent matches.
-2. **Remaining:** Add the registered MIDI regression tests.
+2. **Complete.** Added a registered Instrument-mode note-off regression with
+   independently observable sampler voices and failure-safe state cleanup.
+   The test target built, and the new test passed in the full suite.
 3. **Remaining:** Check the regression before and after the fix and run the
-   full registered test suite.
+   full registered test suite. An initial run after step 2 had 95 tests and
+   one unrelated failure: `UITranslationTest::testLanguageSelection` found no
+   translations.
 4. **Remaining:** Verify the other MIDI note-off behaviors.
 5. **Remaining:** Perform the end-to-end reproduction if the required routing
    and instruments are available, or report that it was not performed.
