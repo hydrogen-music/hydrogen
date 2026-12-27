@@ -70,10 +70,12 @@ scope.
 2. **Complete.** Added a registered Instrument-mode note-off regression with
    independently observable sampler voices and failure-safe state cleanup.
    The test target built, and the new test passed in the full suite.
-3. **Remaining:** Check the regression before and after the fix and run the
-   full registered test suite. An initial run after step 2 had 95 tests and
-   one unrelated failure: `UITranslationTest::testLanguageSelection` found no
-   translations.
+3. **Complete.** Built the `translations` target to resolve the earlier missing
+   translations failure, then built `tests` and ran the full suite from the
+   repository root. With the original implementation restored temporarily,
+   `MidiNoteTest::testInstrumentModeNoteOff` failed as expected (95 tests, one
+   failure); with the fix restored and rebuilt, all 95 tests passed. JACK
+   reported real-time scheduling and port connection warnings in both runs.
 4. **Remaining:** Verify the other MIDI note-off behaviors.
 5. **Remaining:** Perform the end-to-end reproduction if the required routing
    and instruments are available, or report that it was not performed.
