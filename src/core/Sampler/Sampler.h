@@ -183,7 +183,7 @@ public:
 
 	/// Stop playing a note.
 	void noteOff( Note *pNote );
-	void midiKeyboardNoteOff( int key );
+	void midiKeyboardNoteOff( std::shared_ptr<Instrument> pInstr, int key );
 
 	void stopPlayingNotes( std::shared_ptr<Instrument> pInstr = nullptr );
 
