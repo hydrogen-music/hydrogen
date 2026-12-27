@@ -76,6 +76,13 @@ scope.
    `MidiNoteTest::testInstrumentModeNoteOff` failed as expected (95 tests, one
    failure); with the fix restored and rebuilt, all 95 tests passed. JACK
    reported real-time scheduling and port connection warnings in both runs.
-4. **Remaining:** Verify the other MIDI note-off behaviors.
+4. **Complete.** Added a MIDI-input test covering ignored NOTE_OFF and
+   zero-velocity NOTE_ON, enabled NOTE_OFF and zero-velocity NOTE_ON, and
+   cymbal choke at pressure 127 (but not 126), including while note-off is
+   ignored. It also checks both instrument-list-position and fixed-MIDI-note
+   mapping through the audio queue and sampler, including release of multiple
+   voices on the mapped instrument without releasing another instrument.
+   The test target built and all 96 registered tests passed; JACK reported
+   real-time scheduling and port connection warnings.
 5. **Remaining:** Perform the end-to-end reproduction if the required routing
    and instruments are available, or report that it was not performed.
