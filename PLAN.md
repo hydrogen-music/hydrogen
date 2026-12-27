@@ -84,5 +84,8 @@ scope.
    voices on the mapped instrument without releasing another instrument.
    The test target built and all 96 registered tests passed; JACK reported
    real-time scheduling and port connection warnings.
-5. **Remaining:** Perform the end-to-end reproduction if the required routing
-   and instruments are available, or report that it was not performed.
+5. **Complete (availability check).** The end-to-end audio check was not
+   performed: the handover's MIDI file exists, but its original
+   `template.h2song` is missing, so its sustained instruments could not be
+   verified. No Hydrogen MIDI input was connected to the MIDI Through port,
+   and no JACK server was running. No MIDI file was played.
