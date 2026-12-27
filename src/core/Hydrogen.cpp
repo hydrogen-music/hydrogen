@@ -579,7 +579,7 @@ bool Hydrogen::addRealtimeNote(	int		nInstrument,
 	if ( bPlaySelectedInstrument ) {
 		if ( bNoteOff ) {
 			if ( pSampler->isInstrumentPlaying( pInstr ) ) {
-				pSampler->midiKeyboardNoteOff( nNote );
+				pSampler->midiKeyboardNoteOff( pInstr, nNote );
 			}
 		}
 		else { // note on

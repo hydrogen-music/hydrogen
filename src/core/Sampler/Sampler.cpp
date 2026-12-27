@@ -221,10 +221,12 @@ void Sampler::noteOn(Note *pNote )
 	}
 }
 
-void Sampler::midiKeyboardNoteOff( int key )
+void Sampler::midiKeyboardNoteOff( std::shared_ptr<Instrument> pInstr, int key )
 {
 	for ( const auto& pNote: m_playingNotesQueue ) {
-		if ( ( pNote->get_midi_msg() == key) ) {
+		// Release every voice matching this instrument and MIDI pitch, leaving
+		// voices on other instruments or pitches playing.
+		if ( pNote->get_instrument() == pInstr && pNote->get_midi_msg() == key ) {
 			pNote->get_adsr()->release();
 		}
 	}
