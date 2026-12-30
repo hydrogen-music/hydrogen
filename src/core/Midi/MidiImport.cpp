@@ -249,6 +249,7 @@ MidiImportResult MidiImport::importFromData(
 	}
 
 	auto pSong = Song::getEmptySong( pHydrogen );
+	pSong->setPath( "" );
 	if ( pBaseSong != nullptr ) {
 		if ( pBaseSong->getDrumkit() != nullptr ) {
 			pSong->setDrumkit(
@@ -349,7 +350,13 @@ MidiImportResult MidiImport::importFromData(
 				nQuantized = ( ( note.nTick + nQuantize / 2 ) / nQuantize ) *
 							 nQuantize;
 			}
+
+			if ( nLastBarEnd <= 0 ) {
+				continue;
+			}
+
 			nQuantized = std::clamp( nQuantized, 0, nLastBarEnd - 1 );
+			
 			if ( findBar( bars, nQuantized ) != static_cast<int>( nBar ) ) {
 				continue;
 			}
