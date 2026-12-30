@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Import Standard MIDI Files (`.mid`, `.midi`) via File > Import MIDI File... or
+  Ctrl+Shift+M, with an interactive note-to-instrument mapping dialog, optional
+  quantization and drum-channel filtering, and automatic bar-based patterns
+  that reuse identical or velocity-similar bars.
 - New online import dialog with table view, search filtering, multi-select, and
   per-artifact metadata display. Replaces the legacy online import dialog.
 - PortMidi driver does open a input/output port which can be discovered and

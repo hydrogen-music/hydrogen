@@ -57,6 +57,7 @@
 #include "MidiActionTest.h"
 #include "MidiDriverTest.h"
 #include "MidiExportTest.h"
+#include "MidiImportTest.h"
 #include "MidiNoteTest.h"
 #include "MimeTest.h"
 #include "MultiInstanceTest.h"
@@ -133,6 +134,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION( MimeTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MidiActionTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MidiDriverTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MidiExportTest );
+CPPUNIT_TEST_SUITE_REGISTRATION( MidiImportTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MidiNoteTest );
 CPPUNIT_TEST_SUITE_REGISTRATION( MultiInstanceTest );
 // NetworkTest is only registered for Qt builds that declare QSslSocket

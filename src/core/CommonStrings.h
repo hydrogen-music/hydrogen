@@ -28,6 +28,7 @@
 
 #include <core/Basics/Note.h>
 #include <core/Midi/Midi.h>
+#include <core/Midi/SMFReader.h>
 
 namespace H2Core {
 
@@ -1077,6 +1078,45 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	const QString& getIncludeSamplesInStateLabel() const {
 		return m_sIncludeSamplesInStateLabel;
 	}
+
+	// Strings of the MIDI import feature.
+	const QString& getMenuActionImportMidi() const
+	{
+		return m_sMenuActionImportMidi;
+	}
+	const QString& getImportMidiTitle() const { return m_sImportMidiTitle; }
+	const QString& getMidiFileFilter() const { return m_sMidiFileFilter; }
+	const QString& getMidiNoteHeader() const { return m_sMidiNoteHeader; }
+	const QString& getMidiChannelHeader() const
+	{
+		return m_sMidiChannelHeader;
+	}
+	const QString& getMidiCountHeader() const { return m_sMidiCountHeader; }
+	const QString& getMidiInstrumentHeader() const
+	{
+		return m_sMidiInstrumentHeader;
+	}
+	const QString& getMidiIgnoreInstrument() const
+	{
+		return m_sMidiIgnoreInstrument;
+	}
+	const QString& getMidiQuantizeLabel() const { return m_sMidiQuantizeLabel; }
+	const QString& getMidiSimilarBarsLabel() const
+	{
+		return m_sMidiSimilarBarsLabel;
+	}
+	const QString& getMidiVelocityToleranceLabel() const
+	{
+		return m_sMidiVelocityToleranceLabel;
+	}
+	const QString& getMidiDrumChannelOnlyLabel() const
+	{
+		return m_sMidiDrumChannelOnlyLabel;
+	}
+	const QString& getMidiImportError() const { return m_sMidiImportError; }
+	const QString& getMidiImportEmpty() const { return m_sMidiImportEmpty; }
+	/** Translated reason for a Standard MIDI File parse error. */
+	QString getMidiImportErrorReason( SMFReader::Error error ) const;
 	/** The display name of @a channel — getAllLabel() for
 	 * #Midi::ChannelAll, getStatusOff() for #Midi::ChannelOff and for
 	 * the invalid -2 of unmapped rows (the GUI disables those widgets
@@ -1551,6 +1591,30 @@ class CommonStrings : public H2Core::Object<CommonStrings> {
 	QString m_sPlayingLabel;
 	QString m_sConfigurationHeader;
 	QString m_sIncludeSamplesInStateLabel;
+
+	// MIDI import
+	QString m_sMenuActionImportMidi;
+	QString m_sImportMidiTitle;
+	QString m_sMidiFileFilter;
+	QString m_sMidiNoteHeader;
+	QString m_sMidiChannelHeader;
+	QString m_sMidiCountHeader;
+	QString m_sMidiInstrumentHeader;
+	QString m_sMidiIgnoreInstrument;
+	QString m_sMidiQuantizeLabel;
+	QString m_sMidiSimilarBarsLabel;
+	QString m_sMidiVelocityToleranceLabel;
+	QString m_sMidiDrumChannelOnlyLabel;
+	QString m_sMidiImportError;
+	QString m_sMidiImportEmpty;
+	QString m_sMidiImportErrorInvalidHeader;
+	QString m_sMidiImportErrorUnsupportedFormat;
+	QString m_sMidiImportErrorInvalidDivision;
+	QString m_sMidiImportErrorTruncated;
+	QString m_sMidiImportErrorMissingEndOfTrack;
+	QString m_sMidiImportErrorMalformedEvent;
+	QString m_sMidiImportErrorIo;
+	QString m_sMidiImportErrorUnknown;
 };
 
 } // namespace H2Core

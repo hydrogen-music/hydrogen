@@ -42,8 +42,10 @@
 #include <core/Lilipond/Lilypond.h>
 #include <core/Midi/MidiAction.h>
 #include <core/Midi/MidiActionManager.h>
+#include <core/Midi/MidiImport.h>
 #include <core/Midi/MidiMessage.h>
 #include <core/Midi/SMF.h>
+#include <core/Midi/SMFReader.h>
 #include <core/OscServer.h>
 #include <core/Preferences/Preferences.h>
 #include <core/Preferences/Shortcuts.h>
@@ -60,6 +62,7 @@
 #include "ExportMidiDialog.h"
 #include "ExportSongDialog.h"
 #include "HydrogenApp.h"
+#include "ImportMidiDialog.h"
 #include "MainToolBar/MainToolBar.h"
 #include "Mixer/Mixer.h"
 #include "OnlineImportDialog/OnlineImportDialog.h"
@@ -382,6 +385,11 @@ void MainForm::createMenuBar()
 	pShortcutHandler->bind( pActionSongSaveAs, Shortcuts::Action::SaveAsSong );
 	
 	m_pFileMenu->addSeparator();				// -----
+
+	auto pActionImportMidi = m_pFileMenu->addAction(
+		pCommonStrings->getMenuActionImportMidi(), this,
+		SLOT( action_file_import_midi() ) );
+	pShortcutHandler->bind( pActionImportMidi, Shortcuts::Action::ImportMIDI );
 
 	auto pActionExportMidi = m_pFileMenu->addAction(
 		tr( "Export &MIDI File" ), this, SLOT( action_file_export_midi() ) );
@@ -2538,6 +2546,88 @@ void MainForm::action_file_export_midi()
 	ExportMidiDialog *dialog = new ExportMidiDialog(this);
 	DialogProvider::exec( dialog );
 	delete dialog;
+}
+
+void MainForm::action_file_import_midi()
+{
+	if ( !prepareSongOpening() ) {
+		return;
+	}
+
+	const auto pHydrogen = HydrogenApp::pHydrogen();
+	const auto pCommonStrings = HydrogenApp::get_instance()->getCommonStrings();
+
+	QString sPath = HydrogenApp::pPreferences()->getLastOpenSongDirectory();
+	if ( !Filesystem::dirReadable( sPath, false ) ) {
+		sPath = Filesystem::userSongsDir();
+	}
+
+	FileDialog fd( this );
+	fd.setAcceptMode( QFileDialog::AcceptOpen );
+	fd.setFileMode( QFileDialog::ExistingFile );
+	fd.setDirectory( sPath );
+	fd.setNameFilter( pCommonStrings->getMidiFileFilter() );
+	fd.setWindowTitle( pCommonStrings->getImportMidiTitle() );
+
+	QString sFileName;
+	if ( DialogProvider::exec( &fd ) == QDialog::Accepted ) {
+		HydrogenApp::pPreferences()->setLastOpenSongDirectory(
+			fd.directory().absolutePath() );
+		sFileName = fd.selectedFiles().first();
+	}
+	if ( sFileName.isEmpty() ) {
+		return;
+	}
+
+	QFile file( sFileName );
+	if ( !file.open( QIODevice::ReadOnly ) ) {
+		DialogProvider::critical(
+			this, "Hydrogen",
+			pCommonStrings->getMidiImportError() + ": " + file.errorString(),
+			QMessageBox::Ok );
+		return;
+	}
+	const QByteArray smfData = file.readAll();
+
+	SMFReader reader;
+	const auto parseError = reader.read( smfData );
+	if ( parseError != SMFReader::Error::None ) {
+		DialogProvider::critical(
+			this, "Hydrogen",
+			pCommonStrings->getMidiImportError() + ": " +
+				pCommonStrings->getMidiImportErrorReason( parseError ),
+			QMessageBox::Ok );
+		return;
+	}
+	if ( reader.getNotes().empty() ) {
+		DialogProvider::warning(
+			this, "Hydrogen", pCommonStrings->getMidiImportEmpty(),
+			QMessageBox::Ok );
+		return;
+	}
+
+	const auto pCurrentSong = pHydrogen->getSong();
+	ImportMidiDialog dialog(
+		smfData,
+		pCurrentSong != nullptr ? pCurrentSong->getDrumkit() : nullptr,
+		this );
+	if ( DialogProvider::exec( &dialog ) != QDialog::Accepted ) {
+		return;
+	}
+
+	const auto result = MidiImport::importFromData(
+		smfData, pCurrentSong, dialog.getOptions(), pHydrogen );
+	if ( !result.bSuccess ) {
+		DialogProvider::critical(
+			this, "Hydrogen",
+			pCommonStrings->getMidiImportError() + ": " +
+				pCommonStrings->getMidiImportErrorReason( result.readerError ),
+			QMessageBox::Ok );
+		return;
+	}
+
+	HydrogenApp::openSong( result.pSong );
+	m_sPreviousAutoSaveSongFile = "";
 }
 
 

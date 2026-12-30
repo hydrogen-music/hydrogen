@@ -1427,6 +1427,90 @@ CommonStrings::CommonStrings(){
 	 *  the state a host saves contains the drumkit's sample audio, so
 	 *  it survives on machines without the drumkit installed. */
 	m_sIncludeSamplesInStateLabel = tr( "Include samples in plugin state" );
+
+	/*: File menu action for importing a Standard MIDI File as a new song.
+	 *  The character after '&' is the hotkey. */
+	m_sMenuActionImportMidi = tr( "Import &MIDI File..." );
+	/*: Title of the file chooser, the note mapping dialog, and error
+	 *  messages for MIDI import. */
+	m_sImportMidiTitle = tr( "Import MIDI File" );
+	/*: Name filter for Standard MIDI Files in the file chooser. */
+	m_sMidiFileFilter = tr( "MIDI file (*.mid *.midi)" );
+	/*: Column header of the MIDI import mapping table showing the MIDI note
+	 *  number found in the imported file. */
+	m_sMidiNoteHeader = tr( "Note" );
+	/*: Column header of the MIDI import mapping table showing the MIDI
+	 *  channel of the notes. */
+	m_sMidiChannelHeader = tr( "Channel" );
+	/*: Column header of the MIDI import mapping table showing how many
+	 *  notes of that pitch are in the imported file. */
+	m_sMidiCountHeader = tr( "Count" );
+	/*: Column header of the MIDI import mapping table holding the combo box
+	 *  to assign a drumkit instrument to a MIDI note. */
+	m_sMidiInstrumentHeader = tr( "Instrument" );
+	/*: Entry of the instrument combo box in the MIDI import dialog that
+	 *  discards all notes with the corresponding MIDI pitch. */
+	m_sMidiIgnoreInstrument = tr( "Ignore" );
+	/*: Label of the spin box in the MIDI import dialog selecting the
+	 *  quantization grid for note positions (0 disables quantization). */
+	m_sMidiQuantizeLabel = tr( "Quantize (ticks)" );
+	/*: Checkbox in the MIDI import dialog enabling detection of bars that
+	 *  only differ in note velocity so they share one pattern. */
+	m_sMidiSimilarBarsLabel = tr( "Merge similar bars" );
+	/*: Label of the spin box in the MIDI import dialog setting the maximum
+	 *  velocity difference for two bars to count as similar. */
+	m_sMidiVelocityToleranceLabel = tr( "Velocity tolerance" );
+	/*: Checkbox in the MIDI import dialog restricting the import to notes
+	 *  on a single MIDI channel. */
+	m_sMidiDrumChannelOnlyLabel = tr( "Import only drum channel" );
+	/*: Error message shown when a MIDI file could not be read; the specific
+	 *  reason is appended after a colon. */
+	m_sMidiImportError = tr( "Unable to import MIDI file" );
+	/*: Warning shown when the selected MIDI file contains no notes. */
+	m_sMidiImportEmpty = tr( "The MIDI file contains no notes" );
+	/*: Reason for a failed MIDI import: the file has no valid MThd header. */
+	m_sMidiImportErrorInvalidHeader = tr( "Invalid MIDI file header" );
+	/*: Reason for a failed MIDI import: the file uses an unsupported SMF
+	 *  format. */
+	m_sMidiImportErrorUnsupportedFormat =
+		tr( "Unsupported MIDI file format" );
+	/*: Reason for a failed MIDI import: the time division is invalid or
+	 *  uses SMPTE ticks. */
+	m_sMidiImportErrorInvalidDivision =
+		tr( "Unsupported MIDI time division" );
+	/*: Reason for a failed MIDI import: a track ends unexpectedly. */
+	m_sMidiImportErrorTruncated = tr( "Truncated MIDI track" );
+	/*: Reason for a failed MIDI import: a track has no End of Track event. */
+	m_sMidiImportErrorMissingEndOfTrack =
+		tr( "MIDI track is missing the End of Track event" );
+	/*: Reason for a failed MIDI import: an event could not be decoded. */
+	m_sMidiImportErrorMalformedEvent = tr( "Malformed MIDI event" );
+	/*: Reason for a failed MIDI import: the file could not be read. */
+	m_sMidiImportErrorIo = tr( "Could not read MIDI file" );
+	/*: Reason for a failed MIDI import: an unknown parse error occurred. */
+	m_sMidiImportErrorUnknown = tr( "Unknown MIDI import error" );
+}
+
+QString CommonStrings::getMidiImportErrorReason( SMFReader::Error error ) const
+{
+	switch ( error ) {
+	case SMFReader::Error::InvalidHeader:
+		return m_sMidiImportErrorInvalidHeader;
+	case SMFReader::Error::UnsupportedFormat:
+		return m_sMidiImportErrorUnsupportedFormat;
+	case SMFReader::Error::InvalidDivision:
+		return m_sMidiImportErrorInvalidDivision;
+	case SMFReader::Error::TruncatedTrack:
+		return m_sMidiImportErrorTruncated;
+	case SMFReader::Error::MissingEndOfTrack:
+		return m_sMidiImportErrorMissingEndOfTrack;
+	case SMFReader::Error::MalformedEvent:
+		return m_sMidiImportErrorMalformedEvent;
+	case SMFReader::Error::IoError:
+		return m_sMidiImportErrorIo;
+	default:
+		return m_sMidiImportErrorUnknown;
+	}
 }
 
 QString CommonStrings::getChannelDisplayName( Midi::Channel channel ) const

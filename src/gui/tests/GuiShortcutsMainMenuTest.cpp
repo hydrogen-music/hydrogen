@@ -24,6 +24,7 @@
 
 #include <core/Basics/Drumkit.h>
 #include <core/Basics/InstrumentList.h>
+#include <core/Basics/Pattern.h>
 #include <core/Basics/PatternList.h>
 #include <core/Basics/Song.h>
 #include <core/CommonStrings.h>
@@ -44,6 +45,7 @@
 #include "ExportSongDialog.h"
 #include "FilesystemInfoForm.h"
 #include "HydrogenApp.h"
+#include "ImportMidiDialog.h"
 #include "MainForm.h"
 #include "Mixer/Mixer.h"
 #include "OnlineImportDialog/OnlineImportDialog.h"
@@ -58,6 +60,7 @@
 
 #include <QAbstractButton>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
@@ -132,6 +135,75 @@ QUndoView* undoView()
 		}
 	}
 	return nullptr;
+}
+
+void appendMidiByte( QByteArray& bytes, int nValue )
+{
+	bytes.append( static_cast<char>( nValue ) );
+}
+
+void appendMidiVarLen( QByteArray& bytes, int nValue )
+{
+	int nBuffer[ 4 ];
+	int nCount = 0;
+	nBuffer[ nCount++ ] = nValue & 0x7f;
+	while ( ( nValue >>= 7 ) > 0 ) {
+		nBuffer[ nCount++ ] = ( nValue & 0x7f ) | 0x80;
+	}
+	for ( int i = nCount - 1; i >= 0; --i ) {
+		appendMidiByte( bytes, nBuffer[ i ] );
+	}
+}
+
+/** A 2-bar SMF with one kick hit per bar on channel 10. */
+QByteArray makeImportTestMidi()
+{
+	QByteArray track;
+	appendMidiVarLen( track, 0 );
+	appendMidiByte( track, 0xff );
+	appendMidiByte( track, 0x58 );
+	appendMidiByte( track, 4 );
+	appendMidiByte( track, 4 );
+	appendMidiByte( track, 2 );
+	appendMidiByte( track, 24 );
+	appendMidiByte( track, 8 );
+
+	int nLast = 0;
+	for ( int i = 0; i < 2; ++i ) {
+		const int nTick = i * 1920;
+		appendMidiVarLen( track, nTick - nLast );
+		appendMidiByte( track, 0x99 );
+		appendMidiByte( track, 36 );
+		appendMidiByte( track, 100 );
+		nLast = nTick;
+		appendMidiVarLen( track, 120 );
+		appendMidiByte( track, 0x89 );
+		appendMidiByte( track, 36 );
+		appendMidiByte( track, 0 );
+		nLast += 120;
+	}
+	appendMidiVarLen( track, 0 );
+	appendMidiByte( track, 0xff );
+	appendMidiByte( track, 0x2f );
+	appendMidiByte( track, 0 );
+
+	QByteArray midi( "MThd", 4 );
+	appendMidiByte( midi, 0 );
+	appendMidiByte( midi, 0 );
+	appendMidiByte( midi, 0 );
+	appendMidiByte( midi, 6 );
+	appendMidiByte( midi, 0 );
+	appendMidiByte( midi, 0 );
+	appendMidiByte( midi, 0 );
+	appendMidiByte( midi, 1 );
+	appendMidiByte( midi, 1 );
+	appendMidiByte( midi, 0xe0 );  // 480 PPQ
+	midi.append( "MTrk", 4 );
+	appendMidiByte( midi, ( track.size() >> 24 ) & 0xff );
+	appendMidiByte( midi, ( track.size() >> 16 ) & 0xff );
+	appendMidiByte( midi, ( track.size() >> 8 ) & 0xff );
+	appendMidiByte( midi, track.size() & 0xff );
+	return midi.append( track );
 }
 }  // namespace
 
@@ -244,6 +316,8 @@ void GuiShortcutsMainMenuTest::testDialogsCanBeCanceled()
 	helper()->trigger( Action::ExportSong );
 	helper()->expectCanceled<QFileDialog>();
 	helper()->trigger( Action::ExportProject );
+	helper()->expectCanceled<QFileDialog>();
+	helper()->trigger( Action::ImportMIDI );
 	helper()->expectCanceled<ExportMidiDialog>();
 	helper()->trigger( Action::ExportMIDI );
 	helper()->expectCanceled<DrumkitOpenDialog>();
@@ -262,6 +336,37 @@ void GuiShortcutsMainMenuTest::testDialogsCanBeCanceled()
 	helper()->trigger( Action::ShowAbout );
 
 	checkUnchanged( pBefore, "after canceling dialogs" );
+	___INFOLOG( "passed" );
+}
+
+void GuiShortcutsMainMenuTest::testImportMidi()
+{
+	___INFOLOG( "" );
+	const QString sPath = QDir::tempPath() + "/hydrogen_import_test.mid";
+	QFile file( sPath );
+	CPPUNIT_ASSERT( file.open( QIODevice::WriteOnly ) );
+	file.write( makeImportTestMidi() );
+	file.close();
+
+	helper()->expectFile( sPath );
+	dialogs()->expectDialog<ImportMidiDialog>(
+		[]( ImportMidiDialog* pDialog ) {
+			pDialog->accept();
+			return pDialog->result();
+		} );
+	helper()->trigger( Action::ImportMIDI );
+	QFile::remove( sPath );
+
+	const auto pColumns = song()->getPatternGroupVector();
+	CPPUNIT_ASSERT_EQUAL( 2, static_cast<int>( pColumns->size() ) );
+	// Both bars are identical, so they share the same pattern.
+	CPPUNIT_ASSERT_EQUAL( 1, song()->getPatternList()->size() );
+	CPPUNIT_ASSERT( pColumns->at( 0 )->get( 0 ) ==
+					pColumns->at( 1 )->get( 0 ) );
+	CPPUNIT_ASSERT_EQUAL(
+		1, static_cast<int>(
+			   pColumns->at( 0 )->get( 0 )->getNotes()->size() ) );
+	CPPUNIT_ASSERT( song()->getPath().isEmpty() );
 	___INFOLOG( "passed" );
 }
 

@@ -26,7 +26,7 @@ else
 {
     $CMAKE_OPTIONS="-DWANT_QT6:BOOL=ON"
     $windeployqt="windeployqt6.exe"
-    $windeployqtArgs="--no-patchqt"
+    $windeployqtArgs=@("--no-patchqt")
 }
 
 

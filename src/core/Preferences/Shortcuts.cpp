@@ -180,6 +180,8 @@ void Shortcuts::createDefaultShortcuts( const KeySequence& undo,
 	insertShortcut( Qt::ControlModifier, Qt::Key_P, Action::ExportPattern );
 	insertShortcut( Qt::ControlModifier, Qt::Key_E, Action::ExportSong );
 	insertShortcut( Qt::ControlModifier, Qt::Key_M, Action::ExportMIDI );
+	insertShortcut( Qt::ControlModifier, Qt::ShiftModifier, Qt::Key_M,
+					Action::ImportMIDI );
 	insertShortcut( Qt::ControlModifier, Qt::Key_L, Action::ExportLilyPond );
 #ifndef Q_OS_MACX
 	insertShortcut( Qt::ControlModifier, Qt::Key_Q, Action::Quit );
@@ -870,6 +872,9 @@ void Shortcuts::createActionInfoMap() {
 	insertActionInfo( Shortcuts::Action::ExportMIDI,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export song to MIDI file" ) );
+	insertActionInfo(
+		Shortcuts::Action::ImportMIDI,
+		Description::Common{ &CommonStrings::getMenuActionImportMidi } );
 	insertActionInfo( Shortcuts::Action::ExportLilyPond,
 					  QT_TRANSLATE_NOOP( "Shortcuts",
 										 "Export song to LilyPond file" ) );
