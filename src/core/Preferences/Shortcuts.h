@@ -100,6 +100,7 @@ public:
 		ExportSong				 	= 508,
 		ExportProject			 	= 509,
 		ExportMIDI				 	= 510,
+		ImportMIDI				 	= 557,
 		ExportLilyPond			 	= 511,
 		Quit					 	= 512,
 

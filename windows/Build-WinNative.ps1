@@ -26,7 +26,7 @@ else
 {
     $CMAKE_OPTIONS="-DWANT_QT6:BOOL=ON"
     $windeployqt="windeployqt6.exe"
-    $windeployqtArgs="--no-patchqt"
+    $windeployqtArgs=@("--no-patchqt")
 }
 
 
@@ -113,7 +113,7 @@ if($build)
     # fetches the VST3 SDK itself at configure time (CPM; needs git) -
     # the SDK pre-fetch in .appveyor.yml is a workaround for CI's sh.exe
     # rename, not needed here.
-    $arguments="-G","MinGW Makefiles","-DCMAKE_BUILD_TYPE=$build_type", "-DWANT_DEBUG:BOOL=ON","-DWIN64:BOOL=ON","-DWANT_CLAP=ON","-DWANT_LV2=ON","-DWANT_VST3=ON", $CMAKE_OPTIONS, ".."
+    $arguments="-G","MinGW Makefiles","-DCMAKE_BUILD_TYPE=$build_type", "-DWANT_DEBUG:BOOL=ON","-DWIN64:BOOL=ON","-DWANT_CLAP=ON","-DWANT_LV2=ON","-DWANT_VST3=OFF", $CMAKE_OPTIONS, ".."
     & cmake $arguments
 
     Write-Host 'Starting build'

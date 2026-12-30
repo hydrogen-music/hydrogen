@@ -1206,6 +1206,9 @@ void ShortcutHandler::executeMainMenu( H2Core::Shortcuts::Action action ) {
 	case Shortcuts::Action::ExportMIDI:
 		pMainForm->action_file_export_midi();
 		break;
+	case Shortcuts::Action::ImportMIDI:
+		pMainForm->action_file_import_midi();
+		break;
 	case Shortcuts::Action::ExportLilyPond:
 		pMainForm->action_file_export_lilypond();
 		break;

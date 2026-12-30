@@ -38,6 +38,7 @@ class GuiShortcutsMainMenuTest : public GuiTestFixture {
 	CPPUNIT_TEST( testOpenDemoSong );
 	CPPUNIT_TEST( testSaveSong );
 	CPPUNIT_TEST( testDialogsCanBeCanceled );
+	CPPUNIT_TEST( testImportMidi );
 	CPPUNIT_TEST( testExportLilyPond );
 	CPPUNIT_TEST( testOpenPattern );
 	CPPUNIT_TEST( testQuitCanBeCanceled );
@@ -70,6 +71,7 @@ class GuiShortcutsMainMenuTest : public GuiTestFixture {
 	void testSaveSong();
 	/** All actions only opening a dialog, which is canceled. */
 	void testDialogsCanBeCanceled();
+	void testImportMidi();
 	void testExportLilyPond();
 	void testOpenPattern();
 	void testQuitCanBeCanceled();
